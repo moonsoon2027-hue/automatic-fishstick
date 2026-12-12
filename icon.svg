@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <rect width="512" height="512" fill="#101010"/>
+  <rect x="64" y="64" width="384" height="384" rx="112" fill="#26d9d2"/>
+  <text x="256" y="337" fill="#101010" font-family="Arial, Tahoma, sans-serif" font-size="240" font-weight="700" text-anchor="middle">س</text>
+</svg>

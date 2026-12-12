@@ -1,2 +1,2 @@
-# automatic-fishstick
-تطبيق سبناء توك الترفيهى ترفيهي 
+# sinatok
+سيناء توك
