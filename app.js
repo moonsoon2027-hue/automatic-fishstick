@@ -81,8 +81,10 @@ async function loadVideos(client) {
     return;
   }
 
-  const cards = (data || []).map(createVideoCard);
-  uploadedVideos.replaceChildren(...cards);
+  if (uploadedVideos) {
+    const cards = (data || []).map(createVideoCard);
+    uploadedVideos.replaceChildren(...cards);
+  }
 }
 
 async function getAuthenticatedSession(client) {
@@ -188,9 +190,7 @@ async function uploadVideo(client, file) {
   }
 
   const session = await getAuthenticatedSession(client);
-
   const path = `${session.user.id}/${crypto.randomUUID()}.${extension}`;
-
   const contentType = file.type || contentTypes[extension];
 
   const uploadFile = file.type
@@ -230,7 +230,9 @@ async function uploadVideo(client, file) {
     throw new Error(`تعذر حفظ الفيديو: ${error.message}`);
   }
 
-  uploadedVideos.prepend(createVideoCard(data));
+  if (uploadedVideos) {
+    uploadedVideos.prepend(createVideoCard(data));
+  }
 }
 
 function setupAccountUI(client) {
@@ -263,13 +265,8 @@ function setupAccountUI(client) {
       style="width:100%;padding:12px;margin:6px 0;box-sizing:border-box;"
     >
 
-    <button id="account-register" type="button">
-      إنشاء حساب
-    </button>
-
-    <button id="account-login" type="button">
-      دخول
-    </button>
+    <button id="account-register" type="button">إنشاء حساب</button>
+    <button id="account-login" type="button">دخول</button>
 
     <p id="account-status" aria-live="polite"></p>
   `;
@@ -315,7 +312,6 @@ function setupAccountUI(client) {
     return true;
   }
 
-  // تحويل حساب الزائر الحالي إلى حساب دائم
   registerButton.addEventListener("click", async () => {
     if (!validateInputs()) return;
 
@@ -352,7 +348,6 @@ function setupAccountUI(client) {
     }
   });
 
-  // تسجيل الدخول بحساب موجود
   loginButton.addEventListener("click", async () => {
     if (!validateInputs()) return;
 
@@ -372,10 +367,10 @@ function setupAccountUI(client) {
       }
 
       setMessage("تم تسجيل الدخول بنجاح.");
-
       password.value = "";
 
       await loadVideos(client);
+      await loadWalletBalance(client);
     } catch (error) {
       setMessage(`تعذر تسجيل الدخول: ${error.message}`, true);
     } finally {
@@ -383,6 +378,108 @@ function setupAccountUI(client) {
     }
   });
 }
+
+// ===============================
+// SINATOK COIN WALLET
+// ===============================
+
+async function loadWalletBalance(client) {
+  const balanceElement = document.querySelector("#sinatok-coin-balance");
+  const statusElement = document.querySelector("#sinatok-wallet-status");
+
+  if (!balanceElement || !statusElement) return;
+
+  statusElement.textContent = "جارٍ تحميل الرصيد...";
+
+  try {
+    const session = await getAuthenticatedSession(client);
+    const userId = session.user.id;
+
+    const { data, error } = await client
+      .from("coin_wallets")
+      .select("*")
+      .eq("user_id", userId)
+      .maybeSingle();
+
+    if (error) throw error;
+
+    if (!data) {
+      balanceElement.textContent = "0 🪙";
+      statusElement.textContent =
+        "لم يتم إنشاء محفظة لهذا الحساب بعد.";
+      return;
+    }
+
+    const balance =
+      data.balance ??
+      data.coins ??
+      data.coin_balance ??
+      0;
+
+    balanceElement.textContent =
+      `${Number(balance).toLocaleString("ar-EG")} 🪙`;
+
+    statusElement.textContent = "تم تحميل المحفظة بنجاح ❤️";
+  } catch (error) {
+    statusElement.textContent =
+      "تعذر تحميل الرصيد: " + error.message;
+  }
+}
+
+function setupWalletUI(client) {
+  if (document.querySelector("#sinatok-wallet")) return;
+
+  const walletBox = document.createElement("section");
+
+  walletBox.id = "sinatok-wallet";
+
+  walletBox.style.cssText = `
+    margin:16px;
+    padding:20px;
+    border-radius:18px;
+    background:linear-gradient(135deg,#17172c,#292950);
+    color:white;
+    text-align:center;
+    direction:rtl;
+    font-family:Arial,sans-serif;
+  `;
+
+  walletBox.innerHTML = `
+    <h2>💰 محفظة سيناتوك</h2>
+    <p>رصيد العملات</p>
+    <h1 id="sinatok-coin-balance">0 🪙</h1>
+    <p id="sinatok-wallet-status">جارٍ تحميل المحفظة...</p>
+    <button id="sinatok-refresh-wallet"
+      type="button"
+      style="padding:12px 22px;border:0;border-radius:10px;
+      background:#f5c542;color:#17172c;font-weight:bold;">
+      تحديث الرصيد
+    </button>
+  `;
+
+  const header = document.querySelector("header");
+
+  if (header) {
+    header.insertAdjacentElement("afterend", walletBox);
+  } else {
+    document.body.prepend(walletBox);
+  }
+
+  const refreshButton =
+    walletBox.querySelector("#sinatok-refresh-wallet");
+
+  refreshButton.addEventListener("click", async () => {
+    refreshButton.disabled = true;
+    await loadWalletBalance(client);
+    refreshButton.disabled = false;
+  });
+
+  loadWalletBalance(client);
+}
+
+// ===============================
+// INITIALIZE SUPABASE
+// ===============================
 
 async function initializeSupabase() {
   if (
@@ -413,7 +510,6 @@ async function initializeSupabase() {
       "تعذر تحميل مكتبة Supabase. تحقق من اتصال الإنترنت.",
       { error: true }
     );
-
     return;
   }
 
@@ -421,36 +517,41 @@ async function initializeSupabase() {
 
   setupAccountUI(supabase);
 
+  // تشغيل محفظة سيناتوك
+  setupWalletUI(supabase);
+
   uploadButtons.forEach((button) => {
     button.addEventListener("click", () => {
-      fileInput.click();
+      if (fileInput) fileInput.click();
     });
   });
 
-  fileInput.addEventListener("change", async () => {
-    const [file] = fileInput.files || [];
+  if (fileInput) {
+    fileInput.addEventListener("change", async () => {
+      const [file] = fileInput.files || [];
 
-    if (!file) return;
-
-    uploadButtons.forEach((button) => {
-      button.disabled = true;
-    });
-
-    try {
-      await uploadVideo(supabase, file);
-      showStatus("تم رفع الفيديو بنجاح.");
-    } catch (error) {
-      showStatus(`تعذر رفع الفيديو: ${error.message}`, {
-        error: true,
-      });
-    } finally {
-      fileInput.value = "";
+      if (!file) return;
 
       uploadButtons.forEach((button) => {
-        button.disabled = false;
+        button.disabled = true;
       });
-    }
-  });
+
+      try {
+        await uploadVideo(supabase, file);
+        showStatus("تم رفع الفيديو بنجاح.");
+      } catch (error) {
+        showStatus(`تعذر رفع الفيديو: ${error.message}`, {
+          error: true,
+        });
+      } finally {
+        fileInput.value = "";
+
+        uploadButtons.forEach((button) => {
+          button.disabled = false;
+        });
+      }
+    });
+  }
 
   loadVideos(supabase);
 }
