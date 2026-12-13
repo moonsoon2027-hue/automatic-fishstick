@@ -1,0 +1,58 @@
+create table if not exists public.video_posts (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references auth.users (id) on delete cascade,
+  storage_path text not null unique,
+  public_url text not null,
+  caption text not null default '',
+  created_at timestamptz not null default now(),
+  constraint video_posts_path_not_empty check (length(storage_path) > 0),
+  constraint video_posts_caption_length check (length(caption) <= 500)
+);
+
+alter table public.video_posts enable row level security;
+grant select on public.video_posts to anon, authenticated;
+grant insert, delete on public.video_posts to authenticated;
+
+drop policy if exists "SinaTok public video post reads" on public.video_posts;
+create policy "SinaTok public video post reads"
+  on public.video_posts for select
+  using (true);
+
+drop policy if exists "SinaTok users create own video posts" on public.video_posts;
+create policy "SinaTok users create own video posts"
+  on public.video_posts for insert
+  to authenticated
+  with check (
+    auth.uid() = user_id
+    and storage_path like (auth.uid()::text || '/%')
+  );
+
+drop policy if exists "SinaTok users delete own video posts" on public.video_posts;
+create policy "SinaTok users delete own video posts"
+  on public.video_posts for delete
+  to authenticated
+  using (auth.uid() = user_id);
+
+drop policy if exists "SinaTok public videos read" on storage.objects;
+create policy "SinaTok public videos read"
+  on storage.objects for select
+  using (bucket_id = 'videos');
+
+drop policy if exists "SinaTok users upload own videos" on storage.objects;
+create policy "SinaTok users upload own videos"
+  on storage.objects for insert
+  to authenticated
+  with check (
+    bucket_id = 'videos'
+    and (storage.foldername(name))[1] = auth.uid()::text
+    and lower(storage.extension(name)) in ('mp4', 'webm', 'mov', 'm4v', '3gp', 'ogg')
+  );
+
+drop policy if exists "SinaTok users delete own videos" on storage.objects;
+create policy "SinaTok users delete own videos"
+  on storage.objects for delete
+  to authenticated
+  using (
+    bucket_id = 'videos'
+    and (storage.foldername(name))[1] = auth.uid()::text
+  );

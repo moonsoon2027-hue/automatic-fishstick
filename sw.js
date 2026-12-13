@@ -1,5 +1,5 @@
-const CACHE_NAME = "sinatok-shell-v1";
-const APP_SHELL = ["./", "./index.html", "./manifest.json", "./icon.svg"];
+const CACHE_NAME = "sinatok-shell-v2";
+const APP_SHELL = ["./", "./index.html", "./manifest.json", "./icon.svg", "./app.js", "./supabase-config.js"];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
