@@ -186,7 +186,7 @@ async function initializeSupabase() {
   }
 
   const supabase = createClient(supabaseUrl, publishableKey);
-
+setupAccountUI(supabase);
   uploadButtons.forEach((button) => {
     button.addEventListener("click", () => fileInput.click());
   });
@@ -214,3 +214,46 @@ async function initializeSupabase() {
 }
 
 initializeSupabase();
+// بداية إعداد الحسابات
+function setupAccountUI(client) {
+  const box = document.createElement("div");
+  box.style.cssText = "padding:16px;background:#222;margin:12px;border-radius:12px;";
+  box.innerHTML = `
+    <h3>حسابك في سينا توك</h3>
+    <input id="account-email" type="email" placeholder="البريد الإلكتروني" style="width:100%;padding:12px;margin:6px 0;">
+    <input id="account-password" type="password" placeholder="كلمة المرور" style="width:100%;padding:12px;margin:6px 0;">
+    <button id="account-register">إنشاء حساب</button>
+    <button id="account-login">دخول</button>
+    <p id="account-status"></p>
+  `;
+  document.querySelector("header").insertAdjacentElement("afterend", box);
+  const email = box.querySelector("#account-email");
+  const password = box.querySelector("#account-password");
+  const message = box.querySelector("#account-status");
+
+  box.querySelector("#account-register").onclick = async () => {
+    try {
+      const { error } = await client.auth.updateUser({
+        email: email.value.trim(),
+        password: password.value
+      });
+      if (error) throw error;
+      message.textContent = "تم إنشاء الحساب. راجع بريدك الإلكتروني لتأكيده.";
+    } catch (error) {
+      message.textContent = error.message;
+    }
+  };
+
+  box.querySelector("#account-login").onclick = async () => {
+    try {
+      const { error } = await client.auth.signInWithPassword({
+        email: email.value.trim(),
+        password: password.value
+      });
+      if (error) throw error;
+      message.textContent = "تم تسجيل الدخول بنجاح.";
+    } catch (error) {
+      message.textContent = error.message;
+    }
+  };
+}
