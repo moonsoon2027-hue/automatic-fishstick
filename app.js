@@ -615,7 +615,75 @@ async function refreshSocialGiftUI(client) {
     if (giftMessage) giftMessage.textContent = "تحقق من تسجيل الدخول وصلاحيات قراءة الجداول.";
   }
 }
+function setupScreenNavigation() {
+  const app = document.querySelector(".app");
+  const nav = document.querySelector(".nav");
+  if (!app || !nav) return;
 
+  const definitions = [
+    { id: "home", label: "الرئيسية", icon: "⌂" },
+    { id: "wallet", label: "المحفظة", icon: "🪙" },
+    { id: "following", label: "المتابعة", icon: "♧" },
+    { id: "gifts", label: "الهدايا", icon: "🎁" },
+    { id: "earnings", label: "الأرباح", icon: "💵" },
+    { id: "account", label: "حسابي", icon: "♙" }
+  ];
+
+  const panels = {
+    home: [
+      document.querySelector("#upload-status"),
+      document.querySelector(".feed"),
+      document.querySelector(".notice")
+    ],
+    wallet: [document.querySelector("#sinatok-wallet")],
+    following: [document.querySelector("#sinatok-social-gifts")],
+    gifts: [document.querySelector("#sinatok-gift-panel")],
+    earnings: [document.querySelector("#sinatok-earnings-panel")],
+    account: [document.querySelector("#sinatok-account-panel")]
+  };
+
+  const screens = {};
+
+  definitions.forEach(item => {
+    const screen = document.createElement("main");
+    screen.id = "sinatok-screen-" + item.id;
+    screen.style.display = "none";
+    screen.style.paddingBottom = "76px";
+    app.insertBefore(screen, nav);
+    screens[item.id] = screen;
+
+    (panels[item.id] || []).filter(Boolean).forEach(element => {
+      screen.append(element);
+    });
+  });
+
+  nav.replaceChildren();
+
+  definitions.forEach(item => {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.dataset.screen = item.id;
+    button.innerHTML = item.icon + "<small>" + item.label + "</small>";
+
+    button.addEventListener("click", () => {
+      Object.entries(screens).forEach(([id, screen]) => {
+        screen.style.display = id === item.id ? "block" : "none";
+      });
+
+      nav.querySelectorAll("button").forEach(btn => {
+        btn.classList.toggle("sel", btn.dataset.screen === item.id);
+        btn.style.color =
+          btn.dataset.screen === item.id ? "#26d9d2" : "#aaa";
+      });
+
+      window.scrollTo(0, 0);
+    });
+
+    nav.append(button);
+  });
+
+  nav.querySelector('[data-screen="home"]').click();
+  }
 async function initializeSupabase() {
   if (!supabaseUrl || !publishableKey || publishableKey === "YOUR_SUPABASE_PUBLISHABLE_KEY") {
     uploadButtons.forEach(button => {
@@ -639,7 +707,7 @@ async function initializeSupabase() {
   setupAccountUI(supabase);
   setupWalletUI(supabase);
   setupSocialGiftUI(supabase);
-
+setupScreenNavigation();
   uploadButtons.forEach(button => {
     button.addEventListener("click", () => {
       if (fileInput) fileInput.click();
