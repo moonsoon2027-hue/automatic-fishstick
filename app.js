@@ -510,4 +510,162 @@ function setupSocialGiftUI(client) {
 
       giftMessage.style.color = "#8cff9b";
       giftMessage.textContent =
+`تم إرسال الهدية. تم خصم ${Number(data.total_coins || 0).toLocaleString("ar-EG")} كوين. قيمة أرباح المستلم $${Number(data.recipient_earnings || 0).toFixed(2)}.`;
+    } catch (error) {
+      giftMessage.style.color = "#ff9999";
+      giftMessage.textContent = `تعذر إرسال الهدية: ${error.message}`;
+    } finally {
+      sendButton.disabled = false;
+    }
+  });
+}
+
+async function refreshSocialGiftUI(client) {
+  if (!client || !document.querySelector("#sinatok-social-gifts")) return;
+
+  const followList = document.querySelector("#sinatok-follow-list");
+  const followMessage = document.querySelector("#sinatok-follow-status");
+  const recipientSelect = document.querySelector("#sinatok-gift-recipient");
+  const giftSelect = document.querySelector("#sinatok-gift-choice");
+
+  try {
+    const session = await getAuthenticatedSession(client);
+    const userId = session.user.id;
+
+    const [profilesResult, followsResult, giftsResult] = await Promise.all([
+      client.from("user_profiles")
+        .select("user_id, username, display_name")
+        .neq("user_id", userId)
+        .order("created_at", { ascending: false })
+        .limit(50),
+      client.from("user_follows")
+        .select("following_id")
+        .eq("follower_id", userId),
+      client.from("gift_catalog")
+        .select("id, name, emoji, price_coins")
+        .eq("active", true)
+        .order("price_coins", { ascending: true }),
+    ]);
+
+    if (profilesResult.error) throw profilesResult.error;
+    if (followsResult.error) throw followsResult.error;
+    if (giftsResult.error) throw giftsResult.error;
+
+    const followedIds = new Set((followsResult.data || []).map(row => row.following_id));
+    const profiles = profilesResult.data || [];
+
+    followList.replaceChildren();
+    recipientSelect.replaceChildren(new Option("اختر مستلم الهدية", ""));
+
+    profiles.forEach(profile => {
+      const label = profile.display_name || profile.username || "مستخدم سيناتوك";
+      recipientSelect.append(new Option(label, profile.user_id));
+
+      const row = document.createElement("div");
+      row.style.cssText = "display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 0;border-bottom:1px solid #444;";
+
+      const name = document.createElement("span");
+      name.textContent = `${label}${profile.username ? ` (@${profile.username})` : ""}`;
+
+      const button = document.createElement("button");
+      button.type = "button";
+      button.textContent = followedIds.has(profile.user_id) ? "إلغاء المتابعة" : "متابعة";
+
+      button.addEventListener("click", async () => {
+        button.disabled = true;
+        try {
+          if (followedIds.has(profile.user_id)) {
+            const { error } = await client.from("user_follows")
+              .delete()
+              .eq("follower_id", userId)
+              .eq("following_id", profile.user_id);
+            if (error) throw error;
+          } else {
+            const { error } = await client.from("user_follows")
+              .insert({ follower_id: userId, following_id: profile.user_id });
+            if (error) throw error;
+          }
+          await refreshSocialGiftUI(client);
+        } catch (error) {
+          followMessage.textContent = `تعذر تحديث المتابعة: ${error.message}`;
+          followMessage.style.color = "#ff9999";
+          button.disabled = false;
+        }
+      });
+
+      row.append(name, button);
+      followList.append(row);
+    });
+
+    followMessage.textContent = profiles.length
+      ? `تم تحميل ${profiles.length} حسابًا. يمكنك متابعة أي حساب أو اختيار مستلم للهدية.`
+      : "لا يوجد مستخدمون آخرون ظاهرون حاليًا.";
+    followMessage.style.color = "#8cff9b";
+
+    giftSelect.replaceChildren(new Option("اختر الهدية", ""));
+    (giftsResult.data || []).forEach(gift => {
+      const label = `${gift.emoji || "🎁"} ${gift.name} — ${Number(gift.price_coins).toLocaleString("ar-EG")} كوين`;
+      giftSelect.append(new Option(label, gift.id));
+    });
+  } catch (error) {
+    followMessage.textContent = `تعذر تحميل المتابعة والهدايا: ${error.message}`;
+    followMessage.style.color = "#ff9999";
+    const giftMessage = document.querySelector("#sinatok-gift-status");
+    if (giftMessage) giftMessage.textContent = "تحقق من تسجيل الدخول وصلاحيات قراءة الجداول.";
+  }
+}
+
+async function initializeSupabase() {
+  if (!supabaseUrl || !publishableKey || publishableKey === "YOUR_SUPABASE_PUBLISHABLE_KEY") {
+    uploadButtons.forEach(button => {
+      button.addEventListener("click", () => {
+        showStatus("أضف مفتاح Supabase publishable في ملف supabase-config.js.", { error: true });
+      });
+    });
+    showStatus("إعدادات الاتصال بقاعدة البيانات غير مكتملة.", { error: true });
+    return;
+  }
+
+  let createClient;
+  try {
+    ({ createClient } = await import("https://esm.sh/@supabase/supabase-js@2"));
+  } catch {
+    showStatus("تعذر تحميل مكتبة Supabase. تحقق من اتصال الإنترنت.", { error: true });
+    return;
+  }
+
+  const supabase = createClient(supabaseUrl, publishableKey);
+  setupAccountUI(supabase);
+  setupWalletUI(supabase);
+  setupSocialGiftUI(supabase);
+
+  uploadButtons.forEach(button => {
+    button.addEventListener("click", () => {
+      if (fileInput) fileInput.click();
+    });
+  });
+
+  if (fileInput) {
+    fileInput.addEventListener("change", async () => {
+      const [file] = fileInput.files || [];
+      if (!file) return;
+
+      uploadButtons.forEach(button => { button.disabled = true; });
+      try {
+        await uploadVideo(supabase, file);
+        showStatus("تم رفع الفيديو بنجاح.");
+      } catch (error) {
+        showStatus(`تعذر رفع الفيديو: ${error.message}`, { error: true });
+      } finally {
+        fileInput.value = "";
+        uploadButtons.forEach(button => { button.disabled = false; });
+      }
+    });
+  }
+
+  loadVideos(supabase);
+}
+
+initializeSupabase();
+
   
