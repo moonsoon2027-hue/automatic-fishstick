@@ -19,6 +19,10 @@ const contentTypes = {
   ogg: "video/ogg",
 };
 
+// ===============================
+// GENERAL STATUS
+// ===============================
+
 function showStatus(message, { error = false, progress } = {}) {
   if (!statusElement) return;
 
@@ -38,6 +42,10 @@ function showStatus(message, { error = false, progress } = {}) {
     statusElement.append(progressBar);
   }
 }
+
+// ===============================
+// VIDEO DISPLAY
+// ===============================
 
 function createVideoCard(video) {
   const card = document.createElement("section");
@@ -61,7 +69,8 @@ function createVideoCard(video) {
   caption.textContent = video.caption || "مقطع جديد من سينا توك";
 
   const date = document.createElement("small");
-  date.textContent = `♫ ${new Date(video.created_at).toLocaleDateString("ar")}`;
+  date.textContent =
+    `♫ ${new Date(video.created_at).toLocaleDateString("ar")}`;
 
   details.append(author, caption, date);
   card.append(player, details);
@@ -77,7 +86,9 @@ async function loadVideos(client) {
     .limit(30);
 
   if (error) {
-    showStatus(`تعذر تحميل الفيديوهات: ${error.message}`, { error: true });
+    showStatus(`تعذر تحميل الفيديوهات: ${error.message}`, {
+      error: true,
+    });
     return;
   }
 
@@ -86,6 +97,10 @@ async function loadVideos(client) {
     uploadedVideos.replaceChildren(...cards);
   }
 }
+
+// ===============================
+// AUTHENTICATION
+// ===============================
 
 async function getAuthenticatedSession(client) {
   const { data: sessionData, error: sessionError } =
@@ -100,12 +115,17 @@ async function getAuthenticatedSession(client) {
   const { data, error } = await client.auth.signInAnonymously();
 
   if (error) throw error;
+
   if (!data.session) {
     throw new Error("تعذر بدء جلسة المستخدم.");
   }
 
   return data.session;
 }
+
+// ===============================
+// VIDEO UPLOAD
+// ===============================
 
 function uploadWithProgress(path, file, session, onProgress) {
   return new Promise((resolve, reject) => {
@@ -190,7 +210,9 @@ async function uploadVideo(client, file) {
   }
 
   const session = await getAuthenticatedSession(client);
-  const path = `${session.user.id}/${crypto.randomUUID()}.${extension}`;
+  const path =
+    `${session.user.id}/${crypto.randomUUID()}.${extension}`;
+
   const contentType = file.type || contentTypes[extension];
 
   const uploadFile = file.type
@@ -235,6 +257,10 @@ async function uploadVideo(client, file) {
   }
 }
 
+// ===============================
+// ACCOUNT UI
+// ===============================
+
 function setupAccountUI(client) {
   const box = document.createElement("div");
 
@@ -244,6 +270,7 @@ function setupAccountUI(client) {
     color:white;
     margin:12px;
     border-radius:12px;
+    direction:rtl;
   `;
 
   box.innerHTML = `
@@ -371,6 +398,9 @@ function setupAccountUI(client) {
 
       await loadVideos(client);
       await loadWalletBalance(client);
+      await refreshFollowUsers(client);
+      await loadGiftCatalog(client);
+      await loadGiftReceivers(client);
     } catch (error) {
       setMessage(`تعذر تسجيل الدخول: ${error.message}`, true);
     } finally {
@@ -380,12 +410,15 @@ function setupAccountUI(client) {
 }
 
 // ===============================
-// SINATOK COIN WALLET
+// COIN WALLET
 // ===============================
 
 async function loadWalletBalance(client) {
-  const balanceElement = document.querySelector("#sinatok-coin-balance");
-  const statusElement = document.querySelector("#sinatok-wallet-status");
+  const balanceElement =
+    document.querySelector("#sinatok-coin-balance");
+
+  const statusElement =
+    document.querySelector("#sinatok-wallet-status");
 
   if (!balanceElement || !statusElement) return;
 
@@ -393,12 +426,11 @@ async function loadWalletBalance(client) {
 
   try {
     const session = await getAuthenticatedSession(client);
-    const userId = session.user.id;
 
     const { data, error } = await client
       .from("coin_wallets")
-      .select("*")
-      .eq("user_id", userId)
+      .select("balance")
+      .eq("user_id", session.user.id)
       .maybeSingle();
 
     if (error) throw error;
@@ -410,14 +442,8 @@ async function loadWalletBalance(client) {
       return;
     }
 
-    const balance =
-      data.balance ??
-      data.coins ??
-      data.coin_balance ??
-      0;
-
     balanceElement.textContent =
-      `${Number(balance).toLocaleString("ar-EG")} 🪙`;
+      `${Number(data.balance || 0).toLocaleString("ar-EG")} 🪙`;
 
     statusElement.textContent = "تم تحميل المحفظة بنجاح ❤️";
   } catch (error) {
@@ -449,6 +475,7 @@ function setupWalletUI(client) {
     <p>رصيد العملات</p>
     <h1 id="sinatok-coin-balance">0 🪙</h1>
     <p id="sinatok-wallet-status">جارٍ تحميل المحفظة...</p>
+
     <button id="sinatok-refresh-wallet"
       type="button"
       style="padding:12px 22px;border:0;border-radius:10px;
@@ -465,95 +492,325 @@ function setupWalletUI(client) {
     document.body.prepend(walletBox);
   }
 
-  const refreshButton =
-    walletBox.querySelector("#sinatok-refresh-wallet");
-
-  refreshButton.addEventListener("click", async () => {
-    refreshButton.disabled = true;
-    await loadWalletBalance(client);
-    refreshButton.disabled = false;
-  });
+  walletBox
+    .querySelector("#sinatok-refresh-wallet")
+    .addEventListener("click", () => loadWalletBalance(client));
 
   loadWalletBalance(client);
 }
 
 // ===============================
-// INITIALIZE SUPABASE
+// FOLLOW SYSTEM
 // ===============================
 
-async function initializeSupabase() {
-  if (
-    !supabaseUrl ||
-    !publishableKey ||
-    publishableKey === "YOUR_SUPABASE_PUBLISHABLE_KEY"
-  ) {
-    uploadButtons.forEach((button) => {
-      button.addEventListener("click", () => {
-        showStatus(
-          "أضف مفتاح Supabase publishable في ملف supabase-config.js.",
-          { error: true }
-        );
-      });
-    });
+async function refreshFollowUsers(client) {
+  const list = document.querySelector("#sinatok-follow-list");
+  const status = document.querySelector("#sinatok-follow-status");
 
-    return;
-  }
-
-  let createClient;
+  if (!list) return;
 
   try {
-    ({ createClient } = await import(
-      "https://esm.sh/@supabase/supabase-js@2"
-    ));
-  } catch {
-    showStatus(
-      "تعذر تحميل مكتبة Supabase. تحقق من اتصال الإنترنت.",
-      { error: true }
+    const session = await getAuthenticatedSession(client);
+    const myId = session.user.id;
+
+    const { data: profiles, error } = await client
+      .from("user_profiles")
+      .select("user_id, username, display_name, avatar_url")
+      .neq("user_id", myId)
+      .limit(50);
+
+    if (error) throw error;
+
+    const { data: follows, error: followError } = await client
+      .from("user_follows")
+      .select("following_id")
+      .eq("follower_id", myId);
+
+    if (followError) throw followError;
+
+    const followingSet = new Set(
+      (follows || []).map((item) => item.following_id)
     );
+
+    list.replaceChildren();
+
+    for (const profile of profiles || []) {
+      const row = document.createElement("div");
+
+      row.style.cssText = `
+        padding:12px;
+        margin:8px 0;
+        background:#292943;
+        border-radius:10px;
+      `;
+
+      const name = document.createElement("b");
+      name.textContent =
+        profile.display_name ||
+        profile.username ||
+        "مستخدم سيناتوك";
+
+      const username = document.createElement("small");
+      username.textContent = profile.username
+        ? ` @${profile.username}`
+        : "";
+
+      const button = document.createElement("button");
+      button.type = "button";
+
+      const isFollowing = followingSet.has(profile.user_id);
+
+      button.textContent = isFollowing
+        ? "إلغاء المتابعة"
+        : "متابعة";
+
+      button.addEventListener("click", async () => {
+        button.disabled = true;
+
+        try {
+          if (isFollowing) {
+            const { error } = await client
+              .from("user_follows")
+              .delete()
+              .eq("follower_id", myId)
+              .eq("following_id", profile.user_id);
+
+            if (error) throw error;
+          } else {
+            const { error } = await client
+              .from("user_follows")
+              .insert({
+                follower_id: myId,
+                following_id: profile.user_id,
+              });
+
+            if (error) throw error;
+          }
+
+          await refreshFollowUsers(client);
+        } catch (error) {
+          if (status) {
+            status.textContent =
+              "تعذر تحديث المتابعة: " + error.message;
+          }
+
+          button.disabled = false;
+        }
+      });
+
+      row.append(
+        name,
+        username,
+        document.createTextNode(" "),
+        button
+      );
+
+      list.append(row);
+    }
+
+    if (status) {
+      status.textContent =
+        `عدد الحسابات المعروضة: ${(profiles || []).length}`;
+    }
+  } catch (error) {
+    if (status) {
+      status.textContent =
+        "تعذر تحميل المستخدمين: " + error.message;
+    }
+  }
+}
+
+function setupFollowUI(client) {
+  if (document.querySelector("#sinatok-follow-box")) return;
+
+  const box = document.createElement("section");
+
+  box.id = "sinatok-follow-box";
+
+  box.style.cssText = `
+    margin:16px;
+    padding:16px;
+    background:#202038;
+    color:white;
+    border-radius:16px;
+    direction:rtl;
+  `;
+
+  box.innerHTML = `
+    <h2>👥 المتابعون</h2>
+
+    <p id="sinatok-follow-status">
+      جارٍ تحميل المستخدمين...
+    </p>
+
+    <div id="sinatok-follow-list"></div>
+
+    <button id="sinatok-refresh-follows" type="button">
+      تحديث المستخدمين
+    </button>
+  `;
+
+  const wallet = document.querySelector("#sinatok-wallet");
+
+  if (wallet) {
+    wallet.insertAdjacentElement("afterend", box);
+  } else {
+    document.body.append(box);
+  }
+
+  box
+    .querySelector("#sinatok-refresh-follows")
+    .addEventListener("click", () => refreshFollowUsers(client));
+
+  refreshFollowUsers(client);
+}
+
+// ===============================
+// GIFT CATALOG
+// ===============================
+
+async function loadGiftCatalog(client) {
+  const select =
+    document.querySelector("#sinatok-gift-select");
+
+  const status =
+    document.querySelector("#sinatok-gift-status");
+
+  if (!select) return;
+
+  try {
+    const { data, error } = await client
+      .from("gift_catalog")
+      .select("id, name, emoji, price_coins")
+      .eq("active", true)
+      .order("price_coins", { ascending: true });
+
+    if (error) throw error;
+
+    select.replaceChildren();
+
+    for (const gift of data || []) {
+      const option = document.createElement("option");
+
+      option.value = gift.id;
+      option.textContent =
+        `${gift.emoji || "🎁"} ${gift.name} - ${gift.price_coins} كوين`;
+
+      select.append(option);
+    }
+
+    if (status) {
+      status.textContent = data?.length
+        ? "اختار الهدية والمستلم."
+        : "لا توجد هدايا نشطة حاليًا.";
+    }
+  } catch (error) {
+    if (status) {
+      status.textContent =
+        "تعذر تحميل الهدايا: " + error.message;
+    }
+  }
+}
+
+// ===============================
+// GIFT RECEIVERS
+// ===============================
+
+async function loadGiftReceivers(client) {
+  const select =
+    document.querySelector("#sinatok-gift-receiver");
+
+  const status =
+    document.querySelector("#sinatok-gift-status");
+
+  if (!select) return;
+
+  try {
+    const session = await getAuthenticatedSession(client);
+
+    const { data, error } = await client
+      .from("user_profiles")
+      .select("user_id, username, display_name")
+      .neq("user_id", session.user.id)
+      .limit(100);
+
+    if (error) throw error;
+
+    select.replaceChildren();
+
+    for (const profile of data || []) {
+      const option = document.createElement("option");
+
+      option.value = profile.user_id;
+      option.textContent =
+        profile.display_name ||
+        profile.username ||
+        "مستخدم سيناتوك";
+
+      select.append(option);
+    }
+
+    if (!data?.length && status) {
+      status.textContent =
+        "لا يوجد مستخدمون آخرون للاختيار.";
+    }
+  } catch (error) {
+    if (status) {
+      status.textContent =
+        "تعذر تحميل المستلمين: " + error.message;
+    }
+  }
+}
+
+// ===============================
+// SEND GIFT USING SECURE RPC
+// ===============================
+
+async function sendSinatokGift(client) {
+  const receiver =
+    document.querySelector("#sinatok-gift-receiver");
+
+  const gift =
+    document.querySelector("#sinatok-gift-select");
+
+  const quantityInput =
+    document.querySelector("#sinatok-gift-quantity");
+
+  const button =
+    document.querySelector("#sinatok-send-gift");
+
+  const status =
+    document.querySelector("#sinatok-gift-status");
+
+  if (!receiver || !gift || !quantityInput || !button || !status) {
     return;
   }
 
-  const supabase = createClient(supabaseUrl, publishableKey);
+  const receiverId = receiver.value;
+  const giftId = gift.value;
+  const quantity = Number(quantityInput.value);
 
-  setupAccountUI(supabase);
-
-  // تشغيل محفظة سيناتوك
-  setupWalletUI(supabase);
-
-  uploadButtons.forEach((button) => {
-    button.addEventListener("click", () => {
-      if (fileInput) fileInput.click();
-    });
-  });
-
-  if (fileInput) {
-    fileInput.addEventListener("change", async () => {
-      const [file] = fileInput.files || [];
-
-      if (!file) return;
-
-      uploadButtons.forEach((button) => {
-        button.disabled = true;
-      });
-
-      try {
-        await uploadVideo(supabase, file);
-        showStatus("تم رفع الفيديو بنجاح.");
-      } catch (error) {
-        showStatus(`تعذر رفع الفيديو: ${error.message}`, {
-          error: true,
-        });
-      } finally {
-        fileInput.value = "";
-
-        uploadButtons.forEach((button) => {
-          button.disabled = false;
-        });
-      }
-    });
+  if (!receiverId || !giftId) {
+    status.textContent =
+      "اختار المستلم والهدية أولًا.";
+    return;
   }
 
-  loadVideos(supabase);
-}
+  if (
+    !Number.isInteger(quantity) ||
+    quantity < 1 ||
+    quantity > 1000
+  ) {
+    status.textContent =
+      "الكمية يجب أن تكون من 1 إلى 1000.";
+    return;
+  }
 
-initializeSupabase();
+  button.disabled = true;
+  status.textContent = "جارٍ إرسال الهدية...";
+
+  try {
+    const { data, error } = await client.rpc("send_gift", {
+      p_receiver_id: receiverId,
+      p_gift_id: giftId,
+      p_quant
