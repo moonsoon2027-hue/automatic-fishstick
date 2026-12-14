@@ -170,6 +170,7 @@ async function uploadVideo(client, file) {
 function setupAccountUI(client) {
   const box = document.createElement("div");
   box.style.cssText = "padding:16px;background:#222;color:white;margin:12px;border-radius:12px;direction:rtl;";
+  box.id = "sinatok-account-panel";
   box.innerHTML = `
     <h3>حسابك في سينا توك</h3>
     <input id="account-email" type="email" placeholder="البريد الإلكتروني" autocomplete="email"
