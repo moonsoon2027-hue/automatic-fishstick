@@ -112,8 +112,7 @@ const soundButton = document.createElement("button");
 soundButton.type = "button";
 soundButton.textContent = "تشغيل الصوت 🔊";
 soundButton.setAttribute("aria-label", "تشغيل أو كتم صوت الفيديو");
-soundButton.style.cssText = "position:absolute;top:14px;right:14px;z-index:7;padding:10px 13px;border:0;border-radius:12px;background:rgba(10,15,20,.85);color:white;font-weight:bold;";
-
+soundButton.style.cssText = "position:relative;z-index:10;display:block;visibility:visible;opacity:1;margin:12px auto;padding:12px 18px;border:0;border-radius:12px;background:#20d9d2;color:#071416;font-weight:bold;cursor:pointer;";
 soundButton.addEventListener("click", () => {
   player.muted = !player.muted;
 
