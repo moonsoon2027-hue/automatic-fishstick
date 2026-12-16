@@ -1,4 +1,3 @@
-
 const supabaseUrl = window.SINATOK_SUPABASE_URL;
 const publishableKey = window.SINATOK_SUPABASE_PUBLISHABLE_KEY;
 
@@ -7,6 +6,58 @@ const statusElement = document.querySelector("#upload-status");
 const uploadedVideos = document.querySelector("#uploaded-videos");
 const uploadButtons = document.querySelectorAll("[data-upload-trigger]");
 let currentVideoUserId = null;
+
+// تشغيل فيديو واحد عند ظهوره داخل مساحة العرض، وإيقافه عند مغادرتها.
+let videoAutoplayObserver = null;
+
+function observeVideoAutoplay(player) {
+  if (!("IntersectionObserver" in window)) return;
+  if (!videoAutoplayObserver) {
+    videoAutoplayObserver = new IntersectionObserver((entries) => {
+      entries.forEach(entry => {
+        const video = entry.target;
+        if (entry.isIntersecting && entry.intersectionRatio >= 0.6) {
+          video.muted = true;
+          const playResult = video.play();
+          if (playResult && typeof playResult.catch === "function") {
+            playResult.catch(() => {});
+          }
+        } else {
+          video.pause();
+        }
+      });
+    }, { threshold: [0, 0.25, 0.6, 0.8, 1] });
+  }
+  videoAutoplayObserver.observe(player);
+}
+
+// مساحة تمرير رأسية مستقلة تعرض فيديوًا واحدًا في كل مرة.
+(function setupVideoFeedLayout() {
+  if (document.getElementById("sinatok-video-feed-style")) return;
+  const style = document.createElement("style");
+  style.id = "sinatok-video-feed-style";
+  style.textContent = `
+    #uploaded-videos {
+      height: min(calc(100dvh - 205px), 850px);
+      min-height: 0;
+      overflow-y: auto;
+      overscroll-behavior-y: contain;
+      scroll-snap-type: y mandatory;
+      scrollbar-width: none;
+    }
+    #uploaded-videos::-webkit-scrollbar { display: none; }
+    #uploaded-videos .video {
+      height: 100%;
+      min-height: 0;
+      max-height: none;
+      margin-bottom: 0;
+      flex: 0 0 100%;
+      scroll-snap-align: start;
+      scroll-snap-stop: always;
+    }
+  `;
+  document.head.append(style);
+})();
 
 const maxFileSize = 100 * 1024 * 1024;
 const allowedExtensions = new Set(["mp4", "webm", "mov", "m4v", "3gp", "ogg"]);
@@ -50,6 +101,8 @@ function createVideoCard(video, client) {
   player.playsInline = true;
   player.preload = "metadata";
   player.setAttribute("aria-label", "فيديو من سينا توك");
+  player.muted = true;
+  observeVideoAutoplay(player);
 
   const details = document.createElement("div");
   details.className = "details";
@@ -90,6 +143,8 @@ function createVideoCard(video, client) {
         if (databaseError) throw databaseError;
         if (!deletedRow) throw new Error("لم يتم حذف سجل الفيديو. تحقق من صلاحيات الحذف.");
 
+        if (videoAutoplayObserver) videoAutoplayObserver.unobserve(player);
+        player.pause();
         card.remove();
         showStatus("تم حذف الفيديو بنجاح.");
       } catch (error) {
@@ -208,7 +263,7 @@ async function uploadVideo(client, file) {
 
   if (uploadedVideos) uploadedVideos.prepend(createVideoCard(data, client));
     }
-          
+
 function setupAccountUI(client) {
   const box = document.createElement("div");
   box.style.cssText = "padding:16px;background:#222;color:white;margin:12px;border-radius:12px;direction:rtl;";
@@ -562,7 +617,7 @@ function setupSocialGiftUI(client) {
     }
   });
                                   }
-  
+
 async function refreshSocialGiftUI(client) {
   if (!client || !document.querySelector("#sinatok-social-gifts")) return;
 
@@ -789,4 +844,3 @@ async function initializeSupabase() {
 }
 
 initializeSupabase();
-      
