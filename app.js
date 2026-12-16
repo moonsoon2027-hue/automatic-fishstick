@@ -106,7 +106,7 @@ function createVideoCard(video, client) {
   player.playsInline = true;
   player.preload = "metadata";
   player.setAttribute("aria-label", "فيديو من سينا توك");
-  player.muted = false;
+  player.muted = true;
   observeVideoAutoplay(player);
 
   const details = document.createElement("div");
