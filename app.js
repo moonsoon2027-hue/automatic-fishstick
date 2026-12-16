@@ -178,7 +178,7 @@ soundButton.addEventListener("click", () => {
     details.append(deleteButton);
   }
 
-  card.append(player, details);
+  card.append(player, soundButton, details);
   return card;
 }
 
