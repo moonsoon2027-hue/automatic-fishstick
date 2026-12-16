@@ -123,7 +123,7 @@ soundButton.addEventListener("click", () => {
     }
   }
 
-  soundButton.textContent = player.muted ? "تشغيل الصوت 🔊" : "كتم الصوت 🔇";
+soundButton.textContent = player.muted ? "🔊" : "🔇";
 });
   const details = document.createElement("div");
   details.className = "details";
