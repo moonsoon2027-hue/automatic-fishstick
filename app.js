@@ -1,3 +1,4 @@
+
 const supabaseUrl = window.SINATOK_SUPABASE_URL;
 const publishableKey = window.SINATOK_SUPABASE_PUBLISHABLE_KEY;
 
@@ -17,7 +18,6 @@ function observeVideoAutoplay(player) {
       entries.forEach(entry => {
         const video = entry.target;
         if (entry.isIntersecting && entry.intersectionRatio >= 0.6) {
-          video.muted = true;
           const playResult = video.play();
           if (playResult && typeof playResult.catch === "function") {
             playResult.catch(() => {});
@@ -38,17 +38,22 @@ function observeVideoAutoplay(player) {
   style.id = "sinatok-video-feed-style";
   style.textContent = `
     #uploaded-videos {
-      height: min(calc(100dvh - 205px), 850px);
+      display: flex;
+      flex-direction: column;
+      height: min(calc(100dvh - 230px), 850px);
       min-height: 0;
       overflow-y: auto;
       overscroll-behavior-y: contain;
+      -webkit-overflow-scrolling: touch;
       scroll-snap-type: y mandatory;
       scrollbar-width: none;
+      touch-action: pan-y;
     }
     #uploaded-videos::-webkit-scrollbar { display: none; }
     #uploaded-videos .video {
+      width: 100%;
       height: 100%;
-      min-height: 0;
+      min-height: 100%;
       max-height: none;
       margin-bottom: 0;
       flex: 0 0 100%;
@@ -101,7 +106,7 @@ function createVideoCard(video, client) {
   player.playsInline = true;
   player.preload = "metadata";
   player.setAttribute("aria-label", "فيديو من سينا توك");
-  player.muted = true;
+  player.muted = false;
   observeVideoAutoplay(player);
 
   const details = document.createElement("div");
@@ -292,6 +297,7 @@ function setupAccountUI(client) {
   function setMessage(text, error = false) {
     message.textContent = text;
     message.style.color = error ? "#ff7777" : "#8cff9b";
+      
   }
   function setBusy(busy) {
     registerButton.disabled = busy;
@@ -560,6 +566,7 @@ function setupSocialGiftUI(client) {
       await loadEarningsBalance(client);
     } catch (error) {
       conversionMessage.style.color = "#ff9999";
+       
       conversionMessage.textContent = `تعذر تأكيد التحويل: ${error.message}. أعد المحاولة بنفس المبلغ لتجنب التكرار.`;
     } finally {
       conversionButton.disabled = false;
@@ -844,3 +851,4 @@ async function initializeSupabase() {
 }
 
 initializeSupabase();
+                                                                                                                     
