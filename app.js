@@ -6,6 +6,7 @@ const fileInput = document.querySelector("#video-file");
 const statusElement = document.querySelector("#upload-status");
 const uploadedVideos = document.querySelector("#uploaded-videos");
 const uploadButtons = document.querySelectorAll("[data-upload-trigger]");
+let currentVideoUserId = null;
 
 const maxFileSize = 100 * 1024 * 1024;
 const allowedExtensions = new Set(["mp4", "webm", "mov", "m4v", "3gp", "ogg"]);
@@ -38,7 +39,7 @@ function showStatus(message, { error = false, progress } = {}) {
   }
 }
 
-function createVideoCard(video) {
+function createVideoCard(video, client) {
   const card = document.createElement("section");
   card.className = "video";
 
@@ -63,14 +64,54 @@ function createVideoCard(video) {
   date.textContent = `♫ ${new Date(video.created_at).toLocaleDateString("ar")}`;
 
   details.append(author, caption, date);
+
+  if (video.user_id && video.user_id === currentVideoUserId) {
+    const deleteButton = document.createElement("button");
+    deleteButton.type = "button";
+    deleteButton.textContent = "حذف الفيديو";
+    deleteButton.setAttribute("aria-label", "حذف الفيديو الخاص بك");
+    deleteButton.style.cssText = "margin-top:10px;padding:9px 16px;border:0;border-radius:9px;background:#b42318;color:#fff;font-weight:bold;cursor:pointer;";
+    deleteButton.addEventListener("click", async () => {
+      if (!window.confirm("هل أنت متأكد من حذف الفيديو نهائيًا؟")) return;
+      deleteButton.disabled = true;
+      deleteButton.textContent = "جارٍ الحذف...";
+      try {
+        const { error: storageError } = await client.storage.from("videos").remove([video.storage_path]);
+        if (storageError) throw storageError;
+
+        const { data: deletedRow, error: databaseError } = await client
+          .from("video_posts")
+          .delete()
+          .eq("id", video.id)
+          .eq("user_id", currentVideoUserId)
+          .select("id")
+          .maybeSingle();
+
+        if (databaseError) throw databaseError;
+        if (!deletedRow) throw new Error("لم يتم حذف سجل الفيديو. تحقق من صلاحيات الحذف.");
+
+        card.remove();
+        showStatus("تم حذف الفيديو بنجاح.");
+      } catch (error) {
+        showStatus(`تعذر حذف الفيديو: ${error.message}`, { error: true });
+        deleteButton.disabled = false;
+        deleteButton.textContent = "حذف الفيديو";
+      }
+    });
+    details.append(deleteButton);
+  }
+
   card.append(player, details);
   return card;
 }
 
 async function loadVideos(client) {
+  const { data: sessionData } = await client.auth.getSession();
+  currentVideoUserId = sessionData.session?.user?.id || null;
+
   const { data, error } = await client
     .from("video_posts")
-    .select("id, storage_path, public_url, caption, created_at")
+    .select("id, user_id, storage_path, public_url, caption, created_at")
     .order("created_at", { ascending: false })
     .limit(30);
 
@@ -80,7 +121,7 @@ async function loadVideos(client) {
   }
 
   if (uploadedVideos) {
-    uploadedVideos.replaceChildren(...(data || []).map(createVideoCard));
+    uploadedVideos.replaceChildren(...(data || []).map(video => createVideoCard(video, client)));
   }
 }
 
@@ -139,6 +180,7 @@ async function uploadVideo(client, file) {
   if (file.size === 0) throw new Error("ملف الفيديو فارغ.");
 
   const session = await getAuthenticatedSession(client);
+  currentVideoUserId = session.user.id;
   const path = `${session.user.id}/${crypto.randomUUID()}.${extension}`;
   const contentType = file.type || contentTypes[extension];
   const uploadFile = file.type ? file : new File([file], file.name, { type: contentType });
@@ -154,7 +196,7 @@ async function uploadVideo(client, file) {
     storage_path: path,
     public_url: publicUrl.publicUrl,
     caption: file.name,
-  }).select("id, storage_path, public_url, caption, created_at").single();
+  }).select("id, user_id, storage_path, public_url, caption, created_at").single();
 
   if (error) {
     const { error: cleanupError } = await client.storage.from("videos").remove([path]);
@@ -164,9 +206,9 @@ async function uploadVideo(client, file) {
     throw new Error(`تعذر حفظ الفيديو: ${error.message}`);
   }
 
-  if (uploadedVideos) uploadedVideos.prepend(createVideoCard(data));
-}
-
+  if (uploadedVideos) uploadedVideos.prepend(createVideoCard(data, client));
+    }
+          
 function setupAccountUI(client) {
   const box = document.createElement("div");
   box.style.cssText = "padding:16px;background:#222;color:white;margin:12px;border-radius:12px;direction:rtl;";
@@ -519,8 +561,8 @@ function setupSocialGiftUI(client) {
       sendButton.disabled = false;
     }
   });
-}
-
+                                  }
+  
 async function refreshSocialGiftUI(client) {
   if (!client || !document.querySelector("#sinatok-social-gifts")) return;
 
@@ -704,10 +746,21 @@ async function initializeSupabase() {
   }
 
   const supabase = createClient(supabaseUrl, publishableKey);
+
+  // شغّل فيديو واحد فقط في نفس الوقت.
+  document.addEventListener("play", (event) => {
+    const activeVideo = event.target;
+    if (!(activeVideo instanceof HTMLVideoElement)) return;
+    document.querySelectorAll("video").forEach(video => {
+      if (video !== activeVideo) video.pause();
+    });
+  }, true);
+
   setupAccountUI(supabase);
   setupWalletUI(supabase);
   setupSocialGiftUI(supabase);
-setupScreenNavigation();
+  setupScreenNavigation();
+
   uploadButtons.forEach(button => {
     button.addEventListener("click", () => {
       if (fileInput) fileInput.click();
@@ -736,5 +789,4 @@ setupScreenNavigation();
 }
 
 initializeSupabase();
-
-  
+      
