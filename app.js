@@ -108,7 +108,24 @@ function createVideoCard(video, client) {
   player.setAttribute("aria-label", "فيديو من سينا توك");
   player.muted = true;
   observeVideoAutoplay(player);
+const soundButton = document.createElement("button");
+soundButton.type = "button";
+soundButton.textContent = "تشغيل الصوت 🔊";
+soundButton.setAttribute("aria-label", "تشغيل أو كتم صوت الفيديو");
+soundButton.style.cssText = "position:absolute;top:14px;right:14px;z-index:7;padding:10px 13px;border:0;border-radius:12px;background:rgba(10,15,20,.85);color:white;font-weight:bold;";
 
+soundButton.addEventListener("click", () => {
+  player.muted = !player.muted;
+
+  if (player.paused) {
+    const playResult = player.play();
+    if (playResult && typeof playResult.catch === "function") {
+      playResult.catch(() => {});
+    }
+  }
+
+  soundButton.textContent = player.muted ? "تشغيل الصوت 🔊" : "كتم الصوت 🔇";
+});
   const details = document.createElement("div");
   details.className = "details";
 
