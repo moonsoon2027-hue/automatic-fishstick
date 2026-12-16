@@ -1,4 +1,3 @@
-
 const supabaseUrl = window.SINATOK_SUPABASE_URL;
 const publishableKey = window.SINATOK_SUPABASE_PUBLISHABLE_KEY;
 
@@ -108,23 +107,25 @@ function createVideoCard(video, client) {
   player.setAttribute("aria-label", "فيديو من سينا توك");
   player.muted = true;
   observeVideoAutoplay(player);
-const soundButton = document.createElement("button");
-soundButton.type = "button";
-soundButton.textContent = "🔊";
-soundButton.setAttribute("aria-label", "تشغيل أو كتم صوت الفيديو");
-soundButton.style.cssText = "position:absolute;top:65px;left:12px;z-index:9999;width:34px;height:34px;min-width:34px;min-height:34px;padding:0;margin:0;border:1px solid #20d9d2;border-radius:50%;background:#071416;color:white;font-size:16px;line-height:32px;text-align:center;cursor:pointer;";
-soundButton.addEventListener("click", () => {
-  player.muted = !player.muted;
 
-  if (player.paused) {
-    const playResult = player.play();
-    if (playResult && typeof playResult.catch === "function") {
-      playResult.catch(() => {});
+  const soundButton = document.createElement("button");
+  soundButton.type = "button";
+  soundButton.textContent = "🔊";
+  soundButton.setAttribute("aria-label", "تشغيل أو كتم صوت الفيديو");
+  soundButton.style.cssText = "position:absolute;top:65px;left:12px;z-index:9999;width:34px;height:34px;min-width:34px;min-height:34px;padding:0;margin:0;border:1px solid #20d9d2;border-radius:50%;background:#071416;color:white;font-size:16px;line-height:32px;text-align:center;cursor:pointer;";
+  soundButton.addEventListener("click", () => {
+    player.muted = !player.muted;
+
+    if (player.paused) {
+      const playResult = player.play();
+      if (playResult && typeof playResult.catch === "function") {
+        playResult.catch(() => {});
+      }
     }
-  }
 
-soundButton.textContent = player.muted ? "🔊" : "🔇";
-});
+    soundButton.textContent = player.muted ? "🔊" : "🔇";
+  });
+
   const details = document.createElement("div");
   details.className = "details";
 
@@ -247,7 +248,7 @@ function uploadWithProgress(path, file, session, onProgress) {
 }
 
 async function uploadVideo(client, file) {
-  const extension = file.name.split(".").pop()?.toLowerCase();
+   const extension = file.name.split(".").pop()?.toLowerCase();
 
   if (!extension || !allowedExtensions.has(extension) || (file.type && !file.type.startsWith("video/"))) {
     throw new Error("اختر فيديو بصيغة MP4 أو WebM أو MOV أو M4V أو 3GP أو OGG.");
@@ -291,12 +292,18 @@ function setupAccountUI(client) {
   box.id = "sinatok-account-panel";
   box.innerHTML = `
     <h3>حسابك في سينا توك</h3>
-    <input id="account-email" type="email" placeholder="البريد الإلكتروني" autocomplete="email"
-      style="width:100%;padding:12px;margin:6px 0;box-sizing:border-box;">
-    <input id="account-password" type="password" placeholder="كلمة المرور (8 أحرف على الأقل)" autocomplete="new-password"
-      style="width:100%;padding:12px;margin:6px 0;box-sizing:border-box;">
-    <button id="account-register" type="button">إنشاء حساب</button>
-    <button id="account-login" type="button">دخول</button>
+    <div id="account-form">
+      <input id="account-email" type="email" placeholder="البريد الإلكتروني" autocomplete="email"
+        style="width:100%;padding:12px;margin:6px 0;box-sizing:border-box;">
+      <input id="account-password" type="password" placeholder="كلمة المرور (8 أحرف على الأقل)" autocomplete="current-password"
+        style="width:100%;padding:12px;margin:6px 0;box-sizing:border-box;">
+      <button id="account-register" type="button">إنشاء حساب</button>
+      <button id="account-login" type="button">دخول</button>
+    </div>
+    <div id="account-logged-in" hidden>
+      <p id="account-welcome"></p>
+      <button id="account-logout" type="button">تسجيل الخروج</button>
+    </div>
     <p id="account-status" aria-live="polite"></p>
   `;
 
@@ -304,21 +311,35 @@ function setupAccountUI(client) {
   if (header) header.insertAdjacentElement("afterend", box);
   else document.body.prepend(box);
 
+  const form = box.querySelector("#account-form");
+  const loggedIn = box.querySelector("#account-logged-in");
+  const welcome = box.querySelector("#account-welcome");
   const email = box.querySelector("#account-email");
   const password = box.querySelector("#account-password");
   const message = box.querySelector("#account-status");
   const registerButton = box.querySelector("#account-register");
   const loginButton = box.querySelector("#account-login");
+  const logoutButton = box.querySelector("#account-logout");
 
   function setMessage(text, error = false) {
     message.textContent = text;
     message.style.color = error ? "#ff7777" : "#8cff9b";
-      
   }
   function setBusy(busy) {
     registerButton.disabled = busy;
     loginButton.disabled = busy;
+    logoutButton.disabled = busy;
   }
+  function renderSession(session) {
+    const user = session?.user || null;
+    const isPermanentAccount = Boolean(user && !user.is_anonymous);
+    form.hidden = isPermanentAccount;
+    loggedIn.hidden = !isPermanentAccount;
+    if (isPermanentAccount) {
+      welcome.textContent = `أهلاً بيك في سيناتوك ❤️ ${user.email || ""}`;
+    }
+  }
+
   function validateInputs() {
     if (!email.value.trim() || !email.validity.valid) {
       setMessage("اكتب بريدًا إلكترونيًا صحيحًا.", true);
@@ -331,6 +352,33 @@ function setupAccountUI(client) {
     return true;
   }
 
+  client.auth.getSession().then(({ data, error }) => {
+    if (error) {
+      setMessage("تعذر استعادة جلسة الدخول: " + error.message, true);
+      return;
+    }
+    renderSession(data.session);
+    if (data.session?.user && !data.session.user.is_anonymous) {
+      loadVideos(client);
+      loadWalletBalance(client);
+      loadEarningsBalance(client);
+      refreshSocialGiftUI(client);
+    }
+  });
+
+  client.auth.onAuthStateChange((event, session) => {
+    renderSession(session);
+    if (event === "SIGNED_IN" && session?.user && !session.user.is_anonymous) {
+      setMessage("تم تسجيل الدخول بنجاح.");
+      loadVideos(client);
+      loadWalletBalance(client);
+      loadEarningsBalance(client);
+      refreshSocialGiftUI(client);
+    } else if (event === "SIGNED_OUT") {
+      setMessage("تم تسجيل الخروج.");
+    }
+  });
+
   registerButton.addEventListener("click", async () => {
     if (!validateInputs()) return;
     setBusy(true);
@@ -338,7 +386,7 @@ function setupAccountUI(client) {
     try {
       const session = await getAuthenticatedSession(client);
       if (!session.user.is_anonymous) {
-        setMessage("أنت مسجل بالفعل بحساب دائم. استخدم تسجيل الدخول إذا أردت الدخول بحساب آخر.", true);
+        setMessage("أنت مسجل بالفعل بحساب دائم. سجل الخروج أولاً لإنشاء حساب آخر.", true);
         return;
       }
       const { error } = await client.auth.updateUser({
@@ -368,18 +416,25 @@ function setupAccountUI(client) {
       if (!data.user) throw new Error("لم يتم العثور على بيانات الحساب.");
       setMessage("تم تسجيل الدخول بنجاح.");
       password.value = "";
-      await loadVideos(client);
-      await loadWalletBalance(client);
-      await loadEarningsBalance(client);
-      await refreshSocialGiftUI(client);
     } catch (error) {
       setMessage(`تعذر تسجيل الدخول: ${error.message}`, true);
     } finally {
       setBusy(false);
     }
   });
-}
 
+  logoutButton.addEventListener("click", async () => {
+    setBusy(true);
+    try {
+      const { error } = await client.auth.signOut();
+      if (error) throw error;
+    } catch (error) {
+      setMessage(`تعذر تسجيل الخروج: ${error.message}`, true);
+    } finally {
+      setBusy(false);
+    }
+  });
+  }
 // ===============================
 // SINATOK COIN WALLET
 // ===============================
@@ -582,7 +637,6 @@ function setupSocialGiftUI(client) {
       await loadEarningsBalance(client);
     } catch (error) {
       conversionMessage.style.color = "#ff9999";
-       
       conversionMessage.textContent = `تعذر تأكيد التحويل: ${error.message}. أعد المحاولة بنفس المبلغ لتجنب التكرار.`;
     } finally {
       conversionButton.disabled = false;
@@ -708,7 +762,7 @@ async function refreshSocialGiftUI(client) {
           }
           await refreshSocialGiftUI(client);
         } catch (error) {
-          followMessage.textContent = `تعذر تحديث المتابعة: ${error.message}`;
+          followMessage.textContent = \`تعذر تحديث المتابعة: \${error.message}\`;
           followMessage.style.color = "#ff9999";
           button.disabled = false;
         }
@@ -719,23 +773,23 @@ async function refreshSocialGiftUI(client) {
     });
 
     followMessage.textContent = profiles.length
-      ? `تم تحميل ${profiles.length} حسابًا. يمكنك متابعة أي حساب أو اختيار مستلم للهدية.`
+      ? \`تم تحميل \${profiles.length} حسابًا. يمكنك متابعة أي حساب أو اختيار مستلم للهدية.\`
       : "لا يوجد مستخدمون آخرون ظاهرون حاليًا.";
     followMessage.style.color = "#8cff9b";
 
     giftSelect.replaceChildren(new Option("اختر الهدية", ""));
     (giftsResult.data || []).forEach(gift => {
-      const label = `${gift.emoji || "🎁"} ${gift.name} — ${Number(gift.price_coins).toLocaleString("ar-EG")} كوين`;
+      const label = \`\${gift.emoji || "🎁"} \${gift.name} — \${Number(gift.price_coins).toLocaleString("ar-EG")} كوين\`;
       giftSelect.append(new Option(label, gift.id));
     });
   } catch (error) {
-    followMessage.textContent = `تعذر تحميل المتابعة والهدايا: ${error.message}`;
+    followMessage.textContent = \`تعذر تحميل المتابعة والهدايا: \${error.message}\`;
     followMessage.style.color = "#ff9999";
     const giftMessage = document.querySelector("#sinatok-gift-status");
     if (giftMessage) giftMessage.textContent = "تحقق من تسجيل الدخول وصلاحيات قراءة الجداول.";
   }
-}
-function setupScreenNavigation() {
+                                           }
+                                           function setupScreenNavigation() {
   const app = document.querySelector(".app");
   const nav = document.querySelector(".nav");
   if (!app || !nav) return;
@@ -803,7 +857,8 @@ function setupScreenNavigation() {
   });
 
   nav.querySelector('[data-screen="home"]').click();
-  }
+}
+
 async function initializeSupabase() {
   if (!supabaseUrl || !publishableKey || publishableKey === "YOUR_SUPABASE_PUBLISHABLE_KEY") {
     uploadButtons.forEach(button => {
@@ -823,7 +878,13 @@ async function initializeSupabase() {
     return;
   }
 
-  const supabase = createClient(supabaseUrl, publishableKey);
+  const supabase = createClient(supabaseUrl, publishableKey, {
+    auth: {
+      persistSession: true,
+      autoRefreshToken: true,
+      detectSessionInUrl: true
+    }
+  });
 
   // شغّل فيديو واحد فقط في نفس الوقت.
   document.addEventListener("play", (event) => {
@@ -867,4 +928,3 @@ async function initializeSupabase() {
 }
 
 initializeSupabase();
-                                                                                                                     
