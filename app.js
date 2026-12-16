@@ -110,9 +110,9 @@ function createVideoCard(video, client) {
   observeVideoAutoplay(player);
 const soundButton = document.createElement("button");
 soundButton.type = "button";
-soundButton.textContent = "تشغيل الصوت 🔊";
+soundButton.textContent = "🔊";
 soundButton.setAttribute("aria-label", "تشغيل أو كتم صوت الفيديو");
-soundButton.style.cssText = "position:absolute;top:65px;left:12px;z-index:9999;width:auto;height:auto;display:block;padding:6px 9px;border:1px solid #20d9d2;border-radius:20px;background:#071416;color:#20d9d2;font-size:12px;font-weight:bold;cursor:pointer;";
+soundButton.style.cssText = "position:absolute;top:65px;left:12px;z-index:9999;width:34px;height:34px;min-width:34px;min-height:34px;padding:0;margin:0;border:1px solid #20d9d2;border-radius:50%;background:#071416;color:white;font-size:16px;line-height:32px;text-align:center;cursor:pointer;";
 soundButton.addEventListener("click", () => {
   player.muted = !player.muted;
 
