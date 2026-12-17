@@ -492,17 +492,25 @@ export function setupRoomsUI(client) {
     const button = el("[data-live-start]");
     button.disabled = true;
     liveStatus("جارٍ التحقق من عدد المتابعين وتجهيز البث...");
+    let startedRoomId = null;
+    let startedSuccessfully = false;
     try {
       await getUser();
       const data = await liveRequest({ action: "start", title: form.elements.title.value.trim() });
+      startedRoomId = data.roomId;
       await connectLiveRoom(data);
       form.reset();
-      await loadLiveRooms();
+      startedSuccessfully = true;
     } catch (error) {
+      if (startedRoomId) {
+        try { await liveRequest({ action: "end", roomId: startedRoomId }); } catch { /* keep original connection error */ }
+      }
+      if (liveRoom) await liveRoom.disconnect();
       liveStatus(error.message || "تعذر بدء البث.", true);
     } finally {
       button.disabled = false;
     }
+    if (startedSuccessfully) await loadLiveRooms();
   });
 
   el("[data-live-end]").addEventListener("click", async () => {
