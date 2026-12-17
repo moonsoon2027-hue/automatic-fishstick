@@ -50,8 +50,11 @@ export function setupAdminUI(client) {
           ["المستخدمون", metrics.users],
           ["البثوث النشطة", metrics.liveRooms],
           ["طلبات السحب المعلقة", metrics.pendingWithdrawals],
-          ["إجمالي الطلبات المعلقة", money(metrics.pendingWithdrawalUsd)],
-          ["حصة المنصة المسجلة", money(metrics.recordedPlatformShareUsd)]
+          ["إجمالي الطلبات المعلقة", money(metrics.financial?.pending_withdrawals_usd)],
+          ["حصة المنصة المسجلة", money(metrics.financial?.platform_share_usd)],
+          ["أرباح المستلمين المسجلة", money(metrics.financial?.recipient_earnings_usd)],
+          ["أرباح المضيفين المسجلة", money(metrics.financial?.host_earnings_usd)],
+          ["المبالغ المصروفة", money(metrics.financial?.paid_withdrawals_usd)]
         ];
         const grid = make("div", undefined, "display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;");
         cards.forEach(([label, value]) => {
