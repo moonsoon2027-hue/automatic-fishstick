@@ -660,7 +660,7 @@ function setupAccountUI(client) {
     </div>
     <div id="account-logged-in" hidden>
       <p id="account-welcome"></p>
-      <section id="profile-editor" style="padding:10px;margin:4px 0;border:1px solid #20d9d2;border-radius:12px;">
+      <section id="profile-editor" style="padding:10px;margin:-40px 0 44px;border:1px solid #20d9d2;border-radius:12px;position:relative;transform:translateY(-40px);">
         <h4 style="margin:4px 0 10px;color:#20d9d2;">الملف الشخصي</h4>
         <div id="profile-summary" style="display:flex;flex-direction:column;align-items:center;text-align:center;padding:8px 8px 10px;margin:0 0 8px;border-radius:14px;background:rgba(32,217,210,.07);">
           <img id="profile-main-avatar" alt="الصورة الشخصية" style="width:116px;height:116px;border-radius:50%;object-fit:cover;border:3px solid #20d9d2;background:#24313a;box-shadow:0 4px 18px rgba(0,0,0,.35);">
