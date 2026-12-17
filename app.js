@@ -1486,7 +1486,7 @@ async function refreshSocialGiftUI(client) {
     sideMenu.hidden = !sideMenu.hidden;
   });
   moreWrap.append(moreButton, sideMenu);
-  nav.append(moreWrap, logoButton, logoMenu);
+  nav.append(logoButton, moreWrap, logoMenu);
 
   document.addEventListener("click", event => {
     if (!logoButton.contains(event.target) && !logoMenu.contains(event.target)) logoMenu.hidden = true;
