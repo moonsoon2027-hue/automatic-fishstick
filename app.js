@@ -773,6 +773,7 @@ function setupAccountUI(client) {
   const profileLikesCount = box.querySelector("#profile-likes-count");
   let currentAvatarUrl = "";
   const profileSaveButton = box.querySelector("#profile-save");
+  const subscriptionSection = box.querySelector("#sinatok-subscription-section");
   const subscriptionOpenButton = box.querySelector("#sinatok-subscription-open");
   const subscriptionDialog = box.querySelector("#sinatok-subscription-dialog");
   const subscriptionCloseButton = box.querySelector("#sinatok-subscription-close");
@@ -839,6 +840,7 @@ function setupAccountUI(client) {
       ]);
       if (error) throw error;
       if (badgesError) throw badgesError;
+      subscriptionSection.hidden = badges?.is_verified === true && badges?.is_vip === true;
       profileDisplayName.value = data?.display_name || user.user_metadata?.display_name || "";
       profileUsername.value = data?.username || "";
       currentAvatarUrl = data?.avatar_url || "";
