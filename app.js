@@ -793,7 +793,7 @@ function setupAccountUI(client) {
     form.hidden = isPermanentAccount;
     loggedIn.hidden = !isPermanentAccount;
     if (isPermanentAccount) {
-      welcome.textContent = `أهلاً بيك في سيناتوك ❤️ ${user.email || ""}`;
+      welcome.textContent = "أهلاً بيك في سيناتوك ❤️";
       loadProfile(user);
     }
   }
