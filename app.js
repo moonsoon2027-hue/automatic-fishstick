@@ -163,7 +163,7 @@ function observeVideoAutoplay(player) {
       position: absolute;
       top: 48px;
       right: 0;
-      bottom: 72px;
+      bottom: 82px;
       left: 0;
       z-index: 5;
       display: flex;
@@ -273,7 +273,7 @@ function createVideoCard(video, client) {
 
   const engagement = document.createElement("div");
   engagement.className = "video-engagement";
-  engagement.style.cssText = "position:absolute;left:12px;bottom:125px;z-index:7;display:flex;flex-direction:column;gap:14px;align-items:center;";
+  engagement.style.cssText = "position:absolute;left:12px;bottom:135px;z-index:7;display:flex;flex-direction:column;gap:14px;align-items:center;";
   const likeButton = document.createElement("button");
   likeButton.type = "button";
   likeButton.style.cssText = "width:48px;height:48px;border:1px solid rgba(32,229,223,.4);border-radius:50%;background:rgba(5,12,18,.78);color:white;font-size:24px;";
@@ -1385,7 +1385,7 @@ async function refreshSocialGiftUI(client) {
     const screen = document.createElement("main");
     screen.id = "sinatok-screen-" + item.id;
     screen.style.display = "none";
-    screen.style.paddingBottom = "76px";
+    screen.style.paddingBottom = "92px";
     app.insertBefore(screen, nav);
     screens[item.id] = screen;
     if (item.id === "account") {
@@ -1410,27 +1410,70 @@ async function refreshSocialGiftUI(client) {
 
   nav.replaceChildren();
 
-  definitions.forEach(item => {
+  const showScreen = id => {
+    Object.entries(screens).forEach(([key, screen]) => {
+      screen.style.display = key === id ? "block" : "none";
+    });
+    nav.querySelectorAll("[data-screen]").forEach(btn => btn.classList.toggle("sel", btn.dataset.screen === id));
+    window.scrollTo(0, 0);
+  };
+
+  const makeDockButton = (id, icon, label, onClick) => {
     const button = document.createElement("button");
     button.type = "button";
-    button.dataset.screen = item.id;
-    button.innerHTML = item.icon + "<small>" + item.label + "</small>";
-
-    button.addEventListener("click", () => {
-      Object.entries(screens).forEach(([id, screen]) => {
-        screen.style.display = id === item.id ? "block" : "none";
-      });
-
-      nav.querySelectorAll("button").forEach(btn => {
-        btn.classList.toggle("sel", btn.dataset.screen === item.id);
-        btn.style.color =
-          btn.dataset.screen === item.id ? "#26d9d2" : "#aaa";
-      });
-
-      window.scrollTo(0, 0);
-    });
-
+    button.className = "sinatok-dock-item";
+    button.dataset.screen = id;
+    button.innerHTML = "<span>" + icon + "</span><small>" + label + "</small>";
+    button.addEventListener("click", onClick || (() => showScreen(id)));
     nav.append(button);
+    return button;
+  };
+
+  makeDockButton("home", "🎬", "الفيديوهات", () => showScreen("home"));
+  makeDockButton("live", "🔴", "البث المباشر", () => {
+    showScreen("rooms");
+    const liveTab = document.querySelector('#sinatok-rooms-panel [data-room-tab="live"]');
+    if (liveTab) liveTab.click();
+  });
+
+  const logoButton = document.createElement("button");
+  logoButton.type = "button";
+  logoButton.className = "sinatok-dock-logo";
+  logoButton.setAttribute("aria-label", "سيناتوك - الرئيسية");
+  logoButton.innerHTML = '<span class="sinatok-dock-logo-mark">S</span><small>سيناتوك</small>';
+  logoButton.addEventListener("click", () => showScreen("home"));
+  nav.append(logoButton);
+
+  makeDockButton("rooms", "💬", "غرف الدردشة", () => {
+    showScreen("rooms");
+    const chatTab = document.querySelector('#sinatok-rooms-panel [data-room-tab="chat"]');
+    if (chatTab) chatTab.click();
+  });
+
+  const moreWrap = document.createElement("div");
+  moreWrap.className = "sinatok-dock-more";
+  const moreButton = document.createElement("button");
+  moreButton.type = "button";
+  moreButton.className = "sinatok-dock-item";
+  moreButton.innerHTML = "<span>☰</span><small>المزيد</small>";
+  const moreMenu = document.createElement("div");
+  moreMenu.className = "sinatok-dock-menu";
+  moreMenu.hidden = true;
+  [["following","♧ المتابعة"],["gifts","🎁 الهدايا"],["account","♙ حسابي"]].forEach(([id,label]) => {
+    const item = document.createElement("button");
+    item.type = "button";
+    item.textContent = label;
+    item.addEventListener("click", () => {
+      showScreen(id);
+      moreMenu.hidden = true;
+    });
+    moreMenu.append(item);
+  });
+  moreButton.addEventListener("click", () => { moreMenu.hidden = !moreMenu.hidden; });
+  moreWrap.append(moreButton, moreMenu);
+  nav.append(moreWrap);
+  document.addEventListener("click", event => {
+    if (!moreWrap.contains(event.target)) moreMenu.hidden = true;
   });
 
   const header = document.querySelector("header");
@@ -1467,7 +1510,7 @@ async function refreshSocialGiftUI(client) {
     });
   });
 
-  nav.querySelector('[data-screen="home"]').click();
+  showScreen("home");
 }
 
 async function initializeSupabase() {
