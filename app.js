@@ -21,7 +21,8 @@ async function openPublicProfile(client, userId) {
         <img data-public-avatar alt="الصورة الشخصية" style="width:112px;height:112px;object-fit:cover;border-radius:50%;border:3px solid #20d9d2;margin:4px auto 4px;display:block;background:#24313a;">
         <h3 data-public-name style="margin:8px 0;color:#fff;">الملف الشخصي</h3>
         <p data-public-username style="margin:0 0 8px;color:#aebdc7;" dir="ltr"></p>
-        <p data-public-bio style="margin:8px 0 16px;color:#e1e8ec;overflow-wrap:anywhere;"></p>
+        <p data-public-bio style="margin:8px 0 12px;color:#e1e8ec;overflow-wrap:anywhere;"></p>
+        <button type="button" data-public-follow style="display:block;width:100%;min-height:44px;margin:0 0 14px;padding:10px;background:#20d9d2;color:#071519;border:0;border-radius:10px;font-weight:800;font-size:16px;">متابعة</button>
         <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;">
           <div style="background:rgba(255,255,255,.07);padding:10px 3px;border-radius:10px;"><b data-public-followers style="display:block;color:#20d9d2;font-size:19px;">0</b><small>المتابعون</small></div>
           <div style="background:rgba(255,255,255,.07);padding:10px 3px;border-radius:10px;"><b data-public-following style="display:block;color:#20d9d2;font-size:19px;">0</b><small>يتابع</small></div>
@@ -42,13 +43,18 @@ async function openPublicProfile(client, userId) {
   el("[data-public-followers]").textContent = "…";
   el("[data-public-following]").textContent = "…";
   el("[data-public-likes]").textContent = "…";
+  const followButton = el("[data-public-follow]");
+  followButton.hidden = true;
+  followButton.disabled = true;
   try {
-    const [profileResult, followersResult, followingResult, videosResult] = await Promise.all([
+    const [{ data: authData, error: authError }, profileResult, followersResult, followingResult, videosResult] = await Promise.all([
+      client.auth.getUser(),
       client.from("user_profiles").select("username,display_name,avatar_url,bio").eq("user_id", userId).maybeSingle(),
       client.from("user_follows").select("follower_id", {count:"exact",head:true}).eq("following_id", userId),
       client.from("user_follows").select("following_id", {count:"exact",head:true}).eq("follower_id", userId),
       client.from("video_posts").select("id").eq("user_id", userId)
     ]);
+    if (authError) throw authError;
     if (profileResult.error) throw profileResult.error;
     if (followersResult.error) throw followersResult.error;
     if (followingResult.error) throw followingResult.error;
@@ -65,9 +71,53 @@ async function openPublicProfile(client, userId) {
       if (likesResult.error) throw likesResult.error;
       likesCount = likesResult.count || 0;
     }
-    el("[data-public-followers]").textContent = Number(followersResult.count || 0).toLocaleString("ar-EG");
+    let followersCount = Number(followersResult.count || 0);
+    el("[data-public-followers]").textContent = followersCount.toLocaleString("ar-EG");
     el("[data-public-following]").textContent = Number(followingResult.count || 0).toLocaleString("ar-EG");
     el("[data-public-likes]").textContent = Number(likesCount).toLocaleString("ar-EG");
+
+    const currentUser = authData?.user;
+    if (currentUser && currentUser.id !== userId) {
+      followButton.hidden = false;
+      const existingFollow = await client.from("user_follows")
+        .select("follower_id").eq("follower_id", currentUser.id)
+        .eq("following_id", userId).maybeSingle();
+      if (existingFollow.error) throw existingFollow.error;
+      let isFollowing = !!existingFollow.data;
+      const renderFollowButton = () => {
+        followButton.textContent = isFollowing ? "إلغاء المتابعة" : "متابعة";
+        followButton.style.background = isFollowing ? "#30414b" : "#20d9d2";
+        followButton.style.color = "#fff";
+        followButton.disabled = false;
+      };
+      renderFollowButton();
+      followButton.onclick = async () => {
+        if (followButton.disabled) return;
+        followButton.disabled = true;
+        followButton.textContent = "جارٍ التنفيذ...";
+        try {
+          if (isFollowing) {
+            const { error } = await client.from("user_follows").delete()
+              .eq("follower_id", currentUser.id).eq("following_id", userId);
+            if (error) throw error;
+            isFollowing = false;
+            followersCount = Math.max(0, followersCount - 1);
+          } else {
+            const { error } = await client.from("user_follows")
+              .insert({ follower_id: currentUser.id, following_id: userId });
+            if (error) throw error;
+            isFollowing = true;
+            followersCount += 1;
+          }
+          el("[data-public-followers]").textContent = followersCount.toLocaleString("ar-EG");
+          el("[data-public-status]").textContent = isFollowing ? "تمت المتابعة بنجاح" : "تم إلغاء المتابعة";
+          renderFollowButton();
+        } catch (error) {
+          el("[data-public-status]").textContent = "تعذر تنفيذ الطلب: " + error.message;
+          renderFollowButton();
+        }
+      };
+    }
     el("[data-public-status]").textContent = "";
   } catch (error) {
     el("[data-public-status]").textContent = "تعذر تحميل البروفايل: " + error.message;
