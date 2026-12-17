@@ -494,21 +494,30 @@ input::placeholder{color:#82909e}
   justify-content:center;align-items:center;gap:2px;border:0;background:none;color:#fff;
 }
 .nav .sinatok-logo-menu{
-  position:absolute;left:50%;bottom:calc(100% + 9px);transform:translateX(-50%);
-  display:flex;gap:8px;padding:9px;border:1px solid rgba(32,229,223,.38);
-  border-radius:16px;background:#101923;box-shadow:0 10px 28px rgba(0,0,0,.5);
+  position:absolute;left:50%;bottom:calc(100% + 12px);transform:translateX(-50%);
+  display:flex;align-items:center;gap:9px;padding:11px;
+  border:1px solid rgba(32,229,223,.48);border-radius:20px;
+  background:linear-gradient(145deg,rgba(20,37,50,.98),rgba(8,16,25,.99));
+  box-shadow:0 14px 36px rgba(0,0,0,.58),0 0 22px rgba(32,229,223,.12);
+  backdrop-filter:blur(18px);z-index:40;
 }
 .nav .sinatok-logo-menu[hidden]{display:none}
 .nav .sinatok-logo-menu button{
-  min-width:78px;padding:9px 7px;border:1px solid rgba(32,229,223,.15);
-  border-radius:11px;background:#172633;color:#fff;display:flex;
-  flex-direction:column;align-items:center;gap:5px;font-size:19px;
+  min-width:82px;min-height:76px;padding:10px 8px;
+  border:1px solid rgba(32,229,223,.22);border-radius:14px;
+  background:linear-gradient(160deg,#1b3442,#101c28);color:#fff;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  gap:7px;font-size:24px;transition:transform .16s,border-color .16s,box-shadow .16s;
 }
-.nav .sinatok-logo-menu small{font-size:11px;white-space:nowrap;color:#d9f8f6}
+.nav .sinatok-logo-menu button:active{
+  transform:scale(.94);border-color:#20e5df;box-shadow:0 0 15px rgba(32,229,223,.22);
+}
+.nav .sinatok-logo-menu small{font-size:11px;white-space:nowrap;color:#e3fbfa;font-weight:700}
 .sinatok-dock-logo-mark{
-  width:43px;height:43px;display:grid;place-items:center;border-radius:50%;
-  background:linear-gradient(145deg,#20e5df,#087e91);color:#061015;
-  font-size:25px;font-weight:900;box-shadow:0 0 17px rgba(32,229,223,.38);
+  width:47px;height:47px;display:grid;place-items:center;border-radius:50%;
+  border:2px solid rgba(255,255,255,.65);
+  background:linear-gradient(145deg,#35fff4,#087e91);color:#061015;
+  font-size:27px;font-weight:900;box-shadow:0 0 19px rgba(32,229,223,.48),inset 0 0 0 3px rgba(4,31,38,.18);
 }
 .nav .sinatok-dock-logo small{color:var(--cyan);font-weight:800}
 .sinatok-dock-more{position:relative;flex:1;height:100%;min-width:0}
