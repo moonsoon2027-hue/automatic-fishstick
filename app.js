@@ -61,6 +61,9 @@ function observeVideoAutoplay(player) {
       background: #080b10;
     }
     #uploaded-videos::-webkit-scrollbar { display: none; }
+    /* Hide the old sample cards while real database videos are displayed. */
+    #video-feed.has-uploaded-videos > section.video { display: none !important; }
+    #uploaded-videos .video-engagement { pointer-events: auto; }
     #uploaded-videos .video {
       position: relative;
       width: 100%;
@@ -117,6 +120,7 @@ function showStatus(message, { error = false, progress } = {}) {
 function createVideoCard(video, client) {
   const card = document.createElement("section");
   card.className = "video";
+  card.dataset.videoId = String(video.id);
 
   const player = document.createElement("video");
   player.className = "video-player";
@@ -168,7 +172,7 @@ function createVideoCard(video, client) {
   engagement.append(likeButton, likeCount, commentToggle, commentCount);
 
   const commentPanel = document.createElement("div");
-  commentPanel.style.cssText = "display:none;position:absolute;right:10px;left:72px;bottom:112px;z-index:9;max-height:42%;overflow:auto;padding:12px;border:1px solid rgba(32,229,223,.35);border-radius:14px;background:rgba(7,13,21,.96);color:white;direction:rtl;";
+  commentPanel.style.cssText = "display:none;position:absolute;right:10px;left:72px;bottom:112px;z-index:9;max-height:42%;overflow:auto;padding:12px;border:1px solid #d7e2e8;border-radius:14px;background:rgba(250,253,255,.97);color:#17232d;box-shadow:0 8px 28px rgba(0,0,0,.24);direction:rtl;";
   const commentHeading = document.createElement("b");
   commentHeading.textContent = "التعليقات";
   const commentList = document.createElement("div");
@@ -180,7 +184,7 @@ function createVideoCard(video, client) {
   commentInput.maxLength = 500;
   commentInput.placeholder = "اكتب تعليقك...";
   commentInput.setAttribute("aria-label", "اكتب تعليقك");
-  commentInput.style.cssText = "min-width:0;flex:1;padding:10px;border-radius:9px;border:1px solid #345;background:#101923;color:white;";
+  commentInput.style.cssText = "min-width:0;flex:1;padding:10px;border-radius:9px;border:1px solid #cbd7df;background:#fff;color:#17232d;";
   const commentSend = document.createElement("button");
   commentSend.type = "submit";
   commentSend.textContent = "إرسال";
@@ -240,6 +244,7 @@ function createVideoCard(video, client) {
       body.style.cssText = "margin:4px 0;overflow-wrap:anywhere;";
       const time = document.createElement("small");
       time.textContent = new Date(row.created_at).toLocaleString("ar");
+      time.style.cssText = "color:#62717d;font-size:11px;";
       item.append(name, body, time);
       if (row.user_id === currentVideoUserId) {
         const remove = document.createElement("button");
@@ -388,10 +393,15 @@ async function loadVideos(client) {
     }));
 
     const failed = results.filter(result => result.error);
-    const playableVideos = results.filter(result => result.video?.signed_url).map(result => result.video);
+    const playableVideos = results
+      .filter(result => result.video?.signed_url)
+      .map(result => result.video);
+    const uniqueVideos = [...new Map(playableVideos.map(video => [String(video.id), video])).values()];
     uploadedVideos.replaceChildren(
-      ...playableVideos.map(video => createVideoCard(video, client))
+      ...uniqueVideos.map(video => createVideoCard(video, client))
     );
+    const feed = document.getElementById("video-feed");
+    if (feed) feed.classList.toggle("has-uploaded-videos", uniqueVideos.length > 0);
 
     if (failed.length) {
       const firstError = failed[0].error?.message || "خطأ غير معروف";
