@@ -2,20 +2,24 @@ create table if not exists public.video_posts (
   id uuid primary key default gen_random_uuid(),
   user_id uuid not null references auth.users (id) on delete cascade,
   storage_path text not null unique,
-  public_url text not null,
   caption text not null default '',
   created_at timestamptz not null default now(),
   constraint video_posts_path_not_empty check (length(storage_path) > 0),
   constraint video_posts_caption_length check (length(caption) <= 500)
 );
 
+-- إزالة عمود الروابط العامة القديم إن كان موجودًا.
+alter table public.video_posts drop column if exists public_url;
+
 alter table public.video_posts enable row level security;
-grant select on public.video_posts to anon, authenticated;
-grant insert, delete on public.video_posts to authenticated;
+revoke all on public.video_posts from anon;
+grant select, insert, delete on public.video_posts to authenticated;
 
 drop policy if exists "SinaTok public video post reads" on public.video_posts;
-create policy "SinaTok public video post reads"
+drop policy if exists "SinaTok authenticated video post reads" on public.video_posts;
+create policy "SinaTok authenticated video post reads"
   on public.video_posts for select
+  to authenticated
   using (true);
 
 drop policy if exists "SinaTok users create own video posts" on public.video_posts;
@@ -33,9 +37,16 @@ create policy "SinaTok users delete own video posts"
   to authenticated
   using (auth.uid() = user_id);
 
+-- اجعل حاوية الفيديوهات خاصة بدل الروابط العامة.
+update storage.buckets
+set public = false
+where id = 'videos';
+
 drop policy if exists "SinaTok public videos read" on storage.objects;
-create policy "SinaTok public videos read"
+drop policy if exists "SinaTok authenticated videos read" on storage.objects;
+create policy "SinaTok authenticated videos read"
   on storage.objects for select
+  to authenticated
   using (bucket_id = 'videos');
 
 drop policy if exists "SinaTok users upload own videos" on storage.objects;
