@@ -1,4 +1,5 @@
 import { setupRoomsUI } from "./rooms.js";
+import { setupAdminUI } from "./admin.js";
 const supabaseUrl = window.SINATOK_SUPABASE_URL;
 const publishableKey = window.SINATOK_SUPABASE_PUBLISHABLE_KEY;
 
@@ -1723,6 +1724,7 @@ async function initializeSupabase() {
   setupSocialGiftUI(supabase);
   setupRoomsUI(supabase);
   setupScreenNavigation();
+  setupAdminUI(supabase);
 
   uploadButtons.forEach(button => {
     button.addEventListener("click", () => {
