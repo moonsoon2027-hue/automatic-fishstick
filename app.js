@@ -1408,7 +1408,25 @@ async function refreshSocialGiftUI(client) {
     (panels[id] || []).filter(Boolean).forEach(element => screen.append(element));
   });
 
-  nav.replaceChildren();
+  // اختصارات سطح المكتب: بديل ظاهر لقائمتي الثلاث نقاط والمزيد.
+  const homeScreen = document.querySelector("#sinatok-screen-home");
+  if (homeScreen && !homeScreen.querySelector("#sinatok-home-shortcuts")) {
+    const shortcuts = document.createElement("section");
+    shortcuts.id = "sinatok-home-shortcuts";
+    shortcuts.dir = "rtl";
+    shortcuts.style.cssText = "margin:10px 12px 14px;padding:14px;border:1px solid rgba(32,229,223,.25);border-radius:18px;background:linear-gradient(145deg,#142532,#0d151e);box-shadow:0 8px 22px rgba(0,0,0,.24);";
+    shortcuts.innerHTML = '<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;"><b style="color:#20e5df;font-size:15px;">خدمات سيناتوك</b><small style="color:#9ba8b5;">وصول سريع</small></div><div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;"></div>';
+    const grid = shortcuts.querySelector("div[style*='grid-template-columns']");
+    [["wallet","🪙","المحفظة"],["earnings","💵","الأرباح"],["following","♧","المتابعة"],["gifts","🎁","الهدايا"],["account","♙","حسابي"]].forEach(([id,icon,label]) => {
+      const item = document.createElement("button");
+      item.type = "button";
+      item.style.cssText = "min-height:76px;padding:10px 4px;border:1px solid rgba(32,229,223,.18);border-radius:13px;background:rgba(7,16,24,.72);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;font-weight:700;";
+      item.innerHTML = '<span style="font-size:23px;">'+icon+'</span><small style="font-size:11px;">'+label+'</small>';
+      item.addEventListener("click", () => showScreen(id));
+      grid.append(item);
+    });
+    homeScreen.prepend(shortcuts);
+  }
 
   const showScreen = id => {
     Object.entries(screens).forEach(([key, screen]) => {
@@ -1451,8 +1469,7 @@ async function refreshSocialGiftUI(client) {
       if (tab) tab.click();
     }],
     ["＋", "رفع فيديو", () => {
-      const upload = document.querySelector("header [data-upload-trigger]");
-      if (upload) upload.click();
+      if (fileInput) fileInput.click();
     }],
     ["🔴", "بث مباشر", () => {
       showScreen("rooms");
@@ -1482,55 +1499,8 @@ async function refreshSocialGiftUI(client) {
     if (chatTab) chatTab.click();
   });
 
-  const moreWrap = document.createElement("div");
-  moreWrap.className = "sinatok-dock-more";
-  const moreButton = document.createElement("button");
-  moreButton.type = "button";
-  moreButton.className = "sinatok-dock-item";
-  moreButton.innerHTML = "<span>☰</span><small>المزيد</small>";
-  const moreMenu = document.createElement("div");
-  moreMenu.className = "sinatok-dock-menu";
-  moreMenu.hidden = true;
-  [["following","♧ المتابعة"],["gifts","🎁 الهدايا"],["account","♙ حسابي"]].forEach(([id,label]) => {
-    const item = document.createElement("button");
-    item.type = "button";
-    item.textContent = label;
-    item.addEventListener("click", () => {
-      showScreen(id);
-      moreMenu.hidden = true;
-    });
-    moreMenu.append(item);
-  });
-  moreButton.addEventListener("click", () => { moreMenu.hidden = !moreMenu.hidden; });
-  moreWrap.append(moreButton, moreMenu);
-  nav.append(moreWrap);
-  document.addEventListener("click", event => {
-    if (!moreWrap.contains(event.target)) moreMenu.hidden = true;
-  });
+  // تم نقل اختصارات القوائم إلى الصفحة الرئيسية لتكون ظاهرة دائمًا.
 
-  const header = document.querySelector("header");
-  if (header && !document.querySelector("#sinatok-menu-button")) {
-    const wrap = document.createElement("div");
-    wrap.style.cssText = "position:absolute;left:12px;top:4px;display:inline-flex;z-index:25;";
-    const toggle = document.createElement("button");
-    toggle.id = "sinatok-menu-button"; toggle.type = "button"; toggle.className = "header-icon";
-    toggle.textContent = "⋮"; toggle.setAttribute("aria-label", "المحفظة والأرباح");
-    const menu = document.createElement("div");
-    menu.id = "sinatok-top-menu"; menu.hidden = true;
-    menu.style.cssText = "position:absolute;top:46px;left:0;z-index:1000;min-width:155px;padding:7px;border:1px solid rgba(32,229,223,.35);border-radius:13px;background:#101923;box-shadow:0 10px 28px rgba(0,0,0,.45);";
-    [["wallet","🪙 المحفظة"],["earnings","💵 الأرباح"]].forEach(([id,label]) => {
-      const item = document.createElement("button"); item.type = "button"; item.textContent = label;
-      item.style.cssText = "display:block;width:100%;padding:12px 10px;border:0;border-radius:9px;background:transparent;color:#fff;text-align:right;font-weight:700;";
-      item.addEventListener("click", () => {
-        showScreen(id);
-        menu.hidden = true;
-      });
-      item.dataset.openScreen = id; menu.append(item);
-    });
-    toggle.addEventListener("click", () => { menu.hidden = !menu.hidden; });
-    wrap.append(toggle,menu); header.prepend(wrap);
-    document.addEventListener("click", event => { if (!wrap.contains(event.target)) menu.hidden = true; });
-  }
   document.querySelectorAll("#sinatok-account-panel [data-open-screen]").forEach(button => {
     button.addEventListener("click", () => {
       const id = button.dataset.openScreen;
