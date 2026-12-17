@@ -520,6 +520,7 @@ function setupAccountUI(client) {
       <section id="profile-editor" style="padding:12px;margin:10px 0;border:1px solid #20d9d2;border-radius:12px;">
         <h4 style="margin:4px 0 10px;color:#20d9d2;">الملف الشخصي</h4>
         <button id="profile-save" type="button" style="display:block !important;visibility:visible !important;opacity:1 !important;width:100%;min-height:52px;margin:8px 0 14px;padding:14px;background:linear-gradient(135deg,#20e5df,#087e91);color:#061015;border:0;border-radius:12px;font-weight:900;font-size:17px;position:relative;z-index:10;">حفظ البروفايل</button>
+        <p id="profile-status" role="status" aria-live="polite" style="display:block;min-height:24px;margin:4px 0 12px;color:#8cff9b;font-size:14px;"></p>
         <input id="profile-display-name" type="text" maxlength="60" placeholder="الاسم الظاهر" autocomplete="nickname">
         <input id="profile-username" type="text" maxlength="30" placeholder="اسم المستخدم (مثال: mohamed_salem)" autocomplete="username" dir="ltr">
         <label for="profile-avatar-file" style="display:block;margin:8px 0;color:#ddd;">الصورة الشخصية (اختياري)</label>
@@ -695,47 +696,41 @@ function setupAccountUI(client) {
     }
   });
 
+  const profileStatus = box.querySelector("#profile-status");
+  function setProfileStatus(text, error = false) {
+    profileStatus.textContent = text;
+    profileStatus.style.color = error ? "#ff7777" : "#8cff9b";
+  }
+
   profileSaveButton.addEventListener("click", async () => {
-    const { data: sessionData, error: sessionError } = await client.auth.getSession();
-    if (sessionError) {
-      setMessage("تعذر التحقق من الحساب: " + sessionError.message, true);
-      return;
-    }
-    const user = sessionData.session?.user;
-    if (!user || user.is_anonymous) {
-      setMessage("سجّل الدخول بحسابك أولاً لحفظ البروفايل.", true);
-      return;
-    }
-
-    const username = profileUsername.value.trim().toLowerCase().replace(/\s+/g, "_");
-    const displayName = profileDisplayName.value.trim();
-    let avatarUrl = currentAvatarUrl;
-
-    if (!username) {
-      setMessage("اكتب اسم المستخدم أولاً.", true);
-      return;
-    }
-    if (!/^[a-z0-9_]{3,30}$/.test(username)) {
-      setMessage("اسم المستخدم من 3 إلى 30 حرفًا، ويقبل الحروف الإنجليزية والأرقام وشرطة سفلية فقط.", true);
-      return;
-    }
-    const selectedAvatar = profileAvatarFile.files?.[0] || null;
-    if (selectedAvatar && (!["image/jpeg", "image/png", "image/webp"].includes(selectedAvatar.type) || selectedAvatar.size > 2 * 1024 * 1024)) {
-      setMessage("اختار صورة JPG أو PNG أو WEBP وحجمها لا يزيد عن 2 ميجابايت.", true);
-      return;
-    }
-
-    profileUsername.value = username;
     profileSaveButton.disabled = true;
-    setMessage("جارٍ حفظ البروفايل...");
+    setProfileStatus("جارٍ التحقق من الحساب...");
     try {
+      const { data: sessionData, error: sessionError } = await client.auth.getSession();
+      if (sessionError) throw sessionError;
+      const user = sessionData.session?.user;
+      if (!user || user.is_anonymous) throw new Error("سجّل الدخول بحسابك أولاً لحفظ البروفايل.");
+
+      const username = profileUsername.value.trim().toLowerCase().replace(/\\s+/g, "_");
+      const displayName = profileDisplayName.value.trim();
+      let avatarUrl = currentAvatarUrl;
+
+      if (!username) throw new Error("اكتب اسم المستخدم أولاً.");
+      if (!/^[a-z0-9_]{3,30}$/.test(username)) {
+        throw new Error("اسم المستخدم من 3 إلى 30 حرفًا، ويقبل الحروف الإنجليزية والأرقام وشرطة سفلية فقط.");
+      }
+
+      const selectedAvatar = profileAvatarFile.files?.[0] || null;
+      if (selectedAvatar && (!["image/jpeg", "image/png", "image/webp"].includes(selectedAvatar.type) || selectedAvatar.size > 2 * 1024 * 1024)) {
+        throw new Error("اختار صورة JPG أو PNG أو WEBP وحجمها لا يزيد عن 2 ميجابايت.");
+      }
+
+      profileUsername.value = username;
+      setProfileStatus("جارٍ حفظ البروفايل...");
       const { data: existing, error: lookupError } = await client.from("user_profiles")
         .select("user_id").eq("username", username).neq("user_id", user.id).maybeSingle();
       if (lookupError) throw lookupError;
-      if (existing) {
-        setMessage("اسم المستخدم مستخدم بالفعل. اختار اسمًا تانيًا.", true);
-        return;
-      }
+      if (existing) throw new Error("اسم المستخدم مستخدم بالفعل. اختار اسمًا تانيًا.");
 
       if (selectedAvatar) {
         const extension = selectedAvatar.type === "image/png" ? "png"
@@ -768,16 +763,20 @@ function setupAccountUI(client) {
       if (!savedProfile || savedProfile.user_id !== user.id || savedProfile.username !== username) {
         throw new Error("لم نتأكد من حفظ البيانات في قاعدة البيانات. حاول مرة أخرى.");
       }
+
       currentAvatarUrl = avatarUrl || "";
       profileAvatarFile.value = "";
       if (currentAvatarUrl) {
         profileAvatarPreview.src = currentAvatarUrl;
         profileAvatarPreview.hidden = false;
       }
-      setMessage("تم حفظ البروفايل بنجاح ❤️");
+      setProfileStatus("تم حفظ البروفايل بنجاح ❤️");
       welcome.textContent = `أهلاً بيك في سيناتوك ❤️ ${displayName || username}`;
+      setMessage("تم حفظ البروفايل بنجاح ❤️");
     } catch (error) {
-      setMessage("تعذر حفظ البروفايل: " + error.message, true);
+      const detail = error?.message || String(error) || "حدث خطأ غير معروف.";
+      setProfileStatus("تعذر حفظ البروفايل: " + detail, true);
+      setMessage("تعذر حفظ البروفايل: " + detail, true);
     } finally {
       profileSaveButton.disabled = false;
     }
