@@ -712,6 +712,32 @@ function setupAccountUI(client) {
         <input id="profile-avatar-file" type="file" accept="image/jpeg,image/png,image/webp" style="width:100%;padding:8px;margin:6px 0;box-sizing:border-box;">
         <img id="profile-avatar-preview" alt="معاينة الصورة الشخصية" hidden style="width:88px;height:88px;object-fit:cover;border-radius:50%;border:2px solid #20d9d2;margin:8px auto;display:block;">
       </section>
+      <section id="sinatok-subscription-section" style="margin:12px 0;padding:12px;border:1px solid rgba(32,217,210,.45);border-radius:14px;background:linear-gradient(145deg,rgba(32,217,210,.10),rgba(12,20,30,.75));text-align:center;">
+        <h4 style="margin:2px 0 8px;color:#20d9d2;">⭐ عضويات سيناتوك</h4>
+        <p style="margin:0 0 10px;color:#d8e5e9;font-size:13px;">اختار العضوية المناسبة واستمتع بمزايا سيناتوك.</p>
+        <button id="sinatok-subscription-open" type="button" style="display:block;width:100%;min-height:48px;padding:12px;border:0;border-radius:11px;background:linear-gradient(135deg,#20e5df,#087e91);color:#061015;font-weight:900;font-size:16px;">⭐ الاشتراك في سيناتوك</button>
+        <div id="sinatok-subscription-dialog" hidden role="dialog" aria-modal="true" aria-labelledby="sinatok-subscription-title" style="position:fixed;inset:0;z-index:10060;background:rgba(0,0,0,.82);padding:18px;align-items:center;justify-content:center;">
+          <div style="width:min(100%,420px);max-height:90dvh;overflow:auto;padding:16px;border:1px solid #20d9d2;border-radius:18px;background:#17232b;color:#fff;text-align:right;direction:rtl;box-shadow:0 18px 55px rgba(0,0,0,.55);">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;">
+              <h3 id="sinatok-subscription-title" style="margin:0;color:#20d9d2;">باقات سيناتوك الشهرية</h3>
+              <button id="sinatok-subscription-close" type="button" aria-label="إغلاق" style="width:36px;min-width:36px;height:36px;padding:0;border:0;border-radius:50%;background:#30414b;color:#fff;font-size:22px;">×</button>
+            </div>
+            <article style="margin-top:14px;padding:13px;border:1px solid rgba(32,217,210,.35);border-radius:12px;background:rgba(255,255,255,.04);">
+              <b style="color:#72e8ff;">التوثيق الأزرق</b>
+              <div style="margin:7px 0;font-size:22px;font-weight:900;">4.99$ <small style="font-size:12px;color:#b8c7ce;">شهريًا</small></div>
+              <p style="margin:0;color:#d4e0e5;font-size:13px;">طلب مراجعة وتوثيق الحساب وفق شروط سيناتوك.</p>
+              <button type="button" disabled style="width:100%;margin-top:10px;opacity:.55;">الاشتراك قريبًا</button>
+            </article>
+            <article style="margin-top:10px;padding:13px;border:1px solid rgba(236,190,91,.5);border-radius:12px;background:rgba(255,255,255,.04);">
+              <b style="color:#ffd779;">التوثيق الأزرق + VIP 👑</b>
+              <div style="margin:7px 0;font-size:22px;font-weight:900;">7.99$ <small style="font-size:12px;color:#b8c7ce;">شهريًا</small></div>
+              <p style="margin:0;color:#d4e0e5;font-size:13px;">طلب مراجعة الحساب مع مزايا عضوية VIP.</p>
+              <button type="button" disabled style="width:100%;margin-top:10px;opacity:.55;">الاشتراك قريبًا</button>
+            </article>
+            <p style="margin:12px 0 0;color:#b8c7ce;font-size:12px;line-height:1.8;">الدفع غير متاح حاليًا. سيتم فتح الاشتراك بعد اعتماد باقات PayPal واختبار تأكيد الدفع بأمان. دفع الاشتراك لا يمنح شارة التوثيق تلقائيًا؛ تخضع للمراجعة.</p>
+          </div>
+        </div>
+      </section>
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0 14px;">
         <button type="button" data-open-screen="wallet">🪙 المحفظة</button>
         <button type="button" data-open-screen="earnings">💵 الأرباح</button>
@@ -755,6 +781,17 @@ function setupAccountUI(client) {
   const profileLikesCount = box.querySelector("#profile-likes-count");
   let currentAvatarUrl = "";
   const profileSaveButton = box.querySelector("#profile-save");
+  const subscriptionOpenButton = box.querySelector("#sinatok-subscription-open");
+  const subscriptionDialog = box.querySelector("#sinatok-subscription-dialog");
+  const subscriptionCloseButton = box.querySelector("#sinatok-subscription-close");
+  subscriptionOpenButton.addEventListener("click", () => { subscriptionDialog.hidden = false; subscriptionDialog.style.display = "flex"; });
+  subscriptionCloseButton.addEventListener("click", () => { subscriptionDialog.hidden = true; subscriptionDialog.style.display = "none"; });
+  subscriptionDialog.addEventListener("click", event => {
+    if (event.target === subscriptionDialog) {
+      subscriptionDialog.hidden = true;
+      subscriptionDialog.style.display = "none";
+    }
+  });
 
   function setMessage(text, error = false) {
     message.textContent = text;
