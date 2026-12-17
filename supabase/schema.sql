@@ -8,8 +8,21 @@ create table if not exists public.video_posts (
   constraint video_posts_caption_length check (length(caption) <= 500)
 );
 
--- إزالة عمود الروابط العامة القديم إن كان موجودًا.
-alter table public.video_posts drop column if exists public_url;
+-- التطبيق لم يعد يستخدم public_url؛ اجعله اختياريًا إن كان موجودًا في قاعدة قديمة.
+-- نحتفظ بالعمود مؤقتًا لتجنب كسر أي اعتماد قديم عليه، ولا نقرأه أو نكتب فيه من التطبيق.
+do $
+begin
+  if exists (
+    select 1
+    from information_schema.columns
+    where table_schema = 'public'
+      and table_name = 'video_posts'
+      and column_name = 'public_url'
+  ) then
+    alter table public.video_posts alter column public_url drop not null;
+  end if;
+end
+$;
 
 alter table public.video_posts enable row level security;
 revoke all on public.video_posts from anon;
