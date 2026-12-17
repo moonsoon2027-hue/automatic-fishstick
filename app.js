@@ -1069,7 +1069,6 @@ function setupAccountUI(client) {
       profileMainName.textContent = displayName || username;
       profileMainUsername.textContent = "@" + username;
       setProfileStatus("تم حفظ البروفايل بنجاح ❤️");
-      welcome.textContent = "ظهر حسابك في سينا توك";
       setMessage("تم حفظ البروفايل بنجاح ❤️");
     } catch (error) {
       const detail = error?.message || String(error) || "حدث خطأ غير معروف.";
