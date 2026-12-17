@@ -912,7 +912,7 @@ function setupAccountUI(client) {
     form.hidden = isPermanentAccount;
     loggedIn.hidden = !isPermanentAccount;
     if (isPermanentAccount) {
-      welcome.textContent = "أهلاً بيك في سيناتوك ❤️";
+      welcome.textContent = "ظهر حسابك في سينا توك";
       loadProfile(user);
     }
   }
@@ -1078,7 +1078,7 @@ function setupAccountUI(client) {
       profileMainName.textContent = displayName || username;
       profileMainUsername.textContent = "@" + username;
       setProfileStatus("تم حفظ البروفايل بنجاح ❤️");
-      welcome.textContent = `أهلاً بيك في سيناتوك ❤️ ${displayName || username}`;
+      welcome.textContent = "ظهر حسابك في سينا توك";
       setMessage("تم حفظ البروفايل بنجاح ❤️");
     } catch (error) {
       const detail = error?.message || String(error) || "حدث خطأ غير معروف.";
