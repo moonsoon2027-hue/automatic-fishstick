@@ -47,9 +47,23 @@ export function setupRoomsUI(client) {
       <div class="st-live-card">
         <div class="st-live-orb">▶</div>
         <h3>البث المباشر في سيناتوك</h3>
-        <p>غرف البث والمشاركين والهدايا موجودة في قاعدة بيانات سيناتوك، وهنربط الصوت والصورة المباشرة بنفس تصميم التطبيق.</p>
-        <div class="st-live-note">الخطوة المتبقية: تفعيل اتصال LiveKit وإصدار رموز دخول آمنة من الخادم. لن نعرض بثًا وهميًا أو نفتح الكاميرا من غير اتصال حقيقي.</div>
-        <button type="button" class="st-live-disabled" disabled>تفعيل البث المرئي — قيد الربط</button>
+        <p>ابدأ بثك أو انضم لمشاهدة البثوث المباشرة.</p>
+        <form class="st-live-start" data-live-start-form>
+          <input name="title" maxlength="120" placeholder="عنوان البث (اختياري)">
+          <button type="submit" data-live-start>🔴 ابدأ البث المباشر</button>
+        </form>
+        <p class="st-room-status" role="status" data-live-status></p>
+        <section class="st-live-active" data-live-active hidden>
+          <div class="st-live-stage" data-live-stage></div>
+          <p class="st-live-role" data-live-role></p>
+          <button type="button" class="st-live-end" data-live-end hidden>إنهاء البث</button>
+          <button type="button" class="st-live-leave" data-live-leave>مغادرة البث</button>
+        </section>
+        <div class="st-live-list-head">
+          <h3>البثوث المباشرة الآن</h3>
+          <button type="button" class="st-refresh" data-live-refresh>تحديث ↻</button>
+        </div>
+        <div class="st-live-list" data-live-list><p class="st-muted">جارٍ تحميل البثوث...</p></div>
       </div>
     </div>
   `;
@@ -90,7 +104,25 @@ export function setupRoomsUI(client) {
     .st-chat-form { display:flex;gap:7px;align-items:center; }
     .st-chat-form input { flex:1;min-width:0;margin:0; }
     .st-chat-form button { width:auto;min-width:70px;margin:0; }
-    .st-live-card { text-align:center;padding:25px 16px; }
+    .st-live-card { text-align:center;padding:18px 12px; }
+    .st-live-start { display:flex;gap:8px;align-items:center;margin:14px 0; }
+    .st-live-start input { flex:1;min-width:0;margin:0; }
+    .st-live-start button,.st-live-end,.st-live-leave { min-height:42px;padding:10px 14px;border:0;border-radius:10px;background:#20d9d2;color:#061416;font-weight:800; }
+    .st-live-end { background:#b9273d;color:#fff;margin:8px; }
+    .st-live-leave { background:#344653;color:#fff;margin:8px; }
+    .st-live-list-head { display:flex;align-items:center;justify-content:space-between;margin-top:20px;text-align:right; }
+    .st-live-list { display:grid;gap:8px;margin-top:10px;text-align:right; }
+    .st-live-room { display:flex;align-items:center;gap:10px;width:100%;padding:12px;border:1px solid rgba(32,229,223,.2);border-radius:12px;background:#14212d;color:#fff;text-align:right; }
+    .st-live-room img { width:42px;height:42px;border-radius:50%;object-fit:cover;background:#263641; }
+    .st-live-room span { min-width:0;flex:1; }
+    .st-live-room small { display:block;color:#aebdc7;margin-top:3px; }
+    .st-live-active { margin-top:16px;padding:10px;border:1px solid rgba(32,229,223,.25);border-radius:14px;background:#08131b; }
+    .st-live-stage { display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px;min-height:100px; }
+    .st-live-tile { position:relative;min-height:160px;overflow:hidden;border-radius:10px;background:#172532; }
+    .st-live-tile video { width:100%;height:100%;min-height:160px;object-fit:cover; }
+    .st-live-tile audio { display:none; }
+    .st-live-tile small { position:absolute;right:6px;bottom:6px;padding:3px 7px;border-radius:6px;background:rgba(0,0,0,.65);color:#fff; }
+    .st-live-role { color:#9ba8b5;font-size:12px; }
     .st-live-orb { width:72px;height:72px;margin:0 auto 14px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(145deg,#20e5df,#087e91);color:#061416;font-size:28px;box-shadow:0 0 28px rgba(32,229,223,.18); }
     .st-live-card h3 { color:#fff;font-size:18px; }
     .st-live-card p { color:#b4c1ca;font-size:13px;line-height:1.8; }
@@ -128,6 +160,7 @@ export function setupRoomsUI(client) {
       view.hidden = view.dataset.roomView !== tab;
     });
     if (tab === "chat") loadRooms();
+    if (tab === "live") loadLiveRooms();
     if (tab === "live" && activeRoom) closeRoom();
   }
 
@@ -317,12 +350,201 @@ export function setupRoomsUI(client) {
     }
   });
 
+  let liveRoom = null;
+  let liveRoomId = null;
+  let liveRoomRole = null;
+  let liveKitClient = null;
+
+  async function liveRequest(payload) {
+    const { data, error } = await client.functions.invoke("livekit-token", { body: payload });
+    if (error) throw error;
+    if (data?.error) throw new Error(data.error);
+    return data;
+  }
+
+  function liveStatus(message, error = false) {
+    setStatus("[data-live-status]", message, error);
+  }
+
+  function clearLiveStage() {
+    const stage = el("[data-live-stage]");
+    if (stage) stage.replaceChildren();
+  }
+
+  function attachLiveTrack(track, participant, local = false) {
+    const stage = el("[data-live-stage]");
+    if (!stage || !track) return;
+    const tile = document.createElement("div");
+    tile.className = "st-live-tile";
+    const media = track.attach();
+    media.autoplay = true;
+    if (media.tagName === "VIDEO") {
+      media.playsInline = true;
+      media.muted = local;
+    }
+    tile.append(media);
+    const name = document.createElement("small");
+    name.textContent = local ? "أنت" : (participant.name || participant.identity || "مشارك");
+    tile.append(name);
+    stage.append(tile);
+  }
+
+  async function connectLiveRoom(data) {
+    if (!liveKitClient) liveKitClient = await import("https://esm.sh/livekit-client@2.25.0");
+    const { Room, RoomEvent } = liveKitClient;
+    const room = new Room({ adaptiveStream: true, dynacast: true });
+    room.on(RoomEvent.TrackSubscribed, (track, _publication, participant) => {
+      attachLiveTrack(track, participant, false);
+    });
+    room.on(RoomEvent.TrackUnsubscribed, track => {
+      track.detach().forEach(element => element.closest(".st-live-tile")?.remove());
+    });
+    room.on(RoomEvent.Disconnected, () => {
+      if (liveRoom === room) {
+        liveRoom = null;
+        liveRoomId = null;
+        liveRoomRole = null;
+        el("[data-live-active]").hidden = true;
+        clearLiveStage();
+      }
+    });
+    await room.connect(data.serverUrl, data.token);
+    liveRoom = room;
+    liveRoomId = data.roomId;
+    liveRoomRole = data.role;
+    if (data.role === "host") {
+      await room.localParticipant.enableCameraAndMicrophone();
+      room.localParticipant.videoTrackPublications.forEach(publication => {
+        if (publication.track) attachLiveTrack(publication.track, room.localParticipant, true);
+      });
+    }
+    room.remoteParticipants.forEach(participant => {
+      participant.trackPublications.forEach(publication => {
+        if (publication.isSubscribed && publication.track) attachLiveTrack(publication.track, participant, false);
+      });
+    });
+    el("[data-live-active]").hidden = false;
+    el("[data-live-end]").hidden = data.role !== "host";
+    el("[data-live-leave]").hidden = data.role === "host";
+    el("[data-live-role]").textContent = data.role === "host" ? "أنت صاحب البث" : "أنت تشاهد البث";
+    liveStatus(data.role === "host" ? "البث بدأ والكاميرا والميكروفون متصلان." : "تم الاتصال بالبث المباشر.");
+  }
+
+  async function loadLiveRooms() {
+    const list = el("[data-live-list]");
+    list.replaceChildren();
+    const loading = document.createElement("p");
+    loading.className = "st-muted";
+    loading.textContent = "جارٍ تحميل البثوث...";
+    list.append(loading);
+    try {
+      const data = await liveRequest({ action: "list" });
+      list.replaceChildren();
+      if (!data.rooms?.length) {
+        const empty = document.createElement("p");
+        empty.className = "st-muted";
+        empty.textContent = "لا توجد بثوث مباشرة الآن.";
+        list.append(empty);
+        return;
+      }
+      data.rooms.forEach(room => {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "st-live-room";
+        const avatar = document.createElement("img");
+        avatar.alt = "";
+        avatar.src = room.avatarUrl || "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Ccircle cx='20' cy='20' r='20' fill='%23313f49'/%3E%3C/svg%3E";
+        const details = document.createElement("span");
+        const title = document.createElement("b");
+        title.textContent = room.title;
+        const host = document.createElement("small");
+        host.textContent = "بث مباشر بواسطة " + room.hostName;
+        details.append(title, host);
+        const join = document.createElement("b");
+        join.textContent = "مشاهدة";
+        button.append(avatar, details, join);
+        button.addEventListener("click", async () => {
+          button.disabled = true;
+          try {
+            await getUser();
+            const tokenData = await liveRequest({ action: "join", roomId: room.id });
+            await connectLiveRoom(tokenData);
+          } catch (error) {
+            liveStatus(error.message || "تعذر دخول البث.", true);
+          } finally {
+            button.disabled = false;
+          }
+        });
+        list.append(button);
+      });
+    } catch (error) {
+      list.replaceChildren();
+      const message = document.createElement("p");
+      message.className = "st-muted";
+      message.textContent = error.message || "تعذر تحميل البثوث.";
+      list.append(message);
+    }
+  }
+
+  el("[data-live-start-form]").addEventListener("submit", async event => {
+    event.preventDefault();
+    const form = event.currentTarget;
+    const button = el("[data-live-start]");
+    button.disabled = true;
+    liveStatus("جارٍ التحقق من عدد المتابعين وتجهيز البث...");
+    try {
+      await getUser();
+      const data = await liveRequest({ action: "start", title: form.elements.title.value.trim() });
+      await connectLiveRoom(data);
+      form.reset();
+      await loadLiveRooms();
+    } catch (error) {
+      liveStatus(error.message || "تعذر بدء البث.", true);
+    } finally {
+      button.disabled = false;
+    }
+  });
+
+  el("[data-live-end]").addEventListener("click", async () => {
+    if (!liveRoom || !liveRoomId || liveRoomRole !== "host") return;
+    const button = el("[data-live-end]");
+    button.disabled = true;
+    liveStatus("جارٍ إنهاء البث...");
+    try {
+      await liveRequest({ action: "end", roomId: liveRoomId });
+      await liveRoom.disconnect();
+      liveStatus("تم إنهاء البث.");
+      await loadLiveRooms();
+    } catch (error) {
+      liveStatus(error.message || "تعذر إنهاء البث.", true);
+    } finally {
+      button.disabled = false;
+    }
+  });
+
+  el("[data-live-leave]").addEventListener("click", async () => {
+    if (!liveRoom || !liveRoomId) return;
+    const roomId = liveRoomId;
+    try {
+      await liveRequest({ action: "leave", roomId });
+      await liveRoom.disconnect();
+      liveStatus("غادرت البث.");
+    } catch (error) {
+      liveStatus(error.message || "تعذر مغادرة البث.", true);
+    }
+  });
+
+  el("[data-live-refresh]").addEventListener("click", loadLiveRooms);
+
   client.auth.onAuthStateChange((_event, session) => {
     if (!session?.user) {
       closeRoom();
+      if (liveRoom) liveRoom.disconnect();
       el("[data-room-list]").innerHTML = '<p class="st-muted">سجّل الدخول لعرض غرف الدردشة.</p>';
+      el("[data-live-list]").innerHTML = '<p class="st-muted">سجّل الدخول لعرض البثوث المباشرة.</p>';
     } else {
       loadRooms();
+      loadLiveRooms();
     }
   });
 
