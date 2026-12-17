@@ -498,14 +498,28 @@ export function setupRoomsUI(client) {
       await getUser();
       const data = await liveRequest({ action: "start", title: form.elements.title.value.trim() });
       startedRoomId = data.roomId;
+      liveRoomId = data.roomId;
+      liveRoomRole = "host";
+      el("[data-live-active]").hidden = false;
+      el("[data-live-end]").hidden = false;
+      el("[data-live-leave]").hidden = true;
+      el("[data-live-role]").textContent = "أنت صاحب البث";
+      liveStatus("تم إنشاء البث. جارٍ الاتصال بالكاميرا...");
       await connectLiveRoom(data);
       form.reset();
       startedSuccessfully = true;
     } catch (error) {
-      if (startedRoomId) {
-        try { await liveRequest({ action: "end", roomId: startedRoomId }); } catch { /* keep original connection error */ }
-      }
+      // Keep the host controls visible if the room was created but media connection failed,
+      // so the owner can still explicitly end the server-side broadcast.
       if (liveRoom) await liveRoom.disconnect();
+      if (startedRoomId) {
+        liveRoomId = startedRoomId;
+        liveRoomRole = "host";
+        el("[data-live-active]").hidden = false;
+        el("[data-live-end]").hidden = false;
+        el("[data-live-leave]").hidden = true;
+        el("[data-live-role]").textContent = "البث اتعمل لكن الاتصال لم يكتمل";
+      }
       liveStatus(error.message || "تعذر بدء البث.", true);
     } finally {
       button.disabled = false;
@@ -514,13 +528,23 @@ export function setupRoomsUI(client) {
   });
 
   el("[data-live-end]").addEventListener("click", async () => {
-    if (!liveRoom || !liveRoomId || liveRoomRole !== "host") return;
+    if (!liveRoomId || liveRoomRole !== "host") return;
     const button = el("[data-live-end]");
     button.disabled = true;
     liveStatus("جارٍ إنهاء البث...");
     try {
-      await liveRequest({ action: "end", roomId: liveRoomId });
-      await liveRoom.disconnect();
+      const roomId = liveRoomId;
+      await liveRequest({ action: "end", roomId });
+      if (liveRoom) {
+        const room = liveRoom;
+        liveRoom = null;
+        await room.disconnect();
+      }
+      liveRoomId = null;
+      liveRoomRole = null;
+      el("[data-live-active]").hidden = true;
+      el("[data-live-end]").hidden = true;
+      clearLiveStage();
       liveStatus("تم إنهاء البث.");
       await loadLiveRooms();
     } catch (error) {
