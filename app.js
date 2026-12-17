@@ -8,6 +8,30 @@ const uploadedVideos = document.querySelector("#uploaded-videos");
 const uploadButtons = document.querySelectorAll("[data-upload-trigger]");
 let currentVideoUserId = null;
 
+function appendAccountBadges(target, badges) {
+  target.querySelector(".sinatok-account-badges")?.remove();
+  if (!badges?.is_verified && !badges?.is_vip) return;
+  const wrap = document.createElement("span");
+  wrap.className = "sinatok-account-badges";
+  wrap.style.cssText = "display:inline-flex;align-items:center;gap:5px;margin-inline-start:6px;vertical-align:middle;";
+  if (badges.is_verified) {
+    const verified = document.createElement("span");
+    verified.textContent = "✓";
+    verified.title = "حساب رسمي موثّق";
+    verified.setAttribute("aria-label", "حساب رسمي موثّق");
+    verified.style.cssText = "display:inline-flex;align-items:center;justify-content:center;width:17px;height:17px;border-radius:50%;background:#168bff;color:#fff;font-size:12px;font-weight:900;line-height:1;";
+    wrap.append(verified);
+  }
+  if (badges.is_vip) {
+    const vip = document.createElement("span");
+    vip.textContent = "VIP 👑";
+    vip.title = "عضوية VIP";
+    vip.setAttribute("aria-label", "عضوية VIP");
+    vip.style.cssText = "display:inline-flex;align-items:center;padding:2px 6px;border-radius:7px;background:linear-gradient(135deg,#ffe08a,#c78a18);color:#392400;font-size:10px;font-weight:900;white-space:nowrap;";
+    wrap.append(vip);
+  }
+  target.append(wrap);
+}
 
 async function openPublicProfile(client, userId) {
   if (!userId) return;
@@ -48,21 +72,24 @@ async function openPublicProfile(client, userId) {
   followButton.hidden = true;
   followButton.disabled = true;
   try {
-    const [{ data: authData, error: authError }, profileResult, followersResult, followingResult, videosResult] = await Promise.all([
+    const [{ data: authData, error: authError }, profileResult, badgesResult, followersResult, followingResult, videosResult] = await Promise.all([
       client.auth.getUser(),
       client.from("user_profiles").select("username,display_name,avatar_url,bio").eq("user_id", userId).maybeSingle(),
+      client.from("account_badges").select("is_verified,is_vip").eq("user_id", userId).maybeSingle(),
       client.from("user_follows").select("follower_id", {count:"exact",head:true}).eq("following_id", userId),
       client.from("user_follows").select("following_id", {count:"exact",head:true}).eq("follower_id", userId),
       client.from("video_posts").select("id").eq("user_id", userId)
     ]);
     if (authError) throw authError;
     if (profileResult.error) throw profileResult.error;
+    if (badgesResult.error) throw badgesResult.error;
     if (followersResult.error) throw followersResult.error;
     if (followingResult.error) throw followingResult.error;
     if (videosResult.error) throw videosResult.error;
     const profile = profileResult.data || {};
     el("[data-public-avatar]").src = profile.avatar_url || "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Ccircle cx='20' cy='20' r='20' fill='%23313f49'/%3E%3Ccircle cx='20' cy='15' r='7' fill='%23aab8c2'/%3E%3Cpath d='M7 37c1-8 6-12 13-12s12 4 13 12' fill='%23aab8c2'/%3E%3C/svg%3E";
     el("[data-public-name]").textContent = profile.display_name || profile.username || "مستخدم سيناتوك";
+    appendAccountBadges(el("[data-public-name]"), badgesResult.data);
     el("[data-public-username]").textContent = profile.username ? "@" + profile.username : "";
     el("[data-public-bio]").textContent = profile.bio || "";
     const videoIds = (videosResult.data || []).map(video => video.id);
@@ -340,10 +367,14 @@ function createVideoCard(video, client) {
     const rows = data || [];
     const userIds = [...new Set(rows.map(row => row.user_id))];
     let profileMap = new Map();
+    let badgesMap = new Map();
     if (userIds.length) {
-      const { data: profiles, error: profilesError } = await client.from("user_profiles")
-        .select("user_id,username,display_name,avatar_url").in("user_id", userIds);
+      const [{ data: profiles, error: profilesError }, { data: badges }] = await Promise.all([
+        client.from("user_profiles").select("user_id,username,display_name,avatar_url").in("user_id", userIds),
+        client.from("account_badges").select("user_id,is_verified,is_vip").in("user_id", userIds)
+      ]);
       if (!profilesError) profileMap = new Map((profiles || []).map(profile => [profile.user_id, profile]));
+      badgesMap = new Map((badges || []).map(item => [item.user_id, item]));
     }
     if (!rows.length) {
       const empty = document.createElement("p");
@@ -371,6 +402,7 @@ function createVideoCard(video, client) {
       name.textContent = profile?.display_name || profile?.username || "مستخدم سيناتوك";
       name.style.cssText = "font-size:13px;overflow:hidden;text-overflow:ellipsis;";
       author.append(avatar, name);
+      appendAccountBadges(author, badgesMap.get(row.user_id));
       author.style.cursor = "pointer";
       author.setAttribute("role", "button");
       author.setAttribute("tabindex", "0");
@@ -737,11 +769,12 @@ function setupAccountUI(client) {
     if (!user || user.is_anonymous) return;
     profileSaveButton.disabled = true;
     try {
-      const { data, error } = await client.from("user_profiles")
-        .select("username,display_name,avatar_url,bio")
-        .eq("user_id", user.id)
-        .maybeSingle();
+      const [{ data, error }, { data: badges, error: badgesError }] = await Promise.all([
+        client.from("user_profiles").select("username,display_name,avatar_url,bio").eq("user_id", user.id).maybeSingle(),
+        client.from("account_badges").select("is_verified,is_vip").eq("user_id", user.id).maybeSingle()
+      ]);
       if (error) throw error;
+      if (badgesError) throw badgesError;
       profileDisplayName.value = data?.display_name || user.user_metadata?.display_name || "";
       profileUsername.value = data?.username || "";
       currentAvatarUrl = data?.avatar_url || "";
@@ -755,6 +788,7 @@ function setupAccountUI(client) {
       profileAvatarFile.value = "";
       profileMainAvatar.src = currentAvatarUrl || "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Ccircle cx='20' cy='20' r='20' fill='%23313f49'/%3E%3Ccircle cx='20' cy='15' r='7' fill='%23aab8c2'/%3E%3Cpath d='M7 37c1-8 6-12 13-12s12 4 13 12' fill='%23aab8c2'/%3E%3C/svg%3E";
       profileMainName.textContent = data?.display_name || data?.username || user.user_metadata?.display_name || "مستخدم سيناتوك";
+      appendAccountBadges(profileMainName, badges);
       profileMainUsername.textContent = data?.username ? "@" + data.username : "";
       await loadProfileStats(user.id);
     } catch (error) {
