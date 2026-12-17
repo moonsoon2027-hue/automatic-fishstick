@@ -533,6 +533,16 @@ function setupAccountUI(client) {
       <p id="account-welcome"></p>
       <section id="profile-editor" style="padding:12px;margin:10px 0;border:1px solid #20d9d2;border-radius:12px;">
         <h4 style="margin:4px 0 10px;color:#20d9d2;">الملف الشخصي</h4>
+        <div id="profile-summary" style="display:flex;flex-direction:column;align-items:center;text-align:center;padding:14px 8px 18px;margin:4px 0 12px;border-radius:14px;background:rgba(32,217,210,.07);">
+          <img id="profile-main-avatar" alt="الصورة الشخصية" style="width:116px;height:116px;border-radius:50%;object-fit:cover;border:3px solid #20d9d2;background:#24313a;box-shadow:0 4px 18px rgba(0,0,0,.35);">
+          <b id="profile-main-name" style="display:block;margin-top:10px;font-size:20px;color:#fff;">مستخدم سيناتوك</b>
+          <small id="profile-main-username" dir="ltr" style="margin-top:3px;color:#aebdc7;"></small>
+          <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;width:100%;margin-top:16px;">
+            <div style="padding:9px 3px;border-radius:10px;background:rgba(255,255,255,.06);"><b id="profile-followers-count" style="display:block;font-size:19px;color:#20d9d2;">0</b><small style="color:#ddd;">المتابعون</small></div>
+            <div style="padding:9px 3px;border-radius:10px;background:rgba(255,255,255,.06);"><b id="profile-following-count" style="display:block;font-size:19px;color:#20d9d2;">0</b><small style="color:#ddd;">أتابعهم</small></div>
+            <div style="padding:9px 3px;border-radius:10px;background:rgba(255,255,255,.06);"><b id="profile-likes-count" style="display:block;font-size:19px;color:#20d9d2;">0</b><small style="color:#ddd;">الإعجابات</small></div>
+          </div>
+        </div>
         <button id="profile-save" type="button" style="display:block !important;visibility:visible !important;opacity:1 !important;width:100%;min-height:52px;margin:8px 0 14px;padding:14px;background:linear-gradient(135deg,#20e5df,#087e91);color:#061015;border:0;border-radius:12px;font-weight:900;font-size:17px;position:relative;z-index:10;">حفظ البروفايل</button>
         <p id="profile-status" role="status" aria-live="polite" style="display:block;min-height:24px;margin:4px 0 12px;color:#8cff9b;font-size:14px;"></p>
         <input id="profile-display-name" type="text" maxlength="60" placeholder="الاسم الظاهر" autocomplete="nickname">
@@ -563,6 +573,12 @@ function setupAccountUI(client) {
   const profileUsername = box.querySelector("#profile-username");
   const profileAvatarFile = box.querySelector("#profile-avatar-file");
   const profileAvatarPreview = box.querySelector("#profile-avatar-preview");
+  const profileMainAvatar = box.querySelector("#profile-main-avatar");
+  const profileMainName = box.querySelector("#profile-main-name");
+  const profileMainUsername = box.querySelector("#profile-main-username");
+  const profileFollowersCount = box.querySelector("#profile-followers-count");
+  const profileFollowingCount = box.querySelector("#profile-following-count");
+  const profileLikesCount = box.querySelector("#profile-likes-count");
   let currentAvatarUrl = "";
   const profileSaveButton = box.querySelector("#profile-save");
 
@@ -595,11 +611,37 @@ function setupAccountUI(client) {
         profileAvatarPreview.hidden = true;
       }
       profileAvatarFile.value = "";
+      profileMainAvatar.src = currentAvatarUrl || "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Ccircle cx='20' cy='20' r='20' fill='%23313f49'/%3E%3Ccircle cx='20' cy='15' r='7' fill='%23aab8c2'/%3E%3Cpath d='M7 37c1-8 6-12 13-12s12 4 13 12' fill='%23aab8c2'/%3E%3C/svg%3E";
+      profileMainName.textContent = data?.display_name || data?.username || user.user_metadata?.display_name || "مستخدم سيناتوك";
+      profileMainUsername.textContent = data?.username ? "@" + data.username : "";
+      await loadProfileStats(user.id);
     } catch (error) {
       setMessage("تعذر تحميل البروفايل: " + error.message, true);
     } finally {
       profileSaveButton.disabled = false;
     }
+  }
+
+  async function loadProfileStats(userId) {
+    const [followersResult, followingResult, videosResult] = await Promise.all([
+      client.from("user_follows").select("follower_id", { count: "exact", head: true }).eq("following_id", userId),
+      client.from("user_follows").select("following_id", { count: "exact", head: true }).eq("follower_id", userId),
+      client.from("video_posts").select("id").eq("user_id", userId)
+    ]);
+    if (followersResult.error) throw followersResult.error;
+    if (followingResult.error) throw followingResult.error;
+    if (videosResult.error) throw videosResult.error;
+    const videoIds = (videosResult.data || []).map(video => video.id);
+    let likesCount = 0;
+    if (videoIds.length) {
+      const likesResult = await client.from("video_likes")
+        .select("id", { count: "exact", head: true }).in("video_id", videoIds);
+      if (likesResult.error) throw likesResult.error;
+      likesCount = likesResult.count || 0;
+    }
+    profileFollowersCount.textContent = Number(followersResult.count || 0).toLocaleString("ar-EG");
+    profileFollowingCount.textContent = Number(followingResult.count || 0).toLocaleString("ar-EG");
+    profileLikesCount.textContent = Number(likesCount).toLocaleString("ar-EG");
   }
 
   profileAvatarFile.addEventListener("change", () => {
@@ -784,6 +826,9 @@ function setupAccountUI(client) {
         profileAvatarPreview.src = currentAvatarUrl;
         profileAvatarPreview.hidden = false;
       }
+      profileMainAvatar.src = currentAvatarUrl || profileMainAvatar.src;
+      profileMainName.textContent = displayName || username;
+      profileMainUsername.textContent = "@" + username;
       setProfileStatus("تم حفظ البروفايل بنجاح ❤️");
       welcome.textContent = `أهلاً بيك في سيناتوك ❤️ ${displayName || username}`;
       setMessage("تم حفظ البروفايل بنجاح ❤️");
