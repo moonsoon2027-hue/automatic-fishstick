@@ -716,7 +716,6 @@ function setupAccountUI(client) {
         <button type="button" data-open-screen="earnings">💵 الأرباح</button>
       </div>
       <button id="account-logout" type="button">تسجيل الخروج</button>
-    </div>
       <section id="sinatok-subscription-section" style="margin:12px 0;padding:12px;border:1px solid rgba(32,217,210,.45);border-radius:14px;background:linear-gradient(145deg,rgba(32,217,210,.10),rgba(12,20,30,.75));text-align:center;">
         <h4 style="margin:2px 0 8px;color:#20d9d2;">⭐ عضويات سيناتوك</h4>
         <p style="margin:0 0 10px;color:#d8e5e9;font-size:13px;">اختار العضوية المناسبة واستمتع بمزايا سيناتوك.</p>
@@ -743,6 +742,7 @@ function setupAccountUI(client) {
           </div>
         </div>
       </section>
+    </div>
     <p id="account-status" aria-live="polite"></p>
   `;
 
@@ -1069,7 +1069,6 @@ function setupAccountUI(client) {
       profileMainName.textContent = displayName || username;
       profileMainUsername.textContent = "@" + username;
       setProfileStatus("تم حفظ البروفايل بنجاح ❤️");
-      setMessage("تم حفظ البروفايل بنجاح ❤️");
     } catch (error) {
       const detail = error?.message || String(error) || "حدث خطأ غير معروف.";
       setProfileStatus("تعذر حفظ البروفايل: " + detail, true);
