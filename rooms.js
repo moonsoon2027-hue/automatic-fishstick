@@ -357,7 +357,20 @@ export function setupRoomsUI(client) {
 
   async function liveRequest(payload) {
     const { data, error } = await client.functions.invoke("livekit-token", { body: payload });
-    if (error) throw error;
+    if (error) {
+      // Preserve the useful JSON message returned by the Edge Function.
+      if (error.context && typeof error.context.json === "function") {
+        try {
+          const responseBody = await error.context.json();
+          if (responseBody?.error) throw new Error(responseBody.error);
+        } catch (bodyError) {
+          if (bodyError instanceof Error && bodyError.message !== "Unexpected end of JSON input") {
+            if (bodyError.message && bodyError.message !== error.message) throw bodyError;
+          }
+        }
+      }
+      throw error;
+    }
     if (data?.error) throw new Error(data.error);
     return data;
   }
