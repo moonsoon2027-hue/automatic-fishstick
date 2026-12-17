@@ -646,10 +646,9 @@ async function uploadVideo(client, file) {
 
 function setupAccountUI(client) {
   const box = document.createElement("div");
-  box.style.cssText = "padding:12px;background:#222;color:white;margin:-44px 12px 12px;border-radius:12px;direction:rtl;";
+  box.style.cssText = "padding:12px;background:#222;color:white;margin:0 12px 12px;border-radius:12px;direction:rtl;";
   box.id = "sinatok-account-panel";
   box.innerHTML = `
-    <h3>حسابك في سينا توك</h3>
     <div id="account-form">
       <input id="account-email" type="email" placeholder="البريد الإلكتروني" autocomplete="email"
         style="width:100%;padding:12px;margin:6px 0;box-sizing:border-box;">
@@ -685,9 +684,17 @@ function setupAccountUI(client) {
     <p id="account-status" aria-live="polite"></p>
   `;
 
+  const accountTitle = document.createElement("h3");
+  accountTitle.textContent = "حسابك في سينا توك";
+  accountTitle.style.cssText = "margin:12px 12px 10px;text-align:center;color:#20d9d2;font-size:21px;font-weight:800;direction:rtl;";
   const header = document.querySelector("header");
-  if (header) header.insertAdjacentElement("afterend", box);
-  else document.body.prepend(box);
+  if (header) {
+    header.insertAdjacentElement("afterend", accountTitle);
+    accountTitle.insertAdjacentElement("afterend", box);
+  } else {
+    document.body.prepend(accountTitle);
+    accountTitle.insertAdjacentElement("afterend", box);
+  }
 
   const form = box.querySelector("#account-form");
   const loggedIn = box.querySelector("#account-logged-in");
