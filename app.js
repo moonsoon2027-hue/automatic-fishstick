@@ -350,8 +350,19 @@ function createVideoCard(video, client) {
 }
 
 async function loadVideos(client) {
-  const { data: sessionData } = await client.auth.getSession();
-  currentVideoUserId = sessionData.session?.user?.id || null;
+  const { data: sessionData, error: sessionError } = await client.auth.getSession();
+  if (sessionError) {
+    showStatus(`تعذر التحقق من جلسة الدخول: ${sessionError.message}`, { error: true });
+    return;
+  }
+
+  const session = sessionData.session;
+  if (!session?.user || session.user.is_anonymous) {
+    currentVideoUserId = null;
+    if (uploadedVideos) uploadedVideos.replaceChildren();
+    return;
+  }
+  currentVideoUserId = session.user.id;
 
   const { data, error } = await client
     .from("video_posts")
@@ -365,19 +376,29 @@ async function loadVideos(client) {
   }
 
   if (uploadedVideos) {
-    const playableVideos = await Promise.all((data || []).map(async video => {
+    const results = await Promise.all((data || []).map(async video => {
       const { data: signedData, error: signedError } = await client.storage
         .from("videos")
         .createSignedUrl(video.storage_path, 60 * 60);
       if (signedError || !signedData?.signedUrl) {
         console.error("تعذر إنشاء رابط مشاهدة آمن:", signedError);
-        return null;
+        return { video, error: signedError || new Error("لم يرجع التخزين رابط مشاهدة.") };
       }
-      return { ...video, signed_url: signedData.signedUrl };
+      return { video: { ...video, signed_url: signedData.signedUrl }, error: null };
     }));
+
+    const failed = results.filter(result => result.error);
+    const playableVideos = results.filter(result => result.video?.signed_url).map(result => result.video);
     uploadedVideos.replaceChildren(
-      ...playableVideos.filter(Boolean).map(video => createVideoCard(video, client))
+      ...playableVideos.map(video => createVideoCard(video, client))
     );
+
+    if (failed.length) {
+      const firstError = failed[0].error?.message || "خطأ غير معروف";
+      showStatus(`تم العثور على ${data?.length || 0} فيديو، لكن تعذر تجهيز مشاهدة ${failed.length} منها: ${firstError}`, { error: true });
+    } else if (!playableVideos.length) {
+      showStatus("لا توجد فيديوهات منشورة بهذا الحساب حتى الآن.");
+    }
   }
 }
 
@@ -1108,7 +1129,6 @@ async function initializeSupabase() {
     });
   }
 
-  loadVideos(supabase);
 }
 
 initializeSupabase();
