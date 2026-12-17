@@ -161,7 +161,7 @@ function observeVideoAutoplay(player) {
     }
     #uploaded-videos {
       position: absolute;
-      top: 64px;
+      top: 48px;
       right: 0;
       bottom: 72px;
       left: 0;
@@ -254,7 +254,7 @@ function createVideoCard(video, client) {
   soundButton.type = "button";
   soundButton.textContent = "🔊";
   soundButton.setAttribute("aria-label", "تشغيل أو كتم صوت الفيديو");
-  soundButton.style.cssText = "position:absolute;top:65px;left:12px;z-index:8;width:38px;height:38px;padding:0;border:1px solid #20d9d2;border-radius:50%;background:#071416;color:white;font-size:16px;cursor:pointer;";
+  soundButton.style.cssText = "position:absolute;top:49px;left:12px;z-index:8;width:38px;height:38px;padding:0;border:1px solid #20d9d2;border-radius:50%;background:#071416;color:white;font-size:16px;cursor:pointer;";
   soundButton.addEventListener("click", () => {
     player.muted = !player.muted;
     if (player.paused) player.play().catch(() => {});
