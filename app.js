@@ -779,7 +779,7 @@ async function refreshSocialGiftUI(client) {
           }
           await refreshSocialGiftUI(client);
         } catch (error) {
-          followMessage.textContent = \`تعذر تحديث المتابعة: \${error.message}\`;
+          followMessage.textContent = `تعذر تحديث المتابعة: ${error.message}`;
           followMessage.style.color = "#ff9999";
           button.disabled = false;
         }
@@ -790,17 +790,17 @@ async function refreshSocialGiftUI(client) {
     });
 
     followMessage.textContent = profiles.length
-      ? \`تم تحميل \${profiles.length} حسابًا. يمكنك متابعة أي حساب أو اختيار مستلم للهدية.\`
+      ? `تم تحميل ${profiles.length} حسابًا. يمكنك متابعة أي حساب أو اختيار مستلم للهدية.`
       : "لا يوجد مستخدمون آخرون ظاهرون حاليًا.";
     followMessage.style.color = "#8cff9b";
 
     giftSelect.replaceChildren(new Option("اختر الهدية", ""));
     (giftsResult.data || []).forEach(gift => {
-      const label = \`\${gift.emoji || "🎁"} \${gift.name} — \${Number(gift.price_coins).toLocaleString("ar-EG")} كوين\`;
+      const label = `${gift.emoji || "🎁"} ${gift.name} — ${Number(gift.price_coins).toLocaleString("ar-EG")} كوين`;
       giftSelect.append(new Option(label, gift.id));
     });
   } catch (error) {
-    followMessage.textContent = \`تعذر تحميل المتابعة والهدايا: \${error.message}\`;
+    followMessage.textContent = `تعذر تحميل المتابعة والهدايا: ${error.message}`;
     followMessage.style.color = "#ff9999";
     const giftMessage = document.querySelector("#sinatok-gift-status");
     if (giftMessage) giftMessage.textContent = "تحقق من تسجيل الدخول وصلاحيات قراءة الجداول.";
