@@ -679,7 +679,7 @@ async function uploadVideo(client, file) {
 
 function setupAccountUI(client) {
   const box = document.createElement("div");
-  box.style.cssText = "padding:12px;background:#222;color:white;margin:0 12px 12px;border-radius:12px;direction:rtl;";
+  box.style.cssText = "padding:12px;background:#222;color:white;margin:-14px 12px 12px;border-radius:12px;direction:rtl;";
   box.id = "sinatok-account-panel";
   box.innerHTML = `
     <div id="account-form">
@@ -693,7 +693,6 @@ function setupAccountUI(client) {
     <div id="account-logged-in" hidden>
       <p id="account-welcome"></p>
       <section id="profile-editor" style="padding:10px;margin:4px 0 12px;border:1px solid #20d9d2;border-radius:12px;position:relative;">
-        <h4 style="margin:4px 0 10px;color:#20d9d2;">الملف الشخصي</h4>
         <div id="profile-summary" style="display:flex;flex-direction:column;align-items:center;text-align:center;padding:8px 8px 10px;margin:0 0 8px;border-radius:14px;background:rgba(32,217,210,.07);">
           <img id="profile-main-avatar" alt="الصورة الشخصية" style="width:116px;height:116px;border-radius:50%;object-fit:cover;border:3px solid #20d9d2;background:#24313a;box-shadow:0 4px 18px rgba(0,0,0,.35);">
           <b id="profile-main-name" style="display:block;margin-top:10px;font-size:20px;color:#fff;">مستخدم سيناتوك</b>
@@ -751,7 +750,7 @@ function setupAccountUI(client) {
   const accountTitle = document.createElement("h3");
   accountTitle.id = "sinatok-account-title";
   accountTitle.textContent = "حسابك في سينا توك";
-  accountTitle.style.cssText = "margin:4px 12px 8px;text-align:center;color:#20d9d2;font-size:21px;font-weight:800;direction:rtl;";
+  accountTitle.style.cssText = "margin:0 12px 2px;text-align:center;color:#20d9d2;font-size:21px;font-weight:800;direction:rtl;";
   const header = document.querySelector("header");
   if (header) {
     header.insertAdjacentElement("afterend", accountTitle);
