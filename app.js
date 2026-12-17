@@ -124,7 +124,7 @@ function createVideoCard(video, client) {
   player.controls = true;
   player.playsInline = true;
   player.preload = "metadata";
-  player.setAttribute("aria-label", "فيديو من سينا توك");
+  player.setAttribute("aria-label", "فيديو من سيناتوك");
   player.muted = true;
   observeVideoAutoplay(player);
 
@@ -132,33 +132,183 @@ function createVideoCard(video, client) {
   soundButton.type = "button";
   soundButton.textContent = "🔊";
   soundButton.setAttribute("aria-label", "تشغيل أو كتم صوت الفيديو");
-  soundButton.style.cssText = "position:absolute;top:65px;left:12px;z-index:9999;width:34px;height:34px;min-width:34px;min-height:34px;padding:0;margin:0;border:1px solid #20d9d2;border-radius:50%;background:#071416;color:white;font-size:16px;line-height:32px;text-align:center;cursor:pointer;";
+  soundButton.style.cssText = "position:absolute;top:65px;left:12px;z-index:8;width:38px;height:38px;padding:0;border:1px solid #20d9d2;border-radius:50%;background:#071416;color:white;font-size:16px;cursor:pointer;";
   soundButton.addEventListener("click", () => {
     player.muted = !player.muted;
-
-    if (player.paused) {
-      const playResult = player.play();
-      if (playResult && typeof playResult.catch === "function") {
-        playResult.catch(() => {});
-      }
-    }
-
+    if (player.paused) player.play().catch(() => {});
     soundButton.textContent = player.muted ? "🔊" : "🔇";
   });
 
   const details = document.createElement("div");
   details.className = "details";
-
   const author = document.createElement("b");
   author.textContent = "@sina_creator";
-
   const caption = document.createElement("p");
-  caption.textContent = video.caption || "مقطع جديد من سينا توك";
-
+  caption.textContent = video.caption || "مقطع جديد من سيناتوك";
   const date = document.createElement("small");
   date.textContent = `♫ ${new Date(video.created_at).toLocaleDateString("ar")}`;
-
   details.append(author, caption, date);
+
+  const engagement = document.createElement("div");
+  engagement.className = "video-engagement";
+  engagement.style.cssText = "position:absolute;left:12px;bottom:125px;z-index:7;display:flex;flex-direction:column;gap:14px;align-items:center;";
+  const likeButton = document.createElement("button");
+  likeButton.type = "button";
+  likeButton.style.cssText = "width:48px;height:48px;border:1px solid rgba(32,229,223,.4);border-radius:50%;background:rgba(5,12,18,.78);color:white;font-size:24px;";
+  likeButton.setAttribute("aria-label", "إعجاب بالفيديو");
+  const likeCount = document.createElement("small");
+  likeCount.style.cssText = "color:white;text-shadow:0 1px 4px #000;font-size:12px;";
+  const commentToggle = document.createElement("button");
+  commentToggle.type = "button";
+  commentToggle.textContent = "💬";
+  commentToggle.style.cssText = likeButton.style.cssText;
+  commentToggle.setAttribute("aria-label", "عرض التعليقات");
+  const commentCount = document.createElement("small");
+  commentCount.style.cssText = likeCount.style.cssText;
+  engagement.append(likeButton, likeCount, commentToggle, commentCount);
+
+  const commentPanel = document.createElement("div");
+  commentPanel.style.cssText = "display:none;position:absolute;right:10px;left:72px;bottom:112px;z-index:9;max-height:42%;overflow:auto;padding:12px;border:1px solid rgba(32,229,223,.35);border-radius:14px;background:rgba(7,13,21,.96);color:white;direction:rtl;";
+  const commentHeading = document.createElement("b");
+  commentHeading.textContent = "التعليقات";
+  const commentList = document.createElement("div");
+  commentList.style.cssText = "max-height:180px;overflow:auto;margin:8px 0;";
+  const commentForm = document.createElement("form");
+  commentForm.style.cssText = "display:flex;gap:6px;align-items:center;";
+  const commentInput = document.createElement("input");
+  commentInput.type = "text";
+  commentInput.maxLength = 500;
+  commentInput.placeholder = "اكتب تعليقك...";
+  commentInput.setAttribute("aria-label", "اكتب تعليقك");
+  commentInput.style.cssText = "min-width:0;flex:1;padding:10px;border-radius:9px;border:1px solid #345;background:#101923;color:white;";
+  const commentSend = document.createElement("button");
+  commentSend.type = "submit";
+  commentSend.textContent = "إرسال";
+  commentSend.style.cssText = "padding:10px;border:0;border-radius:9px;background:#20d9d2;color:#061416;font-weight:bold;";
+  commentForm.append(commentInput, commentSend);
+  commentPanel.append(commentHeading, commentList, commentForm);
+
+  async function refreshEngagement() {
+    const session = await getAuthenticatedSession(client);
+    const userId = session.user.id;
+    const [countResult, ownLikeResult, commentsResult] = await Promise.all([
+      client.from("video_likes").select("id", { count: "exact", head: true }).eq("video_id", video.id),
+      client.from("video_likes").select("id").eq("video_id", video.id).eq("user_id", userId).maybeSingle(),
+      client.from("video_comments").select("id", { count: "exact", head: true }).eq("video_id", video.id)
+    ]);
+    if (countResult.error) throw countResult.error;
+    if (ownLikeResult.error) throw ownLikeResult.error;
+    if (commentsResult.error) throw commentsResult.error;
+    const liked = Boolean(ownLikeResult.data);
+    likeButton.textContent = liked ? "♥" : "♡";
+    likeButton.style.color = liked ? "#ff5277" : "#fff";
+    likeCount.textContent = Number(countResult.count || 0).toLocaleString("ar-EG");
+    commentCount.textContent = Number(commentsResult.count || 0).toLocaleString("ar-EG");
+    likeButton.dataset.liked = String(liked);
+  }
+
+  async function loadComments() {
+    commentList.replaceChildren();
+    const { data, error } = await client.from("video_comments")
+      .select("id,user_id,content,created_at")
+      .eq("video_id", video.id)
+      .order("created_at", { ascending: false })
+      .limit(30);
+    if (error) throw error;
+    const rows = data || [];
+    const userIds = [...new Set(rows.map(row => row.user_id))];
+    let profileMap = new Map();
+    if (userIds.length) {
+      const { data: profiles, error: profilesError } = await client.from("user_profiles")
+        .select("user_id,username,display_name").in("user_id", userIds);
+      if (!profilesError) profileMap = new Map((profiles || []).map(profile => [profile.user_id, profile]));
+    }
+    if (!rows.length) {
+      const empty = document.createElement("p");
+      empty.textContent = "لسه مفيش تعليقات. كن أول واحد يعلق ❤️";
+      commentList.append(empty);
+      return;
+    }
+    rows.forEach(row => {
+      const item = document.createElement("div");
+      item.style.cssText = "padding:8px 0;border-bottom:1px solid rgba(255,255,255,.12);";
+      const profile = profileMap.get(row.user_id);
+      const name = document.createElement("b");
+      name.textContent = profile?.display_name || profile?.username || "مستخدم سيناتوك";
+      const body = document.createElement("p");
+      body.textContent = row.content;
+      body.style.cssText = "margin:4px 0;overflow-wrap:anywhere;";
+      const time = document.createElement("small");
+      time.textContent = new Date(row.created_at).toLocaleString("ar");
+      item.append(name, body, time);
+      if (row.user_id === currentVideoUserId) {
+        const remove = document.createElement("button");
+        remove.type = "button";
+        remove.textContent = "حذف";
+        remove.style.cssText = "margin-right:8px;border:0;background:none;color:#ff8b9e;";
+        remove.addEventListener("click", async () => {
+          remove.disabled = true;
+          const { error: deleteError } = await client.from("video_comments").delete().eq("id", row.id);
+          if (deleteError) {
+            remove.disabled = false;
+            showStatus("تعذر حذف التعليق: " + deleteError.message, { error: true });
+            return;
+          }
+          await loadComments();
+          await refreshEngagement();
+        });
+        item.append(remove);
+      }
+      commentList.append(item);
+    });
+  }
+
+  likeButton.addEventListener("click", async () => {
+    likeButton.disabled = true;
+    try {
+      const session = await getAuthenticatedSession(client);
+      const liked = likeButton.dataset.liked === "true";
+      const result = liked
+        ? await client.from("video_likes").delete().eq("video_id", video.id).eq("user_id", session.user.id)
+        : await client.from("video_likes").insert({ video_id: video.id, user_id: session.user.id });
+      if (result.error) throw result.error;
+      await refreshEngagement();
+    } catch (error) {
+      showStatus("تعذر تسجيل الإعجاب: " + error.message, { error: true });
+    } finally {
+      likeButton.disabled = false;
+    }
+  });
+
+  commentToggle.addEventListener("click", async () => {
+    const opening = commentPanel.style.display === "none";
+    commentPanel.style.display = opening ? "block" : "none";
+    if (opening) {
+      try { await loadComments(); }
+      catch (error) { showStatus("تعذر تحميل التعليقات: " + error.message, { error: true }); }
+    }
+  });
+
+  commentForm.addEventListener("submit", async event => {
+    event.preventDefault();
+    const content = commentInput.value.trim();
+    if (!content) return;
+    commentSend.disabled = true;
+    try {
+      const session = await getAuthenticatedSession(client);
+      const { error } = await client.from("video_comments").insert({
+        video_id: video.id, user_id: session.user.id, content
+      });
+      if (error) throw error;
+      commentInput.value = "";
+      await loadComments();
+      await refreshEngagement();
+    } catch (error) {
+      showStatus("تعذر إرسال التعليق: " + error.message, { error: true });
+    } finally {
+      commentSend.disabled = false;
+    }
+  });
 
   if (video.user_id && video.user_id === currentVideoUserId) {
     const deleteButton = document.createElement("button");
@@ -173,24 +323,16 @@ function createVideoCard(video, client) {
       try {
         const { error: storageError } = await client.storage.from("videos").remove([video.storage_path]);
         if (storageError) throw storageError;
-
-        const { data: deletedRow, error: databaseError } = await client
-          .from("video_posts")
-          .delete()
-          .eq("id", video.id)
-          .eq("user_id", currentVideoUserId)
-          .select("id")
-          .maybeSingle();
-
+        const { data: deletedRow, error: databaseError } = await client.from("video_posts")
+          .delete().eq("id", video.id).eq("user_id", currentVideoUserId).select("id").maybeSingle();
         if (databaseError) throw databaseError;
         if (!deletedRow) throw new Error("لم يتم حذف سجل الفيديو. تحقق من صلاحيات الحذف.");
-
         if (videoAutoplayObserver) videoAutoplayObserver.unobserve(player);
         player.pause();
         card.remove();
         showStatus("تم حذف الفيديو بنجاح.");
       } catch (error) {
-        showStatus(`تعذر حذف الفيديو: ${error.message}`, { error: true });
+        showStatus("تعذر حذف الفيديو: " + error.message, { error: true });
         deleteButton.disabled = false;
         deleteButton.textContent = "حذف الفيديو";
       }
@@ -198,7 +340,12 @@ function createVideoCard(video, client) {
     details.append(deleteButton);
   }
 
-  card.append(player, soundButton, details);
+  card.append(player, soundButton, details, engagement, commentPanel);
+  refreshEngagement().catch(error => {
+    console.error("تعذر تحميل تفاعلات الفيديو:", error);
+    likeCount.textContent = "—";
+    commentCount.textContent = "—";
+  });
   return card;
 }
 
