@@ -115,7 +115,7 @@ create policy "Users can like videos as themselves"
 drop policy if exists "Users can remove their own video likes" on public.video_likes;
 create policy "Users can remove their own video likes"
   on public.video_likes for delete to authenticated
-  using (user_id = (select auth.uid()));
+  using (coalesce((select auth.jwt()->>'is_anonymous')::boolean,false) = false and user_id = (select auth.uid()));
 
 drop policy if exists "Signed-in users can read video comments" on public.video_comments;
 create policy "Signed-in users can read video comments"
@@ -168,23 +168,23 @@ grant select,insert,update,delete on public.chat_rooms to authenticated;
 grant select,insert,delete on public.chat_room_members to authenticated;
 grant select,insert on public.chat_room_messages to authenticated;
 drop policy if exists "chat rooms visible to signed in users" on public.chat_rooms;
-create policy "chat rooms visible to signed in users" on public.chat_rooms for select to authenticated using (is_public = true or created_by = (select auth.uid()));
+create policy "chat rooms visible to signed in users" on public.chat_rooms for select to authenticated using (coalesce((select auth.jwt()->>'is_anonymous')::boolean,false) = false and (is_public = true or created_by = (select auth.uid())));
 drop policy if exists "users create their own chat rooms" on public.chat_rooms;
-create policy "users create their own chat rooms" on public.chat_rooms for insert to authenticated with check (created_by = (select auth.uid()));
+create policy "users create their own chat rooms" on public.chat_rooms for insert to authenticated with check (coalesce((select auth.jwt()->>'is_anonymous')::boolean,false) = false and created_by = (select auth.uid()));
 drop policy if exists "hosts update their chat rooms" on public.chat_rooms;
 create policy "hosts update their chat rooms" on public.chat_rooms for update to authenticated using (created_by = (select auth.uid())) with check (created_by = (select auth.uid()));
 drop policy if exists "hosts delete their chat rooms" on public.chat_rooms;
-create policy "hosts delete their chat rooms" on public.chat_rooms for delete to authenticated using (created_by = (select auth.uid()));
+create policy "hosts delete their chat rooms" on public.chat_rooms for delete to authenticated using (coalesce((select auth.jwt()->>'is_anonymous')::boolean,false) = false and created_by = (select auth.uid()));
 drop policy if exists "members can read public room members" on public.chat_room_members;
-create policy "members can read public room members" on public.chat_room_members for select to authenticated using (user_id = (select auth.uid()) or exists (select 1 from public.chat_rooms r where r.id = room_id and r.is_public = true));
+create policy "members can read public room members" on public.chat_room_members for select to authenticated using (coalesce((select auth.jwt()->>'is_anonymous')::boolean,false) = false and (user_id = (select auth.uid()) or exists (select 1 from public.chat_rooms r where r.id = room_id and r.is_public = true)));
 drop policy if exists "users join public chat rooms as themselves" on public.chat_room_members;
-create policy "users join public chat rooms as themselves" on public.chat_room_members for insert to authenticated with check (user_id = (select auth.uid()) and exists (select 1 from public.chat_rooms r where r.id = room_id and (r.is_public = true or r.created_by = (select auth.uid()))));
+create policy "users join public chat rooms as themselves" on public.chat_room_members for insert to authenticated with check (coalesce((select auth.jwt()->>'is_anonymous')::boolean,false) = false and user_id = (select auth.uid()) and exists (select 1 from public.chat_rooms r where r.id = room_id and (r.is_public = true or r.created_by = (select auth.uid()))));
 drop policy if exists "users leave rooms themselves" on public.chat_room_members;
 create policy "users leave rooms themselves" on public.chat_room_members for delete to authenticated using (user_id = (select auth.uid()));
 drop policy if exists "room members read room messages" on public.chat_room_messages;
-create policy "room members read room messages" on public.chat_room_messages for select to authenticated using (exists (select 1 from public.chat_room_members m where m.room_id = chat_room_messages.room_id and m.user_id = (select auth.uid())));
+create policy "room members read room messages" on public.chat_room_messages for select to authenticated using (coalesce((select auth.jwt()->>'is_anonymous')::boolean,false) = false and exists (select 1 from public.chat_room_members m where m.room_id = chat_room_messages.room_id and m.user_id = (select auth.uid())));
 drop policy if exists "room members send messages as themselves" on public.chat_room_messages;
-create policy "room members send messages as themselves" on public.chat_room_messages for insert to authenticated with check (user_id = (select auth.uid()) and exists (select 1 from public.chat_room_members m where m.room_id = chat_room_messages.room_id and m.user_id = (select auth.uid())));
+create policy "room members send messages as themselves" on public.chat_room_messages for insert to authenticated with check (coalesce((select auth.jwt()->>'is_anonymous')::boolean,false) = false and user_id = (select auth.uid()) and exists (select 1 from public.chat_room_members m where m.room_id = chat_room_messages.room_id and m.user_id = (select auth.uid())));
 create or replace function public.add_chat_room_creator() returns trigger language plpgsql set search_path = '' as $$
 begin
   insert into public.chat_room_members(room_id,user_id,role) values (new.id,new.created_by,'host') on conflict (room_id,user_id) do nothing;
