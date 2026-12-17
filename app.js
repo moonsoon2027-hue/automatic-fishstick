@@ -189,7 +189,7 @@ function observeVideoAutoplay(player) {
     }
     #uploaded-videos {
       position: absolute;
-      top: 48px;
+      top: 0;
       right: 0;
       bottom: 82px;
       left: 0;
@@ -282,7 +282,7 @@ function createVideoCard(video, client) {
   soundButton.type = "button";
   soundButton.textContent = "🔊";
   soundButton.setAttribute("aria-label", "تشغيل أو كتم صوت الفيديو");
-  soundButton.style.cssText = "position:absolute;top:49px;left:12px;z-index:8;width:38px;height:38px;padding:0;border:1px solid #20d9d2;border-radius:50%;background:#071416;color:white;font-size:16px;cursor:pointer;";
+  soundButton.style.cssText = "position:absolute;top:12px;left:12px;z-index:8;width:38px;height:38px;padding:0;border:1px solid #20d9d2;border-radius:50%;background:#071416;color:white;font-size:16px;cursor:pointer;";
   soundButton.addEventListener("click", () => {
     player.muted = !player.muted;
     if (player.paused) player.play().catch(() => {});
@@ -1485,7 +1485,7 @@ async function refreshSocialGiftUI(client) {
     screen.id = "sinatok-screen-" + item.id;
     screen.style.display = "none";
     screen.style.paddingBottom = "100px";
-    screen.style.height = "calc(100dvh - 48px - 82px)";
+    screen.style.height = "calc(100dvh - 82px)";
     screen.style.minHeight = "0";
     screen.style.overflowY = item.id === "home" ? "hidden" : "auto";
     screen.style.overscrollBehaviorY = "contain";
@@ -1509,7 +1509,7 @@ async function refreshSocialGiftUI(client) {
     screen.id = "sinatok-screen-" + id;
     screen.style.display = "none";
     screen.style.paddingBottom = "100px";
-    screen.style.height = "calc(100dvh - 48px - 82px)";
+    screen.style.height = "calc(100dvh - 82px)";
     screen.style.minHeight = "0";
     screen.style.overflowY = "auto";
     screen.style.overscrollBehaviorY = "contain";
