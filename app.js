@@ -680,6 +680,10 @@ function setupAccountUI(client) {
         <input id="profile-avatar-file" type="file" accept="image/jpeg,image/png,image/webp" style="width:100%;padding:8px;margin:6px 0;box-sizing:border-box;">
         <img id="profile-avatar-preview" alt="معاينة الصورة الشخصية" hidden style="width:88px;height:88px;object-fit:cover;border-radius:50%;border:2px solid #20d9d2;margin:8px auto;display:block;">
       </section>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0 14px;">
+        <button type="button" data-open-screen="wallet">🪙 المحفظة</button>
+        <button type="button" data-open-screen="earnings">💵 الأرباح</button>
+      </div>
       <button id="account-logout" type="button">تسجيل الخروج</button>
     </div>
     <p id="account-status" aria-live="polite"></p>
@@ -1352,10 +1356,8 @@ async function refreshSocialGiftUI(client) {
   const definitions = [
     { id: "home", label: "الرئيسية", icon: "⌂" },
     { id: "rooms", label: "الغرف", icon: "💬" },
-    { id: "wallet", label: "المحفظة", icon: "🪙" },
     { id: "following", label: "المتابعة", icon: "♧" },
     { id: "gifts", label: "الهدايا", icon: "🎁" },
-    { id: "earnings", label: "الأرباح", icon: "💵" },
     { id: "account", label: "حسابي", icon: "♙" }
   ];
 
@@ -1388,6 +1390,16 @@ async function refreshSocialGiftUI(client) {
     });
   });
 
+  ["wallet", "earnings"].forEach(id => {
+    const screen = document.createElement("main");
+    screen.id = "sinatok-screen-" + id;
+    screen.style.display = "none";
+    screen.style.paddingBottom = "76px";
+    app.insertBefore(screen, nav);
+    screens[id] = screen;
+    (panels[id] || []).filter(Boolean).forEach(element => screen.append(element));
+  });
+
   nav.replaceChildren();
 
   definitions.forEach(item => {
@@ -1411,6 +1423,40 @@ async function refreshSocialGiftUI(client) {
     });
 
     nav.append(button);
+  });
+
+  const header = document.querySelector("header");
+  const actions = header && header.querySelector(".header-actions");
+  if (actions && !document.querySelector("#sinatok-menu-button")) {
+    const wrap = document.createElement("div");
+    wrap.style.cssText = "position:relative;display:inline-flex;";
+    const toggle = document.createElement("button");
+    toggle.id = "sinatok-menu-button"; toggle.type = "button"; toggle.className = "header-icon";
+    toggle.textContent = "⋮"; toggle.setAttribute("aria-label", "المحفظة والأرباح");
+    const menu = document.createElement("div");
+    menu.id = "sinatok-top-menu"; menu.hidden = true;
+    menu.style.cssText = "position:absolute;top:46px;left:0;z-index:1000;min-width:155px;padding:7px;border:1px solid rgba(32,229,223,.35);border-radius:13px;background:#101923;box-shadow:0 10px 28px rgba(0,0,0,.45);";
+    [["wallet","🪙 المحفظة"],["earnings","💵 الأرباح"]].forEach(([id,label]) => {
+      const item = document.createElement("button"); item.type = "button"; item.textContent = label;
+      item.style.cssText = "display:block;width:100%;padding:12px 10px;border:0;border-radius:9px;background:transparent;color:#fff;text-align:right;font-weight:700;";
+      item.addEventListener("click", () => {
+        Object.entries(screens).forEach(([key,screen]) => screen.style.display = key === id ? "block" : "none");
+        nav.querySelectorAll("button").forEach(btn => { btn.classList.remove("sel"); btn.style.color = "#aaa"; });
+        menu.hidden = true; window.scrollTo(0,0);
+      });
+      item.dataset.openScreen = id; menu.append(item);
+    });
+    toggle.addEventListener("click", () => { menu.hidden = !menu.hidden; });
+    wrap.append(toggle,menu); actions.prepend(wrap);
+    document.addEventListener("click", event => { if (!wrap.contains(event.target)) menu.hidden = true; });
+  }
+  document.querySelectorAll("#sinatok-account-panel [data-open-screen]").forEach(button => {
+    button.addEventListener("click", () => {
+      const id = button.dataset.openScreen;
+      Object.entries(screens).forEach(([key,screen]) => screen.style.display = key === id ? "block" : "none");
+      nav.querySelectorAll("button").forEach(btn => { btn.classList.remove("sel"); btn.style.color = "#aaa"; });
+      window.scrollTo(0,0);
+    });
   });
 
   nav.querySelector('[data-screen="home"]').click();
