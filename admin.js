@@ -68,10 +68,9 @@ export function setupAdminUI(client) {
         const data = await call("users");
         const list = make("div");
         (data.users || []).forEach(user => {
-          const row = make("div", undefined, "padding:11px;border-bottom:1px solid #344955;");
-          row.style.cursor = "pointer";
-          row.setAttribute("role", "button");
-          row.tabIndex = 0;
+          const row = make("button", undefined, "display:block;width:100%;padding:14px 11px;border:0;border-bottom:1px solid #344955;border-radius:0;background:transparent;color:#fff;text-align:right;cursor:pointer;touch-action:manipulation;position:relative;z-index:1;pointer-events:auto;");
+          row.type = "button";
+          row.setAttribute("aria-label", "عرض تفاصيل المستخدم " + (user.display_name || user.username || user.user_id));
           row.append(make("strong", user.display_name || user.username || "مستخدم سيناتوك"));
           row.append(make("div", "@" + (user.username || "—"), "color:#aab8c2;font-size:12px;margin-top:5px;"));
           row.append(make("div", "اضغط لعرض التفاصيل ←", "color:#20d9d2;font-size:12px;margin-top:7px;"));
@@ -99,8 +98,11 @@ export function setupAdminUI(client) {
               content.replaceChildren(make("p", "تعذر تحميل التفاصيل: " + (error.message || "خطأ غير معروف"), "color:#ffaaaa;"));
             }
           };
-          row.addEventListener("click", showDetails);
-          row.addEventListener("keydown", event => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); showDetails(); } });
+          row.addEventListener("click", event => {
+            event.preventDefault();
+            event.stopPropagation();
+            showDetails();
+          });
           list.append(row);
         });
         content.replaceChildren(list.childElementCount ? list : make("p", "لا يوجد مستخدمون."));
