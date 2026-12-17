@@ -100,7 +100,7 @@ function createVideoCard(video, client) {
 
   const player = document.createElement("video");
   player.className = "video-player";
-  player.src = video.public_url;
+  player.src = video.signed_url;
   player.controls = true;
   player.playsInline = true;
   player.preload = "metadata";
@@ -188,7 +188,7 @@ async function loadVideos(client) {
 
   const { data, error } = await client
     .from("video_posts")
-    .select("id, user_id, storage_path, public_url, caption, created_at")
+    .select("id, user_id, storage_path, caption, created_at")
     .order("created_at", { ascending: false })
     .limit(30);
 
@@ -198,7 +198,19 @@ async function loadVideos(client) {
   }
 
   if (uploadedVideos) {
-    uploadedVideos.replaceChildren(...(data || []).map(video => createVideoCard(video, client)));
+    const playableVideos = await Promise.all((data || []).map(async video => {
+      const { data: signedData, error: signedError } = await client.storage
+        .from("videos")
+        .createSignedUrl(video.storage_path, 60 * 60);
+      if (signedError || !signedData?.signedUrl) {
+        console.error("تعذر إنشاء رابط مشاهدة آمن:", signedError);
+        return null;
+      }
+      return { ...video, signed_url: signedData.signedUrl };
+    }));
+    uploadedVideos.replaceChildren(
+      ...playableVideos.filter(Boolean).map(video => createVideoCard(video, client))
+    );
   }
 }
 
@@ -266,14 +278,19 @@ async function uploadVideo(client, file) {
     showStatus(`جارٍ رفع الفيديو... ${progress}%`, { progress });
   });
 
-  const { data: publicUrl } = client.storage.from("videos").getPublicUrl(path);
+  const { data: signedData, error: signedError } = await client.storage
+    .from("videos")
+    .createSignedUrl(path, 60 * 60);
+  if (signedError || !signedData?.signedUrl) {
+    await client.storage.from("videos").remove([path]);
+    throw signedError || new Error("تعذر إنشاء رابط مشاهدة آمن للفيديو.");
+  }
 
   const { data, error } = await client.from("video_posts").insert({
     user_id: session.user.id,
     storage_path: path,
-    public_url: publicUrl.publicUrl,
     caption: file.name,
-  }).select("id, user_id, storage_path, public_url, caption, created_at").single();
+  }).select("id, user_id, storage_path, caption, created_at").single();
 
   if (error) {
     const { error: cleanupError } = await client.storage.from("videos").remove([path]);
@@ -283,7 +300,7 @@ async function uploadVideo(client, file) {
     throw new Error(`تعذر حفظ الفيديو: ${error.message}`);
   }
 
-  if (uploadedVideos) uploadedVideos.prepend(createVideoCard(data, client));
+  if (uploadedVideos) uploadedVideos.prepend(createVideoCard({ ...data, signed_url: signedData.signedUrl }, client));
     }
 
 function setupAccountUI(client) {
