@@ -726,15 +726,15 @@ function setupAccountUI(client) {
               <b style="color:#72e8ff;">التوثيق الأزرق</b>
               <div style="margin:7px 0;font-size:22px;font-weight:900;">4.99$ <small style="font-size:12px;color:#b8c7ce;">شهريًا</small></div>
               <p style="margin:0;color:#d4e0e5;font-size:13px;">طلب مراجعة وتوثيق الحساب وفق شروط سيناتوك.</p>
-              <button type="button" disabled style="width:100%;margin-top:10px;opacity:.55;">الاشتراك قريبًا</button>
+              <button type="button" data-subscription-tier="blue" style="width:100%;margin-top:10px;padding:12px;border:0;border-radius:9px;background:#20d9d2;color:#061015;font-weight:900;">اشترك الآن</button>
             </article>
             <article style="margin-top:10px;padding:13px;border:1px solid rgba(236,190,91,.5);border-radius:12px;background:rgba(255,255,255,.04);">
               <b style="color:#ffd779;">التوثيق الأزرق + VIP 👑</b>
               <div style="margin:7px 0;font-size:22px;font-weight:900;">7.99$ <small style="font-size:12px;color:#b8c7ce;">شهريًا</small></div>
               <p style="margin:0;color:#d4e0e5;font-size:13px;">طلب مراجعة الحساب مع مزايا عضوية VIP.</p>
-              <button type="button" disabled style="width:100%;margin-top:10px;opacity:.55;">الاشتراك قريبًا</button>
+              <button type="button" data-subscription-tier="blue_vip" style="width:100%;margin-top:10px;padding:12px;border:0;border-radius:9px;background:#ffd779;color:#201800;font-weight:900;">اشترك الآن</button>
             </article>
-            <p style="margin:12px 0 0;color:#b8c7ce;font-size:12px;line-height:1.8;">الدفع غير متاح حاليًا. سيتم فتح الاشتراك بعد اعتماد باقات PayPal واختبار تأكيد الدفع بأمان. دفع الاشتراك لا يمنح شارة التوثيق تلقائيًا؛ تخضع للمراجعة.</p>
+            <p id="sinatok-subscription-status" role="status" aria-live="polite" style="margin:12px 0 0;color:#b8c7ce;font-size:13px;line-height:1.8;">سيتم تحويلك إلى PayPal لإتمام الدفع بعد التحقق من توفر الباقة. التوثيق الأزرق يخضع لمراجعة الحساب ولا يُمنح تلقائيًا بالدفع.</p>
           </div>
         </div>
       </section>
@@ -791,6 +791,41 @@ function setupAccountUI(client) {
       subscriptionDialog.hidden = true;
       subscriptionDialog.style.display = "none";
     }
+  });
+
+  const subscriptionStatus = box.querySelector("#sinatok-subscription-status");
+  const subscriptionPlanButtons = [...box.querySelectorAll("[data-subscription-tier]")];
+  subscriptionPlanButtons.forEach(button => {
+    button.addEventListener("click", async () => {
+      const tier = button.dataset.subscriptionTier;
+      subscriptionPlanButtons.forEach(item => item.disabled = true);
+      subscriptionStatus.textContent = "جارٍ تجهيز الاشتراك الآمن...";
+      subscriptionStatus.style.color = "#8cff9b";
+      try {
+        const { data: sessionData, error: sessionError } = await client.auth.getSession();
+        if (sessionError) throw sessionError;
+        if (!sessionData?.session?.access_token) {
+          throw new Error("سجّل الدخول أولًا ثم حاول الاشتراك مرة أخرى.");
+        }
+        const { data, error } = await client.functions.invoke("create-paypal-subscription", {
+          body: { plan_tier: tier }
+        });
+        if (error) {
+          let detail = "";
+          try { detail = await error.context?.json?.().then(value => value.error || "").catch(() => ""); } catch {}
+          throw new Error(detail || error.message || "تعذر بدء الاشتراك.");
+        }
+        if (!data?.approval_url || !/^https:\/\/www\.paypal\.com\//i.test(data.approval_url)) {
+          throw new Error(data?.error || "لم يرجع PayPal رابط موافقة صالحًا.");
+        }
+        subscriptionStatus.textContent = "تم تجهيز الطلب. سيتم فتح PayPal الآن لإتمام موافقتك.";
+        window.location.assign(data.approval_url);
+      } catch (error) {
+        subscriptionStatus.textContent = error?.message || "حدث خطأ أثناء تجهيز الاشتراك.";
+        subscriptionStatus.style.color = "#ff8888";
+        subscriptionPlanButtons.forEach(item => item.disabled = false);
+      }
+    });
   });
 
   function setMessage(text, error = false) {
