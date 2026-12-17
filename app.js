@@ -1531,9 +1531,9 @@ async function refreshSocialGiftUI(client) {
   const backButton = document.createElement("button");
   backButton.type = "button";
   backButton.id = "sinatok-back-button";
-  backButton.textContent = "→ رجوع";
+  backButton.textContent = "→";
   backButton.setAttribute("aria-label", "الرجوع للصفحة السابقة");
-  backButton.style.cssText = "display:none;position:fixed;top:54px;right:12px;z-index:10040;min-height:38px;padding:7px 14px;border:1px solid rgba(32,229,223,.45);border-radius:20px;background:rgba(8,20,27,.94);color:#20e5df;font-size:14px;font-weight:800;box-shadow:0 3px 12px #0005;";
+  backButton.style.cssText = "display:none;position:fixed;top:58px;right:12px;z-index:10040;width:32px;height:32px;min-height:32px;padding:0;border:1px solid rgba(32,229,223,.45);border-radius:50%;background:rgba(8,20,27,.88);color:#20e5df;font-size:20px;font-weight:700;line-height:1;box-shadow:0 2px 8px #0004;cursor:pointer;";
   app.append(backButton);
 
   const renderScreen = id => {
