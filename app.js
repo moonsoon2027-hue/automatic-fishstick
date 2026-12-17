@@ -14,11 +14,11 @@ async function openPublicProfile(client, userId) {
   if (!overlay) {
     overlay = document.createElement("div");
     overlay.id = "sinatok-public-profile";
-    overlay.style.cssText = "position:fixed;inset:0;z-index:10050;background:rgba(0,0,0,.82);display:flex;align-items:center;justify-content:center;padding:16px;direction:rtl;";
+    overlay.style.cssText = "position:fixed;inset:0;z-index:10050;background:rgba(0,0,0,.82);display:flex;align-items:flex-start;justify-content:center;padding:8px 12px;direction:rtl;";
     overlay.innerHTML = `
-      <section style="width:min(100%,420px);max-height:85dvh;overflow:auto;background:#17232b;color:#fff;border:1px solid #20d9d2;border-radius:18px;padding:18px;text-align:center;position:relative;">
+      <section style="width:min(100%,420px);max-height:94dvh;overflow:auto;background:#17232b;color:#fff;border:1px solid #20d9d2;border-radius:18px;padding:12px;text-align:center;position:relative;">
         <button type="button" data-profile-close style="position:absolute;top:10px;left:10px;border:0;border-radius:50%;width:36px;height:36px;background:#30414b;color:#fff;font-size:22px;">×</button>
-        <img data-public-avatar alt="الصورة الشخصية" style="width:112px;height:112px;object-fit:cover;border-radius:50%;border:3px solid #20d9d2;margin:18px auto 8px;display:block;background:#24313a;">
+        <img data-public-avatar alt="الصورة الشخصية" style="width:112px;height:112px;object-fit:cover;border-radius:50%;border:3px solid #20d9d2;margin:4px auto 4px;display:block;background:#24313a;">
         <h3 data-public-name style="margin:8px 0;color:#fff;">الملف الشخصي</h3>
         <p data-public-username style="margin:0 0 8px;color:#aebdc7;" dir="ltr"></p>
         <p data-public-bio style="margin:8px 0 16px;color:#e1e8ec;overflow-wrap:anywhere;"></p>
