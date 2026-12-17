@@ -1412,6 +1412,28 @@ async function refreshSocialGiftUI(client) {
   });
 
   // الشريط السفلي: الرئيسية + شعار سيناتوك + قائمة جانبية.
+  const showScreen = id => {
+    if (!screens[id]) return;
+    Object.entries(screens).forEach(([key, screen]) => {
+      screen.style.display = key === id ? "block" : "none";
+    });
+    nav.querySelectorAll("[data-screen]").forEach(button => {
+      button.classList.toggle("sel", button.dataset.screen === id);
+    });
+    window.scrollTo(0, 0);
+  };
+
+  const makeDockButton = (id, icon, label, onClick) => {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "sinatok-dock-item";
+    button.dataset.screen = id;
+    button.innerHTML = "<span>" + icon + "</span><small>" + label + "</small>";
+    button.addEventListener("click", onClick || (() => showScreen(id)));
+    nav.append(button);
+    return button;
+  };
+
   makeDockButton("home", "⌂", "الرئيسية", () => showScreen("home"));
 
   const logoButton = document.createElement("button");
