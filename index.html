@@ -472,46 +472,44 @@ input::placeholder{color:#82909e}
   font-size:13px;
 }
 
-/* BOTTOM NAV */
+/* SINATOK BOTTOM DOCK */
 .nav{
-  position:fixed;
-  bottom:0;
-  left:50%;
-  transform:translateX(-50%);
-  width:min(520px,100%);
-  height:72px;
-  padding-bottom:env(safe-area-inset-bottom);
-  display:flex;
-  justify-content:space-around;
-  align-items:center;
-  background:rgba(7,13,21,.98);
-  border-top:1px solid rgba(32,229,223,.25);
-  box-shadow:0 -5px 25px rgba(0,0,0,.4);
-  z-index:30;
-  backdrop-filter:blur(18px);
+  position:fixed;bottom:0;left:50%;transform:translateX(-50%);
+  width:min(520px,100%);height:82px;
+  padding:5px 4px env(safe-area-inset-bottom);
+  display:flex;justify-content:space-around;align-items:center;gap:2px;
+  background:rgba(7,13,21,.98);border-top:1px solid rgba(32,229,223,.28);
+  box-shadow:0 -5px 25px rgba(0,0,0,.42);z-index:30;backdrop-filter:blur(18px);
 }
-
-.nav button{
-  flex:1;
-  height:100%;
-  background:none;
-  border:0;
-  color:#84919d;
-  display:flex;
-  flex-direction:column;
-  justify-content:center;
-  align-items:center;
-  gap:5px;
-  font-size:21px;
+.nav .sinatok-dock-item,.nav .sinatok-dock-more>button{
+  flex:1;min-width:0;height:100%;padding:3px 0;background:none;border:0;
+  color:#aab7c2;display:flex;flex-direction:column;justify-content:center;
+  align-items:center;gap:4px;font-size:20px;
 }
-
-.nav small{font-size:10px}
-
-.nav .sel{
-  color:var(--cyan) !important;
-  text-shadow:0 0 12px rgba(32,229,223,.6);
+.nav .sinatok-dock-item span{line-height:1.1}
+.nav .sinatok-dock-item small,.nav .sinatok-dock-logo small{font-size:10px;white-space:nowrap}
+.nav .sinatok-dock-item.sel{color:var(--cyan)!important;text-shadow:0 0 12px rgba(32,229,223,.6)}
+.nav .sinatok-dock-logo{
+  flex:1.15;min-width:0;height:100%;display:flex;flex-direction:column;
+  justify-content:center;align-items:center;gap:2px;border:0;background:none;color:#fff;
 }
-
+.sinatok-dock-logo-mark{
+  width:43px;height:43px;display:grid;place-items:center;border-radius:50%;
+  background:linear-gradient(145deg,#20e5df,#087e91);color:#061015;
+  font-size:25px;font-weight:900;box-shadow:0 0 17px rgba(32,229,223,.38);
+}
+.nav .sinatok-dock-logo small{color:var(--cyan);font-weight:800}
+.sinatok-dock-more{position:relative;flex:1;height:100%;min-width:0}
+.sinatok-dock-menu{
+  position:absolute;right:0;bottom:calc(100% + 9px);min-width:145px;padding:7px;
+  border:1px solid rgba(32,229,223,.35);border-radius:13px;background:#101923;
+  box-shadow:0 10px 28px rgba(0,0,0,.48);
+}
+.sinatok-dock-menu[hidden]{display:none}
+.sinatok-dock-menu button{
+  display:block;width:100%;padding:11px 9px;border:0;border-radius:8px;
+  background:transparent;color:#fff;text-align:right;font-weight:700;
+}
 .nav button:active{transform:scale(.94)}
 
 /* ACCESSIBILITY */
@@ -523,7 +521,7 @@ button:focus-visible{
 @media(max-width:380px){
   .brand-name{font-size:20px}
   .feed-heading h2{font-size:16px}
-  .nav button{font-size:19px}
+  .nav .sinatok-dock-item{font-size:18px}.nav .sinatok-dock-item small,.nav .sinatok-dock-logo small{font-size:9px}
   .nav small{font-size:9px}
 }
 
