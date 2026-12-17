@@ -1222,8 +1222,8 @@ async function refreshSocialGiftUI(client) {
   const definitions = [
     { id: "home", label: "الرئيسية", icon: "⌂" },
     { id: "wallet", label: "المحفظة", icon: "🪙" },
-    { id: "create", label: "إنشاء", icon: "＋" },
     { id: "following", label: "المتابعة", icon: "♧" },
+    { id: "create", label: "إنشاء", icon: "＋" },
     { id: "gifts", label: "الهدايا", icon: "🎁" },
     { id: "earnings", label: "الأرباح", icon: "💵" },
     { id: "account", label: "حسابي", icon: "♙" }
