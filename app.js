@@ -519,13 +519,12 @@ function setupAccountUI(client) {
       <p id="account-welcome"></p>
       <section id="profile-editor" style="padding:12px;margin:10px 0;border:1px solid #20d9d2;border-radius:12px;">
         <h4 style="margin:4px 0 10px;color:#20d9d2;">الملف الشخصي</h4>
+        <button id="profile-save" type="button" style="display:block !important;visibility:visible !important;opacity:1 !important;width:100%;min-height:52px;margin:8px 0 14px;padding:14px;background:linear-gradient(135deg,#20e5df,#087e91);color:#061015;border:0;border-radius:12px;font-weight:900;font-size:17px;position:relative;z-index:10;">حفظ البروفايل</button>
         <input id="profile-display-name" type="text" maxlength="60" placeholder="الاسم الظاهر" autocomplete="nickname">
         <input id="profile-username" type="text" maxlength="30" placeholder="اسم المستخدم (مثال: mohamed_salem)" autocomplete="username" dir="ltr">
         <label for="profile-avatar-file" style="display:block;margin:8px 0;color:#ddd;">الصورة الشخصية (اختياري)</label>
         <input id="profile-avatar-file" type="file" accept="image/jpeg,image/png,image/webp" style="width:100%;padding:8px;margin:6px 0;box-sizing:border-box;">
         <img id="profile-avatar-preview" alt="معاينة الصورة الشخصية" hidden style="width:88px;height:88px;object-fit:cover;border-radius:50%;border:2px solid #20d9d2;margin:8px auto;display:block;">
-        <textarea id="profile-bio" maxlength="300" placeholder="نبذة عنك (اختياري)" style="width:100%;min-height:75px;padding:12px;margin:6px 0;box-sizing:border-box;"></textarea>
-        <button id="profile-save" type="button" style="display:block !important;visibility:visible !important;opacity:1 !important;width:100%;min-height:48px;margin:12px 0 6px;padding:12px;background:linear-gradient(135deg,#20e5df,#087e91);color:#061015;border:0;border-radius:12px;font-weight:900;font-size:16px;position:relative;z-index:5;">حفظ البروفايل</button>
       </section>
       <button id="account-logout" type="button">تسجيل الخروج</button>
     </div>
@@ -550,7 +549,6 @@ function setupAccountUI(client) {
   const profileAvatarFile = box.querySelector("#profile-avatar-file");
   const profileAvatarPreview = box.querySelector("#profile-avatar-preview");
   let currentAvatarUrl = "";
-  const profileBio = box.querySelector("#profile-bio");
   const profileSaveButton = box.querySelector("#profile-save");
 
   function setMessage(text, error = false) {
@@ -582,7 +580,6 @@ function setupAccountUI(client) {
         profileAvatarPreview.hidden = true;
       }
       profileAvatarFile.value = "";
-      profileBio.value = data?.bio || "";
     } catch (error) {
       setMessage("تعذر تحميل البروفايل: " + error.message, true);
     } finally {
@@ -713,7 +710,6 @@ function setupAccountUI(client) {
     const username = profileUsername.value.trim().toLowerCase().replace(/\s+/g, "_");
     const displayName = profileDisplayName.value.trim();
     let avatarUrl = currentAvatarUrl;
-    const bio = profileBio.value.trim();
 
     if (!username) {
       setMessage("اكتب اسم المستخدم أولاً.", true);
@@ -761,10 +757,9 @@ function setupAccountUI(client) {
         username,
         display_name: displayName || username,
         avatar_url: avatarUrl || null,
-        bio: bio || null,
         updated_at: new Date().toISOString()
       }, { onConflict: "user_id" })
-        .select("user_id,username,display_name,avatar_url,bio")
+        .select("user_id,username,display_name,avatar_url")
         .single();
       if (error) {
         if (error.code === "23505") throw new Error("اسم المستخدم مستخدم بالفعل. اختار اسمًا تانيًا.");
