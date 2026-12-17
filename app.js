@@ -521,7 +521,9 @@ function setupAccountUI(client) {
         <h4 style="margin:4px 0 10px;color:#20d9d2;">الملف الشخصي</h4>
         <input id="profile-display-name" type="text" maxlength="60" placeholder="الاسم الظاهر" autocomplete="nickname">
         <input id="profile-username" type="text" maxlength="30" placeholder="اسم المستخدم (مثال: mohamed_salem)" autocomplete="username" dir="ltr">
-        <input id="profile-avatar-url" type="url" placeholder="رابط صورة الحساب (اختياري)" dir="ltr">
+        <label for="profile-avatar-file" style="display:block;margin:8px 0;color:#ddd;">الصورة الشخصية (اختياري)</label>
+        <input id="profile-avatar-file" type="file" accept="image/jpeg,image/png,image/webp" style="width:100%;padding:8px;margin:6px 0;box-sizing:border-box;">
+        <img id="profile-avatar-preview" alt="معاينة الصورة الشخصية" hidden style="width:88px;height:88px;object-fit:cover;border-radius:50%;border:2px solid #20d9d2;margin:8px auto;display:block;">
         <textarea id="profile-bio" maxlength="300" placeholder="نبذة عنك (اختياري)" style="width:100%;min-height:75px;padding:12px;margin:6px 0;box-sizing:border-box;"></textarea>
         <button id="profile-save" type="button">حفظ البروفايل</button>
       </section>
@@ -545,7 +547,9 @@ function setupAccountUI(client) {
   const logoutButton = box.querySelector("#account-logout");
   const profileDisplayName = box.querySelector("#profile-display-name");
   const profileUsername = box.querySelector("#profile-username");
-  const profileAvatarUrl = box.querySelector("#profile-avatar-url");
+  const profileAvatarFile = box.querySelector("#profile-avatar-file");
+  const profileAvatarPreview = box.querySelector("#profile-avatar-preview");
+  let currentAvatarUrl = "";
   const profileBio = box.querySelector("#profile-bio");
   const profileSaveButton = box.querySelector("#profile-save");
 
@@ -569,7 +573,15 @@ function setupAccountUI(client) {
       if (error) throw error;
       profileDisplayName.value = data?.display_name || user.user_metadata?.display_name || "";
       profileUsername.value = data?.username || "";
-      profileAvatarUrl.value = data?.avatar_url || "";
+      currentAvatarUrl = data?.avatar_url || "";
+      if (currentAvatarUrl) {
+        profileAvatarPreview.src = currentAvatarUrl;
+        profileAvatarPreview.hidden = false;
+      } else {
+        profileAvatarPreview.removeAttribute("src");
+        profileAvatarPreview.hidden = true;
+      }
+      profileAvatarFile.value = "";
       profileBio.value = data?.bio || "";
     } catch (error) {
       setMessage("تعذر تحميل البروفايل: " + error.message, true);
@@ -577,6 +589,20 @@ function setupAccountUI(client) {
       profileSaveButton.disabled = false;
     }
   }
+
+  profileAvatarFile.addEventListener("change", () => {
+    const file = profileAvatarFile.files?.[0];
+    if (!file) return;
+    if (!["image/jpeg", "image/png", "image/webp"].includes(file.type) || file.size > 2 * 1024 * 1024) {
+      profileAvatarFile.value = "";
+      setMessage("اختار صورة JPG أو PNG أو WEBP وحجمها لا يزيد عن 2 ميجابايت.", true);
+      return;
+    }
+    const previewUrl = URL.createObjectURL(file);
+    profileAvatarPreview.onload = () => URL.revokeObjectURL(previewUrl);
+    profileAvatarPreview.src = previewUrl;
+    profileAvatarPreview.hidden = false;
+  });
 
   function renderSession(session) {
     const user = session?.user || null;
@@ -686,7 +712,7 @@ function setupAccountUI(client) {
 
     const username = profileUsername.value.trim().toLowerCase().replace(/\s+/g, "_");
     const displayName = profileDisplayName.value.trim();
-    const avatarUrl = profileAvatarUrl.value.trim();
+    let avatarUrl = currentAvatarUrl;
     const bio = profileBio.value.trim();
 
     if (!username) {
@@ -697,14 +723,10 @@ function setupAccountUI(client) {
       setMessage("اسم المستخدم من 3 إلى 30 حرفًا، ويقبل الحروف الإنجليزية والأرقام وشرطة سفلية فقط.", true);
       return;
     }
-    if (avatarUrl) {
-      try {
-        const parsedUrl = new URL(avatarUrl);
-        if (parsedUrl.protocol !== "https:" && parsedUrl.protocol !== "http:") throw new Error("invalid");
-      } catch {
-        setMessage("رابط الصورة غير صحيح. استخدم رابط يبدأ بـ https:// أو http://", true);
-        return;
-      }
+    const selectedAvatar = profileAvatarFile.files?.[0] || null;
+    if (selectedAvatar && (!["image/jpeg", "image/png", "image/webp"].includes(selectedAvatar.type) || selectedAvatar.size > 2 * 1024 * 1024)) {
+      setMessage("اختار صورة JPG أو PNG أو WEBP وحجمها لا يزيد عن 2 ميجابايت.", true);
+      return;
     }
 
     profileUsername.value = username;
@@ -717,6 +739,21 @@ function setupAccountUI(client) {
       if (existing) {
         setMessage("اسم المستخدم مستخدم بالفعل. اختار اسمًا تانيًا.", true);
         return;
+      }
+
+      if (selectedAvatar) {
+        const extension = selectedAvatar.type === "image/png" ? "png"
+          : selectedAvatar.type === "image/webp" ? "webp" : "jpg";
+        const avatarPath = `${user.id}/${crypto.randomUUID()}.${extension}`;
+        const { error: uploadError } = await client.storage.from("avatars").upload(avatarPath, selectedAvatar, {
+          cacheControl: "3600",
+          upsert: false,
+          contentType: selectedAvatar.type
+        });
+        if (uploadError) throw uploadError;
+        const { data: publicUrlData } = client.storage.from("avatars").getPublicUrl(avatarPath);
+        if (!publicUrlData?.publicUrl) throw new Error("تعذر إنشاء رابط عرض الصورة بعد رفعها.");
+        avatarUrl = publicUrlData.publicUrl;
       }
 
       const { data: savedProfile, error } = await client.from("user_profiles").upsert({
@@ -735,6 +772,12 @@ function setupAccountUI(client) {
       }
       if (!savedProfile || savedProfile.user_id !== user.id || savedProfile.username !== username) {
         throw new Error("لم نتأكد من حفظ البيانات في قاعدة البيانات. حاول مرة أخرى.");
+      }
+      currentAvatarUrl = avatarUrl || "";
+      profileAvatarFile.value = "";
+      if (currentAvatarUrl) {
+        profileAvatarPreview.src = currentAvatarUrl;
+        profileAvatarPreview.hidden = false;
       }
       setMessage("تم حفظ البروفايل بنجاح ❤️");
       welcome.textContent = `أهلاً بيك في سيناتوك ❤️ ${displayName || username}`;
