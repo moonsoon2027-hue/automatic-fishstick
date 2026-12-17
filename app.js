@@ -1441,8 +1441,40 @@ async function refreshSocialGiftUI(client) {
   logoButton.className = "sinatok-dock-logo";
   logoButton.setAttribute("aria-label", "سيناتوك - الرئيسية");
   logoButton.innerHTML = '<span class="sinatok-dock-logo-mark">S</span><small>سيناتوك</small>';
-  logoButton.addEventListener("click", () => showScreen("home"));
-  nav.append(logoButton);
+  const logoMenu = document.createElement("div");
+  logoMenu.className = "sinatok-logo-menu";
+  logoMenu.hidden = true;
+  const logoActions = [
+    ["💬", "دردشة", () => {
+      showScreen("rooms");
+      const tab = document.querySelector('#sinatok-rooms-panel [data-room-tab="chat"]');
+      if (tab) tab.click();
+    }],
+    ["＋", "رفع فيديو", () => {
+      const upload = document.querySelector("header [data-upload-trigger]");
+      if (upload) upload.click();
+    }],
+    ["🔴", "بث مباشر", () => {
+      showScreen("rooms");
+      const tab = document.querySelector('#sinatok-rooms-panel [data-room-tab="live"]');
+      if (tab) tab.click();
+    }]
+  ];
+  logoActions.forEach(([icon, label, action]) => {
+    const item = document.createElement("button");
+    item.type = "button";
+    item.innerHTML = "<span>" + icon + "</span><small>" + label + "</small>";
+    item.addEventListener("click", () => {
+      logoMenu.hidden = true;
+      action();
+    });
+    logoMenu.append(item);
+  });
+  logoButton.addEventListener("click", () => { logoMenu.hidden = !logoMenu.hidden; });
+  nav.append(logoButton, logoMenu);
+  document.addEventListener("click", event => {
+    if (!logoButton.contains(event.target) && !logoMenu.contains(event.target)) logoMenu.hidden = true;
+  });
 
   makeDockButton("rooms", "💬", "غرف الدردشة", () => {
     showScreen("rooms");
@@ -1477,10 +1509,9 @@ async function refreshSocialGiftUI(client) {
   });
 
   const header = document.querySelector("header");
-  const actions = header && header.querySelector(".header-actions");
-  if (actions && !document.querySelector("#sinatok-menu-button")) {
+  if (header && !document.querySelector("#sinatok-menu-button")) {
     const wrap = document.createElement("div");
-    wrap.style.cssText = "position:relative;display:inline-flex;";
+    wrap.style.cssText = "position:absolute;left:12px;top:4px;display:inline-flex;z-index:25;";
     const toggle = document.createElement("button");
     toggle.id = "sinatok-menu-button"; toggle.type = "button"; toggle.className = "header-icon";
     toggle.textContent = "⋮"; toggle.setAttribute("aria-label", "المحفظة والأرباح");
@@ -1491,14 +1522,13 @@ async function refreshSocialGiftUI(client) {
       const item = document.createElement("button"); item.type = "button"; item.textContent = label;
       item.style.cssText = "display:block;width:100%;padding:12px 10px;border:0;border-radius:9px;background:transparent;color:#fff;text-align:right;font-weight:700;";
       item.addEventListener("click", () => {
-        Object.entries(screens).forEach(([key,screen]) => screen.style.display = key === id ? "block" : "none");
-        nav.querySelectorAll("button").forEach(btn => { btn.classList.remove("sel"); btn.style.color = "#aaa"; });
-        menu.hidden = true; window.scrollTo(0,0);
+        showScreen(id);
+        menu.hidden = true;
       });
       item.dataset.openScreen = id; menu.append(item);
     });
     toggle.addEventListener("click", () => { menu.hidden = !menu.hidden; });
-    wrap.append(toggle,menu); actions.prepend(wrap);
+    wrap.append(toggle,menu); header.prepend(wrap);
     document.addEventListener("click", event => { if (!wrap.contains(event.target)) menu.hidden = true; });
   }
   document.querySelectorAll("#sinatok-account-panel [data-open-screen]").forEach(button => {
