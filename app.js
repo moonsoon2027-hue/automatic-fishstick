@@ -529,7 +529,10 @@ function setupAccountUI(client) {
     <div id="account-logged-in" hidden>
       <p id="account-welcome"></p>
       <section id="account-profile-editor" style="padding:14px;margin:12px 0;border:1px solid rgba(32,229,223,.25);border-radius:14px;background:#101923;">
-        <h4 style="margin:0 0 12px;color:#20e5df;">الملف الشخصي</h4>
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin:0 0 12px;">
+          <h4 style="margin:0;color:#20e5df;">الملف الشخصي</h4>
+          <button id="account-profile-save" type="button" style="display:inline-block;width:auto;min-width:76px;min-height:36px;margin:0;padding:7px 18px;background:linear-gradient(135deg,#20e5df,#0c9e9d);color:#061416;border:0;border-radius:10px;font-size:14px;font-weight:900;position:static;z-index:1;box-shadow:0 3px 10px rgba(32,229,223,.18);">حفظ</button>
+        </div>
         <div style="display:flex;align-items:center;gap:12px;margin-bottom:12px;">
           <img id="account-avatar-preview" alt="الصورة الشخصية" style="width:82px;height:82px;border-radius:50%;object-fit:cover;background:#263746;border:2px solid #20e5df;">
           <div>
@@ -544,9 +547,7 @@ function setupAccountUI(client) {
         <input id="account-username" type="text" maxlength="24" placeholder="username" dir="ltr" style="width:100%;box-sizing:border-box;min-height:38px;padding:8px 10px;margin:4px 0 8px;">
         <label for="account-bio" style="display:block;margin:6px 0 2px;">نبذة عنك</label>
         <textarea id="account-bio" maxlength="160" rows="2" placeholder="اكتب نبذة قصيرة عنك" style="width:100%;box-sizing:border-box;min-height:58px;padding:8px 10px;margin:4px 0 8px;border-radius:10px;background:#080f17;color:white;border:1px solid rgba(32,229,223,.25);"></textarea>
-        <div style="display:flex;justify-content:flex-end;align-items:center;margin:6px 0 10px;">
-          <button id="account-profile-save" type="button" style="display:inline-block;width:auto;min-width:76px;min-height:36px;margin:0;padding:7px 18px;background:linear-gradient(135deg,#20e5df,#0c9e9d);color:#061416;border:0;border-radius:10px;font-size:14px;font-weight:900;position:static;z-index:1;box-shadow:0 3px 10px rgba(32,229,223,.18);">حفظ</button>
-        </div>
+
         <p id="account-profile-status" aria-live="polite"></p>
       </section>
       <button id="account-logout" type="button">تسجيل الخروج</button>
