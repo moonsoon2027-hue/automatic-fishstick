@@ -726,7 +726,7 @@ function setupAccountUI(client) {
               <b style="color:#72e8ff;">التوثيق الأزرق</b>
               <div style="margin:7px 0;font-size:22px;font-weight:900;">4.99$ <small style="font-size:12px;color:#b8c7ce;">شهريًا</small></div>
               <p style="margin:0;color:#d4e0e5;font-size:13px;">طلب مراجعة وتوثيق الحساب وفق شروط سيناتوك.</p>
-              <button type="button" data-subscription-tier="blue" style="width:100%;margin-top:10px;padding:12px;border:0;border-radius:9px;background:#20d9d2;color:#061015;font-weight:900;">اشترك الآن</button>
+              <button type="button" data-subscription-tier="blue" style="width:100%;margin-top:10px;padding:12px;border:0;border-radius:9px;background:#20d9d2;color:#061015;font-weight:900;">الدفع والاشتراك عبر PayPal</button>
             </article>
             <article style="margin-top:10px;padding:13px;border:1px solid rgba(236,190,91,.5);border-radius:12px;background:rgba(255,255,255,.04);">
               <b style="color:#ffd779;">التوثيق الأزرق + VIP 👑</b>
