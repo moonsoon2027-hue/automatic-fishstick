@@ -1,0 +1,126 @@
+export function setupAdminUI(client) {
+  if (!client || document.getElementById("sinatok-admin-launch")) return;
+  const launch = document.createElement("button");
+  launch.id = "sinatok-admin-launch";
+  launch.type = "button";
+  launch.textContent = "👑  لوحة الإدارة";
+  launch.style.cssText = "display:block;width:100%;margin-top:8px;padding:12px;border:1px solid #d5a83d;border-radius:10px;background:#30260d;color:#ffe29a;font-weight:800;text-align:right;";
+  launch.hidden = true;
+
+  const menu = document.querySelector(".sinatok-side-menu");
+  if (menu) menu.append(launch);
+  else {
+    const nav = document.querySelector(".nav");
+    if (nav) nav.append(launch);
+  }
+
+  const call = async action => {
+    const { data, error } = await client.functions.invoke("admin-dashboard", {
+      body: { action }
+    });
+    if (error) throw error;
+    if (data?.error) throw new Error(data.error);
+    return data;
+  };
+
+  let overlay;
+  let activeTab = "overview";
+  const make = (tag, text, css) => {
+    const node = document.createElement(tag);
+    if (text !== undefined) node.textContent = text;
+    if (css) node.style.cssText = css;
+    return node;
+  };
+  const money = value => "$" + Number(value || 0).toFixed(2);
+
+  function close() {
+    overlay?.remove();
+    overlay = null;
+  }
+
+  async function load(tab) {
+    activeTab = tab;
+    const content = overlay.querySelector("[data-admin-content]");
+    content.replaceChildren(make("p", "جارٍ تحميل البيانات...", "color:#aab8c2;text-align:center;padding:20px;"));
+    try {
+      if (tab === "overview") {
+        const data = await call("overview");
+        const metrics = data.metrics || {};
+        const cards = [
+          ["المستخدمون", metrics.users],
+          ["البثوث النشطة", metrics.liveRooms],
+          ["طلبات السحب المعلقة", metrics.pendingWithdrawals],
+          ["إجمالي الطلبات المعلقة", money(metrics.pendingWithdrawalUsd)],
+          ["حصة المنصة المسجلة", money(metrics.recordedPlatformShareUsd)]
+        ];
+        const grid = make("div", undefined, "display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;");
+        cards.forEach(([label, value]) => {
+          const card = make("div", undefined, "background:#20313b;border:1px solid #344955;border-radius:12px;padding:13px;min-width:0;");
+          card.append(make("small", label, "display:block;color:#aab8c2;margin-bottom:7px;"));
+          card.append(make("strong", String(value ?? 0), "display:block;color:#20d9d2;font-size:20px;overflow-wrap:anywhere;"));
+          grid.append(card);
+        });
+        content.replaceChildren(grid, make("p", "لوحة اطلاع فقط في المرحلة الحالية. اعتماد طلبات السحب أو تحويل أموال المنصة غير مفعّل قبل مراجعة دورة الدفع بالكامل.", "color:#ffd88a;line-height:1.7;margin-top:14px;"));
+      } else if (tab === "users") {
+        const data = await call("users");
+        const list = make("div");
+        (data.users || []).forEach(user => {
+          const row = make("div", undefined, "padding:11px;border-bottom:1px solid #344955;");
+          row.append(make("strong", user.display_name || user.username || "مستخدم سيناتوك"));
+          row.append(make("div", "@" + (user.username || "—") + " · " + user.user_id, "color:#aab8c2;font-size:11px;overflow-wrap:anywhere;margin-top:5px;"));
+          list.append(row);
+        });
+        content.replaceChildren(list.childElementCount ? list : make("p", "لا يوجد مستخدمون."));
+      } else if (tab === "streams") {
+        const data = await call("streams");
+        const list = make("div");
+        (data.streams || []).forEach(stream => {
+          const row = make("div", undefined, "padding:11px;border-bottom:1px solid #344955;");
+          row.append(make("strong", stream.title || "بث مباشر"));
+          row.append(make("div", (stream.display_name || stream.username || "مستخدم") + " · " + (stream.is_live ? "مباشر الآن" : "انتهى"), "color:#aab8c2;font-size:13px;margin-top:5px;"));
+          row.append(make("div", stream.id, "color:#82949e;font-size:10px;overflow-wrap:anywhere;margin-top:4px;"));
+          list.append(row);
+        });
+        content.replaceChildren(list.childElementCount ? list : make("p", "لا توجد بثوث."));
+      } else if (tab === "withdrawals") {
+        const data = await call("withdrawals");
+        const list = make("div");
+        (data.withdrawals || []).forEach(item => {
+          const row = make("section", undefined, "padding:12px;margin-bottom:9px;border:1px solid #344955;border-radius:12px;background:#20313b;");
+          row.append(make("strong", money(item.amount_usd) + " · " + (item.status || "—")));
+          row.append(make("div", (item.display_name || item.username || "مستخدم") + " · " + (item.payout_method || "طريقة غير محددة"), "color:#c0cbd1;margin-top:6px;"));
+          row.append(make("div", "بيانات الدفع: " + (item.payout_details || "—"), "color:#aab8c2;font-size:12px;overflow-wrap:anywhere;margin-top:5px;"));
+          row.append(make("div", "رقم الطلب: " + item.id, "color:#82949e;font-size:10px;overflow-wrap:anywhere;margin-top:5px;"));
+          list.append(row);
+        });
+        content.replaceChildren(list.childElementCount ? list : make("p", "لا توجد طلبات سحب."));
+      }
+    } catch (error) {
+      content.replaceChildren(make("p", "تعذر تحميل البيانات: " + (error.message || "خطأ غير معروف"), "color:#ffaaaa;line-height:1.7;"));
+    }
+  }
+
+  function open() {
+    if (overlay) return;
+    overlay = make("div", undefined, "position:fixed;inset:0;z-index:12000;background:#09151d;color:#fff;direction:rtl;padding:12px;overflow:auto;font-family:inherit;");
+    const header = make("header", undefined, "display:flex;align-items:center;justify-content:space-between;gap:10px;max-width:760px;margin:0 auto 14px;");
+    header.append(make("h2", "👑 إدارة سيناتوك", "margin:8px 0;font-size:21px;"));
+    const closeBtn = make("button", "إغلاق", "padding:9px 13px;border:0;border-radius:9px;background:#30414b;color:#fff;");
+    closeBtn.onclick = close;
+    header.append(closeBtn);
+    const tabs = make("div", undefined, "display:flex;gap:7px;overflow:auto;max-width:760px;margin:0 auto 12px;");
+    [["overview","نظرة عامة"],["users","المستخدمون"],["streams","البثوث"],["withdrawals","طلبات السحب"]].forEach(([id,label]) => {
+      const btn = make("button", label, "flex:0 0 auto;padding:10px 12px;border:1px solid #40545f;border-radius:9px;background:#1c2b34;color:#fff;");
+      btn.onclick = () => load(id);
+      tabs.append(btn);
+    });
+    const content = make("main", undefined, "max-width:760px;margin:0 auto;padding-bottom:40px;");
+    content.dataset.adminContent = "true";
+    overlay.append(header, tabs, content);
+    document.body.append(overlay);
+    load(activeTab);
+  }
+
+  launch.addEventListener("click", open);
+  call("overview").then(() => { launch.hidden = false; }).catch(() => { launch.remove(); });
+}
