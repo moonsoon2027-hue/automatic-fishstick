@@ -1521,8 +1521,22 @@ async function refreshSocialGiftUI(client) {
     (panels[id] || []).filter(Boolean).forEach(element => screen.append(element));
   });
 
-  // الشريط السفلي: الرئيسية + شعار سيناتوك + قائمة جانبية.
-  const showScreen = id => {
+  // سجل تنقل موحد يدعم زر الرجوع داخل التطبيق وزر رجوع أندرويد/المتصفح.
+  const navigationStack = ["home"];
+  const navigationKey = "sinatok-screen-navigation";
+  try {
+    history.replaceState({ ...(history.state || {}), [navigationKey]: "home" }, "");
+  } catch (_) {}
+
+  const backButton = document.createElement("button");
+  backButton.type = "button";
+  backButton.id = "sinatok-back-button";
+  backButton.textContent = "→ رجوع";
+  backButton.setAttribute("aria-label", "الرجوع للصفحة السابقة");
+  backButton.style.cssText = "display:none;position:fixed;top:54px;right:12px;z-index:10040;min-height:38px;padding:7px 14px;border:1px solid rgba(32,229,223,.45);border-radius:20px;background:rgba(8,20,27,.94);color:#20e5df;font-size:14px;font-weight:800;box-shadow:0 3px 12px #0005;";
+  app.append(backButton);
+
+  const renderScreen = id => {
     if (!screens[id]) return;
     Object.entries(screens).forEach(([key, screen]) => {
       screen.style.display = key === id ? "block" : "none";
@@ -1531,8 +1545,40 @@ async function refreshSocialGiftUI(client) {
     nav.querySelectorAll("[data-screen]").forEach(button => {
       button.classList.toggle("sel", button.dataset.screen === id);
     });
+    backButton.style.display = id === "home" ? "none" : "block";
     window.scrollTo(0, 0);
   };
+
+  const showScreen = (id, options = {}) => {
+    if (!screens[id]) return;
+    const current = navigationStack[navigationStack.length - 1] || "home";
+    if (current === id) return;
+    if (options.fromPop) {
+      renderScreen(id);
+      return;
+    }
+    navigationStack.push(id);
+    try {
+      history.pushState({ ...(history.state || {}), [navigationKey]: id }, "");
+    } catch (_) {}
+    renderScreen(id);
+  };
+
+  const goBack = () => {
+    if (navigationStack.length > 1) {
+      history.back();
+    } else if (navigationStack[navigationStack.length - 1] !== "home") {
+      navigationStack.splice(0, navigationStack.length, "home");
+      renderScreen("home");
+    }
+  };
+
+  backButton.addEventListener("click", goBack);
+  window.addEventListener("popstate", () => {
+    if (navigationStack.length > 1) navigationStack.pop();
+    const previous = navigationStack[navigationStack.length - 1] || "home";
+    renderScreen(previous);
+  });
 
   const makeDockButton = (id, icon, label, onClick) => {
     const button = document.createElement("button");
