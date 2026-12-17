@@ -224,7 +224,7 @@ function createVideoCard(video, client) {
     let profileMap = new Map();
     if (userIds.length) {
       const { data: profiles, error: profilesError } = await client.from("user_profiles")
-        .select("user_id,username,display_name").in("user_id", userIds);
+        .select("user_id,username,display_name,avatar_url").in("user_id", userIds);
       if (!profilesError) profileMap = new Map((profiles || []).map(profile => [profile.user_id, profile]));
     }
     if (!rows.length) {
@@ -237,15 +237,29 @@ function createVideoCard(video, client) {
       const item = document.createElement("div");
       item.style.cssText = "padding:8px 0;border-bottom:1px solid rgba(255,255,255,.12);";
       const profile = profileMap.get(row.user_id);
+      const author = document.createElement("div");
+      author.style.cssText = "display:flex;align-items:center;gap:8px;min-width:0;";
+      const avatar = document.createElement("img");
+      avatar.alt = "";
+      avatar.loading = "lazy";
+      avatar.style.cssText = "width:30px;height:30px;min-width:30px;border-radius:50%;object-fit:cover;border:1px solid rgba(32,217,210,.7);background:#24313a;";
+      if (profile?.avatar_url) {
+        avatar.src = profile.avatar_url;
+      } else {
+        avatar.src = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Ccircle cx='20' cy='20' r='20' fill='%23313f49'/%3E%3Ccircle cx='20' cy='15' r='7' fill='%23aab8c2'/%3E%3Cpath d='M7 37c1-8 6-12 13-12s12 4 13 12' fill='%23aab8c2'/%3E%3C/svg%3E";
+      }
+      avatar.onerror = () => { avatar.style.display = "none"; };
       const name = document.createElement("b");
       name.textContent = profile?.display_name || profile?.username || "مستخدم سيناتوك";
+      name.style.cssText = "font-size:13px;overflow:hidden;text-overflow:ellipsis;";
+      author.append(avatar, name);
       const body = document.createElement("p");
       body.textContent = row.content;
       body.style.cssText = "margin:4px 0;overflow-wrap:anywhere;";
       const time = document.createElement("small");
       time.textContent = new Date(row.created_at).toLocaleString("ar");
       time.style.cssText = "color:#62717d;font-size:11px;";
-      item.append(name, body, time);
+      item.append(author, body, time);
       if (row.user_id === currentVideoUserId) {
         const remove = document.createElement("button");
         remove.type = "button";
