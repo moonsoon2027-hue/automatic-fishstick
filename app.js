@@ -145,25 +145,13 @@ function createVideoCard(video, client) {
 
   const details = document.createElement("div");
   details.className = "details";
-  const authorRow = document.createElement("div");
-  authorRow.style.cssText = "display:flex;align-items:center;gap:9px;margin-bottom:8px;";
-  const authorAvatar = document.createElement("img");
-  authorAvatar.alt = "";
-  authorAvatar.style.cssText = "width:42px;height:42px;border-radius:50%;object-fit:cover;border:2px solid #20e5df;background:#17232c;flex:0 0 42px;";
-  if (video.author_profile?.avatar_url) {
-    authorAvatar.src = video.author_profile.avatar_url;
-  } else {
-    authorAvatar.src = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Ccircle cx='24' cy='24' r='24' fill='%2317232c'/%3E%3Ccircle cx='24' cy='18' r='8' fill='%2395a5b3'/%3E%3Cpath d='M8 45c1-10 7-15 16-15s15 5 16 15' fill='%2395a5b3'/%3E%3C/svg%3E";
-  }
   const author = document.createElement("b");
-  author.textContent = video.author_profile?.display_name || video.author_profile?.username || "مستخدم سيناتوك";
-  author.style.cssText = "color:#fff;font-size:15px;";
-  authorRow.append(authorAvatar, author);
+  author.textContent = "@sina_creator";
   const caption = document.createElement("p");
-  caption.textContent = video.caption || "مقطع جديد";
+  caption.textContent = video.caption || "مقطع جديد من سيناتوك";
   const date = document.createElement("small");
   date.textContent = `♫ ${new Date(video.created_at).toLocaleDateString("ar")}`;
-  details.append(authorRow, caption, date);
+  details.append(author, caption, date);
 
   const engagement = document.createElement("div");
   engagement.className = "video-engagement";
@@ -236,7 +224,7 @@ function createVideoCard(video, client) {
     let profileMap = new Map();
     if (userIds.length) {
       const { data: profiles, error: profilesError } = await client.from("user_profiles")
-        .select("user_id,username,display_name,avatar_url").in("user_id", userIds);
+        .select("user_id,username,display_name").in("user_id", userIds);
       if (!profilesError) profileMap = new Map((profiles || []).map(profile => [profile.user_id, profile]));
     }
     if (!rows.length) {
@@ -249,26 +237,15 @@ function createVideoCard(video, client) {
       const item = document.createElement("div");
       item.style.cssText = "padding:8px 0;border-bottom:1px solid rgba(255,255,255,.12);";
       const profile = profileMap.get(row.user_id);
-      const identity = document.createElement("div");
-      identity.style.cssText = "display:flex;align-items:center;gap:8px;";
-      if (profile?.avatar_url) {
-        const avatar = document.createElement("img");
-        avatar.src = profile.avatar_url;
-        avatar.alt = "";
-        avatar.loading = "lazy";
-        avatar.style.cssText = "width:30px;height:30px;border-radius:50%;object-fit:cover;";
-        identity.append(avatar);
-      }
       const name = document.createElement("b");
       name.textContent = profile?.display_name || profile?.username || "مستخدم سيناتوك";
-      identity.append(name);
       const body = document.createElement("p");
       body.textContent = row.content;
       body.style.cssText = "margin:4px 0;overflow-wrap:anywhere;";
       const time = document.createElement("small");
       time.textContent = new Date(row.created_at).toLocaleString("ar");
       time.style.cssText = "color:#62717d;font-size:11px;";
-      item.append(identity, body, time);
+      item.append(name, body, time);
       if (row.user_id === currentVideoUserId) {
         const remove = document.createElement("button");
         remove.type = "button";
@@ -419,19 +396,6 @@ async function loadVideos(client) {
     const playableVideos = results
       .filter(result => result.video?.signed_url)
       .map(result => result.video);
-    const publisherIds = [...new Set(playableVideos.map(video => video.user_id).filter(Boolean))];
-    let publisherProfiles = new Map();
-    if (publisherIds.length) {
-      const { data: profiles, error: profilesError } = await client
-        .from("user_profiles")
-        .select("user_id,display_name,username,avatar_url")
-        .in("user_id", publisherIds);
-      if (profilesError) console.error("تعذر تحميل بيانات ناشري الفيديوهات:", profilesError);
-      else publisherProfiles = new Map((profiles || []).map(profile => [profile.user_id, profile]));
-    }
-    playableVideos.forEach(video => {
-      video.author_profile = publisherProfiles.get(video.user_id) || null;
-    });
     const uniqueVideos = [...new Map(playableVideos.map(video => [String(video.id), video])).values()];
     uploadedVideos.replaceChildren(
       ...uniqueVideos.map(video => createVideoCard(video, client))
@@ -534,18 +498,7 @@ async function uploadVideo(client, file) {
     throw new Error(`تعذر حفظ الفيديو: ${error.message}`);
   }
 
-  if (uploadedVideos) {
-    const { data: publisherProfile } = await client.from("user_profiles")
-      .select("user_id,display_name,username,avatar_url")
-      .eq("user_id", session.user.id).maybeSingle();
-    uploadedVideos.prepend(createVideoCard({
-      ...data,
-      signed_url: signedData.signedUrl,
-      author_profile: publisherProfile || {
-        display_name: session.user.user_metadata?.full_name || session.user.user_metadata?.name || session.user.email?.split("@")[0]
-      }
-    }, client));
-  }
+  if (uploadedVideos) uploadedVideos.prepend(createVideoCard({ ...data, signed_url: signedData.signedUrl }, client));
     }
 
 function setupAccountUI(client) {
@@ -564,28 +517,6 @@ function setupAccountUI(client) {
     </div>
     <div id="account-logged-in" hidden>
       <p id="account-welcome"></p>
-      <section id="account-profile-editor" style="padding:14px;margin:12px 0;border:1px solid rgba(32,229,223,.25);border-radius:14px;background:#101923;">
-        <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin:0 0 12px;">
-          <h4 style="margin:0;color:#20e5df;">الملف الشخصي</h4>
-          <button id="account-profile-save" type="button" style="display:inline-block;width:auto;min-width:76px;min-height:36px;margin:0;padding:7px 18px;background:linear-gradient(135deg,#20e5df,#0c9e9d);color:#061416;border:0;border-radius:10px;font-size:14px;font-weight:900;position:static;z-index:1;box-shadow:0 3px 10px rgba(32,229,223,.18);">حفظ</button>
-        </div>
-        <div style="display:flex;align-items:center;gap:12px;margin-bottom:12px;">
-          <img id="account-avatar-preview" alt="الصورة الشخصية" style="width:82px;height:82px;border-radius:50%;object-fit:cover;background:#263746;border:2px solid #20e5df;">
-          <div>
-            <button id="account-avatar-choose" type="button">اختيار صورة</button>
-            <input id="account-avatar-file" type="file" accept="image/jpeg,image/png,image/webp" hidden>
-            <small style="display:block;margin-top:6px;color:#aab8c4;">JPG أو PNG أو WEBP — حتى 2 ميجابايت</small>
-          </div>
-        </div>
-        <label for="account-display-name" style="display:block;margin:6px 0 2px;">الاسم الظاهر</label>
-        <input id="account-display-name" type="text" maxlength="40" placeholder="اكتب اسمك" style="width:100%;box-sizing:border-box;min-height:38px;padding:8px 10px;margin:4px 0 8px;">
-        <label for="account-username" style="display:block;margin:6px 0 2px;">اسم المستخدم</label>
-        <input id="account-username" type="text" maxlength="24" placeholder="username" dir="ltr" style="width:100%;box-sizing:border-box;min-height:38px;padding:8px 10px;margin:4px 0 8px;">
-        <label for="account-bio" style="display:block;margin:6px 0 2px;">نبذة عنك</label>
-        <textarea id="account-bio" maxlength="160" rows="2" placeholder="اكتب نبذة قصيرة عنك" style="width:100%;box-sizing:border-box;min-height:58px;padding:8px 10px;margin:4px 0 8px;border-radius:10px;background:#080f17;color:white;border:1px solid rgba(32,229,223,.25);"></textarea>
-
-        <p id="account-profile-status" aria-live="polite"></p>
-      </section>
       <button id="account-logout" type="button">تسجيل الخروج</button>
     </div>
     <p id="account-status" aria-live="polite"></p>
@@ -604,54 +535,6 @@ function setupAccountUI(client) {
   const registerButton = box.querySelector("#account-register");
   const loginButton = box.querySelector("#account-login");
   const logoutButton = box.querySelector("#account-logout");
-  const displayNameInput = box.querySelector("#account-display-name");
-  const usernameInput = box.querySelector("#account-username");
-  const bioInput = box.querySelector("#account-bio");
-  const avatarPreview = box.querySelector("#account-avatar-preview");
-  const avatarFile = box.querySelector("#account-avatar-file");
-  const avatarChoose = box.querySelector("#account-avatar-choose");
-  const profileSave = box.querySelector("#account-profile-save");
-  const profileStatus = box.querySelector("#account-profile-status");
-  let activeProfileUserId = null;
-
-  function profileMessage(text, error = false) {
-    profileStatus.textContent = text;
-    profileStatus.style.color = error ? "#ff9292" : "#8cff9b";
-  }
-
-  async function loadAccountProfile(user) {
-    if (!user || user.is_anonymous) return;
-    activeProfileUserId = user.id;
-    profileMessage("جارٍ تحميل بيانات البروفايل...");
-    try {
-      let { data, error } = await client.from("user_profiles")
-        .select("user_id,username,display_name,avatar_url,bio")
-        .eq("user_id", user.id).maybeSingle();
-      if (error) throw error;
-      let profileCreated = false;
-      if (!data) {
-        const fallbackName = user.user_metadata?.full_name || user.user_metadata?.name || (user.email || "").split("@")[0] || "مستخدم سيناتوك";
-        const fallbackUsername = "user_" + user.id.replace(/-/g, "").slice(0, 10);
-        const created = await client.from("user_profiles").insert({
-          user_id: user.id, username: fallbackUsername, display_name: fallbackName
-        }).select("user_id,username,display_name,avatar_url,bio").single();
-        if (created.error) throw created.error;
-        data = created.data;
-        profileCreated = true;
-      }
-      displayNameInput.value = data.display_name || "";
-      usernameInput.value = data.username || "";
-      bioInput.value = data.bio || "";
-      avatarPreview.src = data.avatar_url || "";
-      avatarPreview.style.visibility = data.avatar_url ? "visible" : "hidden";
-      avatarPreview.alt = data.avatar_url ? "الصورة الشخصية" : "لم يتم اختيار صورة بعد";
-      profileMessage(profileCreated
-        ? "تم إنشاء البروفايل بنجاح ❤️ تقدر تضيف صورتك وتكمل بياناتك."
-        : "تم تحميل البروفايل بنجاح ❤️ تقدر تعدل بياناتك وتحفظها.");
-    } catch (error) {
-      profileMessage("تعذر تحميل البروفايل: " + error.message, true);
-    }
-  }
 
   function setMessage(text, error = false) {
     message.textContent = text;
@@ -669,9 +552,6 @@ function setupAccountUI(client) {
     loggedIn.hidden = !isPermanentAccount;
     if (isPermanentAccount) {
       welcome.textContent = `أهلاً بيك في سيناتوك ❤️ ${user.email || ""}`;
-      if (activeProfileUserId !== user.id) loadAccountProfile(user);
-    } else {
-      activeProfileUserId = null;
     }
   }
 
@@ -755,85 +635,6 @@ function setupAccountUI(client) {
       setMessage(`تعذر تسجيل الدخول: ${error.message}`, true);
     } finally {
       setBusy(false);
-    }
-  });
-
-  avatarChoose.addEventListener("click", () => avatarFile.click());
-
-  avatarFile.addEventListener("change", async () => {
-    const file = avatarFile.files?.[0];
-    if (!file) return;
-    if (!["image/jpeg", "image/png", "image/webp"].includes(file.type) || file.size > 2 * 1024 * 1024) {
-      profileMessage("اختار صورة JPG أو PNG أو WEBP وحجمها لا يزيد عن 2 ميجابايت.", true);
-      avatarFile.value = "";
-      return;
-    }
-    if (!activeProfileUserId) {
-      profileMessage("سجل الدخول أولاً لرفع الصورة.", true);
-      return;
-    }
-    avatarChoose.disabled = true;
-    profileMessage("جارٍ رفع الصورة...");
-    try {
-      const session = await getAuthenticatedSession(client);
-      const extension = file.type === "image/png" ? "png" : file.type === "image/webp" ? "webp" : "jpg";
-      const path = `${session.user.id}/${crypto.randomUUID()}.${extension}`;
-      const { error: uploadError } = await client.storage.from("avatars").upload(path, file, {
-        cacheControl: "3600", contentType: file.type, upsert: false
-      });
-      if (uploadError) throw uploadError;
-      const { data: publicData } = client.storage.from("avatars").getPublicUrl(path);
-      const avatarUrl = publicData.publicUrl;
-      const { error: saveError } = await client.from("user_profiles")
-        .update({ avatar_url: avatarUrl, updated_at: new Date().toISOString() })
-        .eq("user_id", session.user.id);
-      if (saveError) throw saveError;
-      avatarPreview.src = avatarUrl;
-      avatarPreview.style.visibility = "visible";
-      profileMessage("تم رفع الصورة وحفظها بنجاح ❤️");
-      document.dispatchEvent(new CustomEvent("sinatok-profile-updated", { detail: { userId: session.user.id, avatarUrl } }));
-    } catch (error) {
-      profileMessage("تعذر رفع الصورة: " + error.message, true);
-    } finally {
-      avatarChoose.disabled = false;
-      avatarFile.value = "";
-    }
-  });
-
-  profileSave.addEventListener("click", async () => {
-    const displayName = displayNameInput.value.trim();
-    const username = usernameInput.value.trim().replace(/^@/, "").toLowerCase().replace(/\s+/g, "_");
-    usernameInput.value = username;
-    const bio = bioInput.value.trim();
-    if (displayName.length < 2 || displayName.length > 40) {
-      profileMessage("الاسم الظاهر لازم يكون من حرفين إلى 40 حرفًا.", true);
-      return;
-    }
-    if (!/^[a-z0-9_.]{3,24}$/.test(username)) {
-      profileMessage("اسم المستخدم من 3 إلى 24 حرفًا إنجليزيًا أو أرقام أو _ أو نقطة.", true);
-      return;
-    }
-    profileSave.disabled = true;
-    profileMessage("جارٍ حفظ بياناتك...");
-    try {
-      const session = await getAuthenticatedSession(client);
-      const { data: savedProfile, error } = await client.from("user_profiles").update({
-        display_name: displayName, username, bio, updated_at: new Date().toISOString()
-      }).eq("user_id", session.user.id)
-        .select("user_id,display_name,username,bio").maybeSingle();
-      if (error) {
-        if (error.code === "23505") throw new Error("اسم المستخدم ده مستخدم بالفعل. اختار اسمًا مختلفًا.");
-        throw error;
-      }
-      if (!savedProfile) {
-        throw new Error("لم يتم العثور على سجل البروفايل الخاص بحسابك، لذلك لم تُحفظ التغييرات. سجّل الخروج وادخل مرة أخرى، وإذا استمرت المشكلة سنصلح سجل الحساب.");
-      }
-      profileMessage("تم حفظ بيانات البروفايل بنجاح ❤️");
-      document.dispatchEvent(new CustomEvent("sinatok-profile-updated", { detail: { userId: session.user.id, displayName, username } }));
-    } catch (error) {
-      profileMessage("تعذر حفظ البيانات: " + error.message, true);
-    } finally {
-      profileSave.disabled = false;
     }
   });
 
@@ -1123,7 +924,7 @@ async function refreshSocialGiftUI(client) {
 
     const [profilesResult, followsResult, giftsResult] = await Promise.all([
       client.from("user_profiles")
-        .select("user_id, username, display_name, avatar_url")
+        .select("user_id, username, display_name")
         .neq("user_id", userId)
         .order("created_at", { ascending: false })
         .limit(50),
@@ -1153,19 +954,8 @@ async function refreshSocialGiftUI(client) {
       const row = document.createElement("div");
       row.style.cssText = "display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 0;border-bottom:1px solid #444;";
 
-      const identity = document.createElement("div");
-      identity.style.cssText = "display:flex;align-items:center;gap:9px;min-width:0;";
-      if (profile.avatar_url) {
-        const avatar = document.createElement("img");
-        avatar.src = profile.avatar_url;
-        avatar.alt = "";
-        avatar.loading = "lazy";
-        avatar.style.cssText = "width:38px;height:38px;border-radius:50%;object-fit:cover;flex:0 0 38px;";
-        identity.append(avatar);
-      }
       const name = document.createElement("span");
       name.textContent = `${label}${profile.username ? ` (@${profile.username})` : ""}`;
-      identity.append(name);
 
       const button = document.createElement("button");
       button.type = "button";
@@ -1193,7 +983,7 @@ async function refreshSocialGiftUI(client) {
         }
       });
 
-      row.append(identity, button);
+      row.append(name, button);
       followList.append(row);
     });
 
@@ -1223,7 +1013,6 @@ async function refreshSocialGiftUI(client) {
     { id: "home", label: "الرئيسية", icon: "⌂" },
     { id: "wallet", label: "المحفظة", icon: "🪙" },
     { id: "following", label: "المتابعة", icon: "♧" },
-    { id: "create", label: "إنشاء", icon: "＋" },
     { id: "gifts", label: "الهدايا", icon: "🎁" },
     { id: "earnings", label: "الأرباح", icon: "💵" },
     { id: "account", label: "حسابي", icon: "♙" }
@@ -1244,7 +1033,7 @@ async function refreshSocialGiftUI(client) {
 
   const screens = {};
 
-  definitions.filter(item => item.id !== "create").forEach(item => {
+  definitions.forEach(item => {
     const screen = document.createElement("main");
     screen.id = "sinatok-screen-" + item.id;
     screen.style.display = "none";
@@ -1265,32 +1054,24 @@ async function refreshSocialGiftUI(client) {
     button.dataset.screen = item.id;
     button.innerHTML = item.icon + "<small>" + item.label + "</small>";
 
-    button.addEventListener("click", (event) => {
-      event.preventDefault();
-      if (item.id === "create") {
-      button.classList.add("nav-create-button");
-      button.setAttribute("aria-label", "رفع فيديو أو بدء بث مباشر");
-      button.style.cssText = "flex:0 0 58px;width:58px;height:58px;align-self:center;margin:0 5px;padding:5px;box-sizing:border-box;border-radius:50%;background:linear-gradient(145deg,#20e5df,#087e91);border:2px solid #20e5df;box-shadow:0 0 18px rgba(32,229,223,.35);overflow:hidden;display:flex;align-items:center;justify-content:center;";
-      button.innerHTML = "<svg viewBox='0 0 64 64' role='img' aria-label='SINATOK' style='width:100%;height:100%;display:block'><defs><linearGradient id='sinatok-create-logo-gradient' x1='0' y1='0' x2='1' y2='1'><stop offset='0' stop-color='#ffffff'/><stop offset='1' stop-color='#b9fff8'/></linearGradient></defs><circle cx='32' cy='32' r='29' fill='#071b25'/><path d='M44.5 18.5c-3.4-3.1-7.6-4.7-13-4.7-9.2 0-15.4 4.9-15.4 12.1 0 6.5 4.6 9.4 14.7 11.5 6.4 1.3 8.1 2.3 8.1 4.7 0 2.7-2.8 4.3-7.2 4.3-5.2 0-9.5-1.9-13.6-5.8l-5.7 6.8c5 4.7 11.6 7.1 19.1 7.1 9.9 0 16.3-4.8 16.3-12.6 0-6.9-4.7-9.6-14.4-11.7-6.7-1.4-8.4-2.4-8.4-4.7 0-2.2 2.3-3.7 6.1-3.7 3.9 0 7.6 1.4 11.1 4.1z' fill='url(#sinatok-create-logo-gradient)'/><circle cx='49' cy='15' r='4' fill='#20e5df'/></svg>";
-    }
+    button.addEventListener("click", () => {
+      Object.entries(screens).forEach(([id, screen]) => {
+        screen.style.display = id === item.id ? "block" : "none";
+      });
+
+      nav.querySelectorAll("button").forEach(btn => {
+        btn.classList.toggle("sel", btn.dataset.screen === item.id);
+        btn.style.color =
+          btn.dataset.screen === item.id ? "#26d9d2" : "#aaa";
+      });
+
+      window.scrollTo(0, 0);
+    });
+
     nav.append(button);
   });
 
   nav.querySelector('[data-screen="home"]').click();
-
-  // اعرض صورة صاحب الحساب في زر الإنشاء الأوسط.
-  (async () => {
-    try {
-      const session = await getAuthenticatedSession(client);
-      const { data: profile, error } = await client.from("user_profiles")
-        .select("avatar_url").eq("user_id", session.user.id).maybeSingle();
-      if (error) throw error;
-      const avatar = nav.querySelector("#sinatok-create-avatar");
-      if (avatar && profile?.avatar_url) avatar.src = profile.avatar_url;
-    } catch (error) {
-      console.warn("تعذر تحميل صورة زر الإنشاء:", error);
-    }
-  })();
 }
 
 async function initializeSupabase() {
@@ -1335,9 +1116,7 @@ async function initializeSupabase() {
   setupScreenNavigation();
 
   uploadButtons.forEach(button => {
-    button.addEventListener("click", (event) => {
-      event.preventDefault();
-      event.stopPropagation();
+    button.addEventListener("click", () => {
       if (fileInput) fileInput.click();
     });
   });
