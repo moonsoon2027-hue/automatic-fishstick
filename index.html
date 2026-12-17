@@ -493,6 +493,18 @@ input::placeholder{color:#82909e}
   flex:1.15;min-width:0;height:100%;display:flex;flex-direction:column;
   justify-content:center;align-items:center;gap:2px;border:0;background:none;color:#fff;
 }
+.nav .sinatok-logo-menu{
+  position:absolute;left:50%;bottom:calc(100% + 9px);transform:translateX(-50%);
+  display:flex;gap:8px;padding:9px;border:1px solid rgba(32,229,223,.38);
+  border-radius:16px;background:#101923;box-shadow:0 10px 28px rgba(0,0,0,.5);
+}
+.nav .sinatok-logo-menu[hidden]{display:none}
+.nav .sinatok-logo-menu button{
+  min-width:78px;padding:9px 7px;border:1px solid rgba(32,229,223,.15);
+  border-radius:11px;background:#172633;color:#fff;display:flex;
+  flex-direction:column;align-items:center;gap:5px;font-size:19px;
+}
+.nav .sinatok-logo-menu small{font-size:11px;white-space:nowrap;color:#d9f8f6}
 .sinatok-dock-logo-mark{
   width:43px;height:43px;display:grid;place-items:center;border-radius:50%;
   background:linear-gradient(145deg,#20e5df,#087e91);color:#061015;
