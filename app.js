@@ -1268,60 +1268,10 @@ async function refreshSocialGiftUI(client) {
     button.addEventListener("click", (event) => {
       event.preventDefault();
       if (item.id === "create") {
-        let menu = document.querySelector("#sinatok-create-menu");
-        if (!menu) {
-          menu = document.createElement("div");
-          menu.id = "sinatok-create-menu";
-          menu.setAttribute("role", "dialog");
-          menu.setAttribute("aria-label", "إنشاء محتوى");
-          menu.style.cssText = "position:fixed;bottom:82px;left:50%;transform:translateX(-50%);z-index:60;display:flex;gap:10px;padding:12px;background:#101923;border:1px solid rgba(32,229,223,.35);border-radius:18px;box-shadow:0 8px 28px rgba(0,0,0,.55);direction:rtl;";
-          const uploadChoice = document.createElement("button");
-          uploadChoice.type = "button";
-          uploadChoice.textContent = "🎬 رفع فيديو";
-          uploadChoice.style.cssText = "border:0;border-radius:12px;padding:13px 17px;background:#20d9d2;color:#061416;font-weight:900;white-space:nowrap;";
-          uploadChoice.addEventListener("click", () => {
-            menu.remove();
-            if (fileInput) fileInput.click();
-          });
-          const liveChoice = document.createElement("button");
-          liveChoice.type = "button";
-          liveChoice.textContent = "🔴 بث مباشر";
-          liveChoice.style.cssText = "border:1px solid #e8bd65;border-radius:12px;padding:13px 17px;background:#292116;color:#f5d995;font-weight:900;white-space:nowrap;";
-          liveChoice.addEventListener("click", () => {
-            menu.remove();
-            window.alert("اختيار البث المباشر جاهز في القائمة. تشغيل البث نفسه يحتاج استكمال شاشة البث وربط LiveKit.");
-          });
-          menu.append(uploadChoice, liveChoice);
-          document.body.append(menu);
-        } else {
-          menu.remove();
-        }
-        return;
-      }
-
-      Object.entries(screens).forEach(([id, screen]) => {
-        screen.style.display = id === item.id ? "block" : "none";
-      });
-
-      nav.querySelectorAll("button").forEach(btn => {
-        btn.classList.toggle("sel", btn.dataset.screen === item.id);
-        btn.style.color =
-          btn.dataset.screen === item.id ? "#26d9d2" : "#aaa";
-      });
-
-      window.scrollTo(0, 0);
-    });
-
-    if (item.id === "create") {
       button.classList.add("nav-create-button");
       button.setAttribute("aria-label", "رفع فيديو أو بدء بث مباشر");
-      button.style.cssText = "flex:0 0 58px;width:58px;height:58px;align-self:center;margin:0 5px;padding:3px;box-sizing:border-box;border-radius:50%;background:linear-gradient(145deg,#20e5df,#087e91);border:2px solid #20e5df;box-shadow:0 0 18px rgba(32,229,223,.35);overflow:hidden;";
-      const avatar = document.createElement("img");
-      avatar.id = "sinatok-create-avatar";
-      avatar.alt = "صورتك";
-      avatar.style.cssText = "display:block;width:100%;height:100%;border-radius:50%;object-fit:cover;background:#17232c;";
-      avatar.src = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Ccircle cx='24' cy='24' r='24' fill='%2317232c'/%3E%3Ccircle cx='24' cy='18' r='8' fill='%2395a5b3'/%3E%3Cpath d='M8 45c1-10 7-15 16-15s15 5 16 15' fill='%2395a5b3'/%3E%3C/svg%3E";
-      button.replaceChildren(avatar);
+      button.style.cssText = "flex:0 0 58px;width:58px;height:58px;align-self:center;margin:0 5px;padding:5px;box-sizing:border-box;border-radius:50%;background:linear-gradient(145deg,#20e5df,#087e91);border:2px solid #20e5df;box-shadow:0 0 18px rgba(32,229,223,.35);overflow:hidden;display:flex;align-items:center;justify-content:center;";
+      button.innerHTML = "<svg viewBox='0 0 64 64' role='img' aria-label='SINATOK' style='width:100%;height:100%;display:block'><defs><linearGradient id='sinatok-create-logo-gradient' x1='0' y1='0' x2='1' y2='1'><stop offset='0' stop-color='#ffffff'/><stop offset='1' stop-color='#b9fff8'/></linearGradient></defs><circle cx='32' cy='32' r='29' fill='#071b25'/><path d='M44.5 18.5c-3.4-3.1-7.6-4.7-13-4.7-9.2 0-15.4 4.9-15.4 12.1 0 6.5 4.6 9.4 14.7 11.5 6.4 1.3 8.1 2.3 8.1 4.7 0 2.7-2.8 4.3-7.2 4.3-5.2 0-9.5-1.9-13.6-5.8l-5.7 6.8c5 4.7 11.6 7.1 19.1 7.1 9.9 0 16.3-4.8 16.3-12.6 0-6.9-4.7-9.6-14.4-11.7-6.7-1.4-8.4-2.4-8.4-4.7 0-2.2 2.3-3.7 6.1-3.7 3.9 0 7.6 1.4 11.1 4.1z' fill='url(#sinatok-create-logo-gradient)'/><circle cx='49' cy='15' r='4' fill='#20e5df'/></svg>";
     }
     nav.append(button);
   });
