@@ -646,7 +646,7 @@ async function uploadVideo(client, file) {
 
 function setupAccountUI(client) {
   const box = document.createElement("div");
-  box.style.cssText = "padding:16px;background:#222;color:white;margin:12px;border-radius:12px;direction:rtl;";
+  box.style.cssText = "padding:12px;background:#222;color:white;margin:4px 12px 12px;border-radius:12px;direction:rtl;";
   box.id = "sinatok-account-panel";
   box.innerHTML = `
     <h3>حسابك في سينا توك</h3>
@@ -660,9 +660,9 @@ function setupAccountUI(client) {
     </div>
     <div id="account-logged-in" hidden>
       <p id="account-welcome"></p>
-      <section id="profile-editor" style="padding:12px;margin:10px 0;border:1px solid #20d9d2;border-radius:12px;">
+      <section id="profile-editor" style="padding:10px;margin:4px 0;border:1px solid #20d9d2;border-radius:12px;">
         <h4 style="margin:4px 0 10px;color:#20d9d2;">الملف الشخصي</h4>
-        <div id="profile-summary" style="display:flex;flex-direction:column;align-items:center;text-align:center;padding:14px 8px 18px;margin:4px 0 12px;border-radius:14px;background:rgba(32,217,210,.07);">
+        <div id="profile-summary" style="display:flex;flex-direction:column;align-items:center;text-align:center;padding:8px 8px 10px;margin:0 0 8px;border-radius:14px;background:rgba(32,217,210,.07);">
           <img id="profile-main-avatar" alt="الصورة الشخصية" style="width:116px;height:116px;border-radius:50%;object-fit:cover;border:3px solid #20d9d2;background:#24313a;box-shadow:0 4px 18px rgba(0,0,0,.35);">
           <b id="profile-main-name" style="display:block;margin-top:10px;font-size:20px;color:#fff;">مستخدم سيناتوك</b>
           <small id="profile-main-username" dir="ltr" style="margin-top:3px;color:#aebdc7;"></small>
