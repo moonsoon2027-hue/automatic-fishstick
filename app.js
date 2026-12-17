@@ -36,10 +36,21 @@ function observeVideoAutoplay(player) {
   const style = document.createElement("style");
   style.id = "sinatok-video-feed-style";
   style.textContent = `
+    .app {
+      height: 100dvh;
+      min-height: 100dvh;
+      overflow: hidden;
+    }
     #uploaded-videos {
+      position: absolute;
+      top: 64px;
+      right: 0;
+      bottom: 72px;
+      left: 0;
+      z-index: 5;
       display: flex;
       flex-direction: column;
-      height: min(calc(100dvh - 230px), 850px);
+      height: auto;
       min-height: 0;
       overflow-y: auto;
       overscroll-behavior-y: contain;
@@ -47,17 +58,26 @@ function observeVideoAutoplay(player) {
       scroll-snap-type: y mandatory;
       scrollbar-width: none;
       touch-action: pan-y;
+      background: #080b10;
     }
     #uploaded-videos::-webkit-scrollbar { display: none; }
     #uploaded-videos .video {
+      position: relative;
       width: 100%;
       height: 100%;
       min-height: 100%;
       max-height: none;
-      margin-bottom: 0;
+      margin: 0;
       flex: 0 0 100%;
       scroll-snap-align: start;
       scroll-snap-stop: always;
+    }
+    #uploaded-videos .video-player {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
     }
   `;
   document.head.append(style);
