@@ -525,7 +525,7 @@ function setupAccountUI(client) {
         <input id="profile-avatar-file" type="file" accept="image/jpeg,image/png,image/webp" style="width:100%;padding:8px;margin:6px 0;box-sizing:border-box;">
         <img id="profile-avatar-preview" alt="معاينة الصورة الشخصية" hidden style="width:88px;height:88px;object-fit:cover;border-radius:50%;border:2px solid #20d9d2;margin:8px auto;display:block;">
         <textarea id="profile-bio" maxlength="300" placeholder="نبذة عنك (اختياري)" style="width:100%;min-height:75px;padding:12px;margin:6px 0;box-sizing:border-box;"></textarea>
-        <button id="profile-save" type="button">حفظ البروفايل</button>
+        <button id="profile-save" type="button" style="display:block !important;visibility:visible !important;opacity:1 !important;width:100%;min-height:48px;margin:12px 0 6px;padding:12px;background:linear-gradient(135deg,#20e5df,#087e91);color:#061015;border:0;border-radius:12px;font-weight:900;font-size:16px;position:relative;z-index:5;">حفظ البروفايل</button>
       </section>
       <button id="account-logout" type="button">تسجيل الخروج</button>
     </div>
