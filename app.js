@@ -646,7 +646,7 @@ async function uploadVideo(client, file) {
 
 function setupAccountUI(client) {
   const box = document.createElement("div");
-  box.style.cssText = "padding:12px;background:#222;color:white;margin:4px 12px 12px;border-radius:12px;direction:rtl;";
+  box.style.cssText = "padding:12px;background:#222;color:white;margin:-34px 12px 12px;border-radius:12px;direction:rtl;";
   box.id = "sinatok-account-panel";
   box.innerHTML = `
     <h3>حسابك في سينا توك</h3>
