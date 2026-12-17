@@ -732,7 +732,7 @@ function setupAccountUI(client) {
               <b style="color:#ffd779;">التوثيق الأزرق + VIP 👑</b>
               <div style="margin:7px 0;font-size:22px;font-weight:900;">7.99$ <small style="font-size:12px;color:#b8c7ce;">شهريًا</small></div>
               <p style="margin:0;color:#d4e0e5;font-size:13px;">طلب مراجعة الحساب مع مزايا عضوية VIP.</p>
-              <button type="button" data-subscription-tier="blue_vip" style="width:100%;margin-top:10px;padding:12px;border:0;border-radius:9px;background:#ffd779;color:#201800;font-weight:900;">اشترك الآن</button>
+              <button type="button" data-subscription-tier="blue_vip" style="width:100%;margin-top:10px;padding:12px;border:0;border-radius:9px;background:#ffd779;color:#201800;font-weight:900;">الدفع والاشتراك عبر PayPal</button>
             </article>
             <p id="sinatok-subscription-status" role="status" aria-live="polite" style="margin:12px 0 0;color:#b8c7ce;font-size:13px;line-height:1.8;">سيتم تحويلك إلى PayPal لإتمام الدفع بعد التحقق من توفر الباقة. التوثيق الأزرق يخضع لمراجعة الحساب ولا يُمنح تلقائيًا بالدفع.</p>
           </div>
