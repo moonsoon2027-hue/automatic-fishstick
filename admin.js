@@ -125,5 +125,22 @@ export function setupAdminUI(client) {
   }
 
   launch.addEventListener("click", open);
-  call("overview").then(() => { launch.hidden = false; }).catch(() => { launch.remove(); });
+  const refreshAdminVisibility = async () => {
+    launch.hidden = true;
+    try {
+      await call("overview");
+      launch.hidden = false;
+    } catch {
+      launch.hidden = true;
+      close();
+    }
+  };
+  client.auth.onAuthStateChange((_event, session) => {
+    if (session) queueMicrotask(refreshAdminVisibility);
+    else {
+      launch.hidden = true;
+      close();
+    }
+  });
+  refreshAdminVisibility();
 }
