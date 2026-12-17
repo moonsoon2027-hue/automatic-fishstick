@@ -80,3 +80,54 @@ create policy "SinaTok users delete own videos"
     bucket_id = 'videos'
     and (storage.foldername(name))[1] = auth.uid()::text
   );
+
+
+-- تفاعلات الفيديوهات: إعجابات وتعليقات مرتبطة بمنشورات الفيديو.
+create table if not exists public.video_likes (
+  id uuid primary key default gen_random_uuid(),
+  video_id uuid not null references public.video_posts(id) on delete cascade,
+  user_id uuid not null references auth.users(id) on delete cascade,
+  created_at timestamptz not null default now(),
+  constraint video_likes_video_user_unique unique (video_id, user_id)
+);
+create index if not exists video_likes_video_id_idx on public.video_likes(video_id);
+
+create table if not exists public.video_comments (
+  id uuid primary key default gen_random_uuid(),
+  video_id uuid not null references public.video_posts(id) on delete cascade,
+  user_id uuid not null references auth.users(id) on delete cascade,
+  content text not null check (char_length(trim(content)) between 1 and 500),
+  created_at timestamptz not null default now()
+);
+create index if not exists video_comments_video_created_idx
+  on public.video_comments(video_id, created_at desc);
+
+alter table public.video_likes enable row level security;
+alter table public.video_comments enable row level security;
+
+drop policy if exists "Signed-in users can read video likes" on public.video_likes;
+create policy "Signed-in users can read video likes"
+  on public.video_likes for select to authenticated using (true);
+drop policy if exists "Users can like videos as themselves" on public.video_likes;
+create policy "Users can like videos as themselves"
+  on public.video_likes for insert to authenticated
+  with check (user_id = (select auth.uid()));
+drop policy if exists "Users can remove their own video likes" on public.video_likes;
+create policy "Users can remove their own video likes"
+  on public.video_likes for delete to authenticated
+  using (user_id = (select auth.uid()));
+
+drop policy if exists "Signed-in users can read video comments" on public.video_comments;
+create policy "Signed-in users can read video comments"
+  on public.video_comments for select to authenticated using (true);
+drop policy if exists "Users can comment as themselves" on public.video_comments;
+create policy "Users can comment as themselves"
+  on public.video_comments for insert to authenticated
+  with check (user_id = (select auth.uid()));
+drop policy if exists "Users can delete their own video comments" on public.video_comments;
+create policy "Users can delete their own video comments"
+  on public.video_comments for delete to authenticated
+  using (user_id = (select auth.uid()));
+
+grant select, insert, delete on public.video_likes to authenticated;
+grant select, insert, delete on public.video_comments to authenticated;
