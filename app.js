@@ -145,13 +145,25 @@ function createVideoCard(video, client) {
 
   const details = document.createElement("div");
   details.className = "details";
+  const authorRow = document.createElement("div");
+  authorRow.style.cssText = "display:flex;align-items:center;gap:9px;margin-bottom:8px;";
+  const authorAvatar = document.createElement("img");
+  authorAvatar.alt = "";
+  authorAvatar.style.cssText = "width:42px;height:42px;border-radius:50%;object-fit:cover;border:2px solid #20e5df;background:#17232c;flex:0 0 42px;";
+  if (video.author_profile?.avatar_url) {
+    authorAvatar.src = video.author_profile.avatar_url;
+  } else {
+    authorAvatar.src = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Ccircle cx='24' cy='24' r='24' fill='%2317232c'/%3E%3Ccircle cx='24' cy='18' r='8' fill='%2395a5b3'/%3E%3Cpath d='M8 45c1-10 7-15 16-15s15 5 16 15' fill='%2395a5b3'/%3E%3C/svg%3E";
+  }
   const author = document.createElement("b");
-  author.textContent = "@sina_creator";
+  author.textContent = video.author_profile?.display_name || video.author_profile?.username || "مستخدم سيناتوك";
+  author.style.cssText = "color:#fff;font-size:15px;";
+  authorRow.append(authorAvatar, author);
   const caption = document.createElement("p");
-  caption.textContent = video.caption || "مقطع جديد من سيناتوك";
+  caption.textContent = video.caption || "مقطع جديد";
   const date = document.createElement("small");
   date.textContent = `♫ ${new Date(video.created_at).toLocaleDateString("ar")}`;
-  details.append(author, caption, date);
+  details.append(authorRow, caption, date);
 
   const engagement = document.createElement("div");
   engagement.className = "video-engagement";
@@ -407,6 +419,19 @@ async function loadVideos(client) {
     const playableVideos = results
       .filter(result => result.video?.signed_url)
       .map(result => result.video);
+    const publisherIds = [...new Set(playableVideos.map(video => video.user_id).filter(Boolean))];
+    let publisherProfiles = new Map();
+    if (publisherIds.length) {
+      const { data: profiles, error: profilesError } = await client
+        .from("user_profiles")
+        .select("user_id,display_name,username,avatar_url")
+        .in("user_id", publisherIds);
+      if (profilesError) console.error("تعذر تحميل بيانات ناشري الفيديوهات:", profilesError);
+      else publisherProfiles = new Map((profiles || []).map(profile => [profile.user_id, profile]));
+    }
+    playableVideos.forEach(video => {
+      video.author_profile = publisherProfiles.get(video.user_id) || null;
+    });
     const uniqueVideos = [...new Map(playableVideos.map(video => [String(video.id), video])).values()];
     uploadedVideos.replaceChildren(
       ...uniqueVideos.map(video => createVideoCard(video, client))
@@ -509,7 +534,18 @@ async function uploadVideo(client, file) {
     throw new Error(`تعذر حفظ الفيديو: ${error.message}`);
   }
 
-  if (uploadedVideos) uploadedVideos.prepend(createVideoCard({ ...data, signed_url: signedData.signedUrl }, client));
+  if (uploadedVideos) {
+    const { data: publisherProfile } = await client.from("user_profiles")
+      .select("user_id,display_name,username,avatar_url")
+      .eq("user_id", session.user.id).maybeSingle();
+    uploadedVideos.prepend(createVideoCard({
+      ...data,
+      signed_url: signedData.signedUrl,
+      author_profile: publisherProfile || {
+        display_name: session.user.user_metadata?.full_name || session.user.user_metadata?.name || session.user.email?.split("@")[0]
+      }
+    }, client));
+  }
     }
 
 function setupAccountUI(client) {
