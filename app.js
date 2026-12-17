@@ -762,7 +762,8 @@ function setupAccountUI(client) {
 
   profileSave.addEventListener("click", async () => {
     const displayName = displayNameInput.value.trim();
-    const username = usernameInput.value.trim().replace(/^@/, "").toLowerCase();
+    const username = usernameInput.value.trim().replace(/^@/, "").toLowerCase().replace(/\\s+/g, "_");
+    usernameInput.value = username;
     const bio = bioInput.value.trim();
     if (displayName.length < 2 || displayName.length > 40) {
       profileMessage("الاسم الظاهر لازم يكون من حرفين إلى 40 حرفًا.", true);
@@ -779,7 +780,10 @@ function setupAccountUI(client) {
       const { error } = await client.from("user_profiles").update({
         display_name: displayName, username, bio, updated_at: new Date().toISOString()
       }).eq("user_id", session.user.id);
-      if (error) throw error;
+      if (error) {
+        if (error.code === "23505") throw new Error("اسم المستخدم ده مستخدم بالفعل. اختار اسمًا مختلفًا.");
+        throw error;
+      }
       profileMessage("تم حفظ بيانات البروفايل بنجاح ❤️");
       document.dispatchEvent(new CustomEvent("sinatok-profile-updated", { detail: { userId: session.user.id, displayName, username } }));
     } catch (error) {
