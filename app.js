@@ -716,6 +716,7 @@ function setupAccountUI(client) {
         <button type="button" data-open-screen="earnings">💵 الأرباح</button>
       </div>
       <button id="account-logout" type="button">تسجيل الخروج</button>
+    </div>
       <section id="sinatok-subscription-section" style="margin:12px 0;padding:12px;border:1px solid rgba(32,217,210,.45);border-radius:14px;background:linear-gradient(145deg,rgba(32,217,210,.10),rgba(12,20,30,.75));text-align:center;">
         <h4 style="margin:2px 0 8px;color:#20d9d2;">⭐ عضويات سيناتوك</h4>
         <p style="margin:0 0 10px;color:#d8e5e9;font-size:13px;">اختار العضوية المناسبة واستمتع بمزايا سيناتوك.</p>
@@ -742,7 +743,6 @@ function setupAccountUI(client) {
           </div>
         </div>
       </section>
-    </div>
     <p id="account-status" aria-live="polite"></p>
   `;
 
@@ -1072,7 +1072,6 @@ function setupAccountUI(client) {
     } catch (error) {
       const detail = error?.message || String(error) || "حدث خطأ غير معروف.";
       setProfileStatus("تعذر حفظ البروفايل: " + detail, true);
-      setMessage("تعذر حفظ البروفايل: " + detail, true);
     } finally {
       profileSaveButton.disabled = false;
     }
@@ -1482,7 +1481,14 @@ async function refreshSocialGiftUI(client) {
     const screen = document.createElement("main");
     screen.id = "sinatok-screen-" + item.id;
     screen.style.display = "none";
-    screen.style.paddingBottom = "92px";
+    screen.style.paddingBottom = "100px";
+    screen.style.height = "calc(100dvh - 48px - 82px)";
+    screen.style.minHeight = "0";
+    screen.style.overflowY = item.id === "home" ? "hidden" : "auto";
+    screen.style.overscrollBehaviorY = "contain";
+    screen.style.webkitOverflowScrolling = "touch";
+    screen.style.touchAction = "pan-y";
+    screen.style.boxSizing = "border-box";
     app.insertBefore(screen, nav);
     screens[item.id] = screen;
     if (item.id === "account") {
@@ -1499,7 +1505,14 @@ async function refreshSocialGiftUI(client) {
     const screen = document.createElement("main");
     screen.id = "sinatok-screen-" + id;
     screen.style.display = "none";
-    screen.style.paddingBottom = "76px";
+    screen.style.paddingBottom = "100px";
+    screen.style.height = "calc(100dvh - 48px - 82px)";
+    screen.style.minHeight = "0";
+    screen.style.overflowY = "auto";
+    screen.style.overscrollBehaviorY = "contain";
+    screen.style.webkitOverflowScrolling = "touch";
+    screen.style.touchAction = "pan-y";
+    screen.style.boxSizing = "border-box";
     app.insertBefore(screen, nav);
     screens[id] = screen;
     (panels[id] || []).filter(Boolean).forEach(element => screen.append(element));
@@ -1510,6 +1523,7 @@ async function refreshSocialGiftUI(client) {
     if (!screens[id]) return;
     Object.entries(screens).forEach(([key, screen]) => {
       screen.style.display = key === id ? "block" : "none";
+      if (key === id && key !== "home") screen.scrollTop = 0;
     });
     nav.querySelectorAll("[data-screen]").forEach(button => {
       button.classList.toggle("sel", button.dataset.screen === id);
