@@ -7,6 +7,73 @@ const uploadedVideos = document.querySelector("#uploaded-videos");
 const uploadButtons = document.querySelectorAll("[data-upload-trigger]");
 let currentVideoUserId = null;
 
+
+async function openPublicProfile(client, userId) {
+  if (!userId) return;
+  let overlay = document.getElementById("sinatok-public-profile");
+  if (!overlay) {
+    overlay = document.createElement("div");
+    overlay.id = "sinatok-public-profile";
+    overlay.style.cssText = "position:fixed;inset:0;z-index:10050;background:rgba(0,0,0,.82);display:flex;align-items:center;justify-content:center;padding:16px;direction:rtl;";
+    overlay.innerHTML = `
+      <section style="width:min(100%,420px);max-height:85dvh;overflow:auto;background:#17232b;color:#fff;border:1px solid #20d9d2;border-radius:18px;padding:18px;text-align:center;position:relative;">
+        <button type="button" data-profile-close style="position:absolute;top:10px;left:10px;border:0;border-radius:50%;width:36px;height:36px;background:#30414b;color:#fff;font-size:22px;">×</button>
+        <img data-public-avatar alt="الصورة الشخصية" style="width:112px;height:112px;object-fit:cover;border-radius:50%;border:3px solid #20d9d2;margin:18px auto 8px;display:block;background:#24313a;">
+        <h3 data-public-name style="margin:8px 0;color:#fff;">الملف الشخصي</h3>
+        <p data-public-username style="margin:0 0 8px;color:#aebdc7;" dir="ltr"></p>
+        <p data-public-bio style="margin:8px 0 16px;color:#e1e8ec;overflow-wrap:anywhere;"></p>
+        <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;">
+          <div style="background:rgba(255,255,255,.07);padding:10px 3px;border-radius:10px;"><b data-public-followers style="display:block;color:#20d9d2;font-size:19px;">0</b><small>المتابعون</small></div>
+          <div style="background:rgba(255,255,255,.07);padding:10px 3px;border-radius:10px;"><b data-public-following style="display:block;color:#20d9d2;font-size:19px;">0</b><small>يتابع</small></div>
+          <div style="background:rgba(255,255,255,.07);padding:10px 3px;border-radius:10px;"><b data-public-likes style="display:block;color:#20d9d2;font-size:19px;">0</b><small>الإعجابات</small></div>
+        </div>
+        <p data-public-status role="status" style="color:#aebdc7;margin:14px 0 0;"></p>
+      </section>`;
+    overlay.addEventListener("click", event => {
+      if (event.target === overlay || event.target.closest("[data-profile-close]")) overlay.remove();
+    });
+    document.body.append(overlay);
+  }
+  const el = selector => overlay.querySelector(selector);
+  el("[data-public-status]").textContent = "جارٍ تحميل البروفايل...";
+  el("[data-public-name]").textContent = "الملف الشخصي";
+  el("[data-public-username]").textContent = "";
+  el("[data-public-bio]").textContent = "";
+  el("[data-public-followers]").textContent = "…";
+  el("[data-public-following]").textContent = "…";
+  el("[data-public-likes]").textContent = "…";
+  try {
+    const [profileResult, followersResult, followingResult, videosResult] = await Promise.all([
+      client.from("user_profiles").select("username,display_name,avatar_url,bio").eq("user_id", userId).maybeSingle(),
+      client.from("user_follows").select("follower_id", {count:"exact",head:true}).eq("following_id", userId),
+      client.from("user_follows").select("following_id", {count:"exact",head:true}).eq("follower_id", userId),
+      client.from("video_posts").select("id").eq("user_id", userId)
+    ]);
+    if (profileResult.error) throw profileResult.error;
+    if (followersResult.error) throw followersResult.error;
+    if (followingResult.error) throw followingResult.error;
+    if (videosResult.error) throw videosResult.error;
+    const profile = profileResult.data || {};
+    el("[data-public-avatar]").src = profile.avatar_url || "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Ccircle cx='20' cy='20' r='20' fill='%23313f49'/%3E%3Ccircle cx='20' cy='15' r='7' fill='%23aab8c2'/%3E%3Cpath d='M7 37c1-8 6-12 13-12s12 4 13 12' fill='%23aab8c2'/%3E%3C/svg%3E";
+    el("[data-public-name]").textContent = profile.display_name || profile.username || "مستخدم سيناتوك";
+    el("[data-public-username]").textContent = profile.username ? "@" + profile.username : "";
+    el("[data-public-bio]").textContent = profile.bio || "";
+    const videoIds = (videosResult.data || []).map(video => video.id);
+    let likesCount = 0;
+    if (videoIds.length) {
+      const likesResult = await client.from("video_likes").select("id",{count:"exact",head:true}).in("video_id",videoIds);
+      if (likesResult.error) throw likesResult.error;
+      likesCount = likesResult.count || 0;
+    }
+    el("[data-public-followers]").textContent = Number(followersResult.count || 0).toLocaleString("ar-EG");
+    el("[data-public-following]").textContent = Number(followingResult.count || 0).toLocaleString("ar-EG");
+    el("[data-public-likes]").textContent = Number(likesCount).toLocaleString("ar-EG");
+    el("[data-public-status]").textContent = "";
+  } catch (error) {
+    el("[data-public-status]").textContent = "تعذر تحميل البروفايل: " + error.message;
+  }
+}
+
 // تشغيل فيديو واحد عند ظهوره داخل مساحة العرض، وإيقافه عند مغادرتها.
 let videoAutoplayObserver = null;
 
@@ -253,6 +320,18 @@ function createVideoCard(video, client) {
       name.textContent = profile?.display_name || profile?.username || "مستخدم سيناتوك";
       name.style.cssText = "font-size:13px;overflow:hidden;text-overflow:ellipsis;";
       author.append(avatar, name);
+      author.style.cursor = "pointer";
+      author.setAttribute("role", "button");
+      author.setAttribute("tabindex", "0");
+      author.setAttribute("aria-label", "عرض الملف الشخصي");
+      const openAuthorProfile = () => openPublicProfile(client, row.user_id);
+      author.addEventListener("click", openAuthorProfile);
+      author.addEventListener("keydown", event => {
+        if (event.key === "Enter" || event.key === " ") {
+          event.preventDefault();
+          openAuthorProfile();
+        }
+      });
       const body = document.createElement("p");
       body.textContent = row.content;
       body.style.cssText = "margin:4px 0;overflow-wrap:anywhere;";
