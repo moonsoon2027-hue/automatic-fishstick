@@ -544,7 +544,7 @@ function setupAccountUI(client) {
         <input id="account-username" type="text" maxlength="24" placeholder="username" dir="ltr">
         <label for="account-bio">نبذة عنك</label>
         <textarea id="account-bio" maxlength="160" rows="3" placeholder="اكتب نبذة قصيرة عنك" style="width:100%;box-sizing:border-box;padding:12px;margin:8px 0;border-radius:12px;background:#080f17;color:white;border:1px solid rgba(32,229,223,.25);"></textarea>
-        <button id="account-profile-save" type="button">حفظ بيانات البروفايل</button>
+        <button id="account-profile-save" type="button" style="display:block;width:100%;min-height:50px;margin:16px 0 24px;padding:14px;background:linear-gradient(135deg,#20e5df,#0c9e9d);color:#061416;border:0;border-radius:12px;font-size:16px;font-weight:900;position:sticky;bottom:84px;z-index:25;box-shadow:0 4px 16px rgba(32,229,223,.25);">حفظ بيانات البروفايل</button>
         <p id="account-profile-status" aria-live="polite"></p>
       </section>
       <button id="account-logout" type="button">تسجيل الخروج</button>
