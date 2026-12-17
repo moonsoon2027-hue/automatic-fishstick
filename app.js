@@ -25,7 +25,8 @@ function appendAccountBadges(target, badges) {
   if (badges.is_vip) {
     const vip = document.createElement("span");
     vip.textContent = "VIP 👑";
-    vip.title = "عضوية VIP";
+    vip.title = badges.is_lifetime ? "عضوية VIP مدى الحياة" : "عضوية VIP";
+    vip.setAttribute("aria-label", vip.title);
     vip.setAttribute("aria-label", "عضوية VIP");
     vip.style.cssText = "display:inline-flex;align-items:center;padding:2px 6px;border-radius:7px;background:linear-gradient(135deg,#ffe08a,#c78a18);color:#392400;font-size:10px;font-weight:900;white-space:nowrap;";
     wrap.append(vip);
@@ -75,7 +76,7 @@ async function openPublicProfile(client, userId) {
     const [{ data: authData, error: authError }, profileResult, badgesResult, followersResult, followingResult, videosResult] = await Promise.all([
       client.auth.getUser(),
       client.from("user_profiles").select("username,display_name,avatar_url,bio").eq("user_id", userId).maybeSingle(),
-      client.from("account_badges").select("is_verified,is_vip").eq("user_id", userId).maybeSingle(),
+      client.from("account_badges").select("is_verified,is_vip,is_lifetime").eq("user_id", userId).maybeSingle(),
       client.from("user_follows").select("follower_id", {count:"exact",head:true}).eq("following_id", userId),
       client.from("user_follows").select("following_id", {count:"exact",head:true}).eq("follower_id", userId),
       client.from("video_posts").select("id").eq("user_id", userId)
@@ -371,7 +372,7 @@ function createVideoCard(video, client) {
     if (userIds.length) {
       const [{ data: profiles, error: profilesError }, { data: badges }] = await Promise.all([
         client.from("user_profiles").select("user_id,username,display_name,avatar_url").in("user_id", userIds),
-        client.from("account_badges").select("user_id,is_verified,is_vip").in("user_id", userIds)
+        client.from("account_badges").select("user_id,is_verified,is_vip,is_lifetime").in("user_id", userIds)
       ]);
       if (!profilesError) profileMap = new Map((profiles || []).map(profile => [profile.user_id, profile]));
       badgesMap = new Map((badges || []).map(item => [item.user_id, item]));
@@ -836,7 +837,7 @@ function setupAccountUI(client) {
     try {
       const [{ data, error }, { data: badges, error: badgesError }] = await Promise.all([
         client.from("user_profiles").select("username,display_name,avatar_url,bio").eq("user_id", user.id).maybeSingle(),
-        client.from("account_badges").select("is_verified,is_vip").eq("user_id", user.id).maybeSingle()
+        client.from("account_badges").select("is_verified,is_vip,is_lifetime").eq("user_id", user.id).maybeSingle()
       ]);
       if (error) throw error;
       if (badgesError) throw badgesError;
