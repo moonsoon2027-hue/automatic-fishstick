@@ -1354,8 +1354,8 @@ async function refreshSocialGiftUI(client) {
   const nav = document.querySelector(".nav");
   if (!app || !nav) return;
 
-  // إزالة زر رفع الفيديو المكرر من الشريط السفلي؛ الرفع متاح من قائمة شعار سيناتوك.
-  nav.querySelectorAll("[data-upload-trigger]").forEach(button => button.remove());
+  // الشريط السفلي يُبنى بالكامل هنا؛ امسح الأزرار القديمة الثابتة أولاً لمنع التكرار وتداخل الواجهات.
+  nav.replaceChildren();
 
   const definitions = [
     { id: "home", label: "الرئيسية", icon: "⌂" },
