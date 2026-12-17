@@ -690,8 +690,9 @@ function setupAccountUI(client) {
   `;
 
   const accountTitle = document.createElement("h3");
+  accountTitle.id = "sinatok-account-title";
   accountTitle.textContent = "حسابك في سينا توك";
-  accountTitle.style.cssText = "margin:12px 12px 10px;text-align:center;color:#20d9d2;font-size:21px;font-weight:800;direction:rtl;";
+  accountTitle.style.cssText = "margin:4px 12px 8px;text-align:center;color:#20d9d2;font-size:21px;font-weight:800;direction:rtl;";
   const header = document.querySelector("header");
   if (header) {
     header.insertAdjacentElement("afterend", accountTitle);
@@ -1372,7 +1373,10 @@ async function refreshSocialGiftUI(client) {
     following: [document.querySelector("#sinatok-social-gifts")],
     gifts: [document.querySelector("#sinatok-gift-panel")],
     earnings: [document.querySelector("#sinatok-earnings-panel")],
-    account: [document.querySelector("#sinatok-account-panel")]
+    account: [
+      document.querySelector("#sinatok-account-title"),
+      document.querySelector("#sinatok-account-panel")
+    ]
   };
 
   const screens = {};
