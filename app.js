@@ -1,3 +1,4 @@
+import { setupRoomsUI } from "./rooms.js";
 const supabaseUrl = window.SINATOK_SUPABASE_URL;
 const publishableKey = window.SINATOK_SUPABASE_PUBLISHABLE_KEY;
 
@@ -1350,6 +1351,7 @@ async function refreshSocialGiftUI(client) {
 
   const definitions = [
     { id: "home", label: "الرئيسية", icon: "⌂" },
+    { id: "rooms", label: "الغرف", icon: "💬" },
     { id: "wallet", label: "المحفظة", icon: "🪙" },
     { id: "following", label: "المتابعة", icon: "♧" },
     { id: "gifts", label: "الهدايا", icon: "🎁" },
@@ -1358,6 +1360,7 @@ async function refreshSocialGiftUI(client) {
   ];
 
   const panels = {
+    rooms: [document.querySelector("#sinatok-rooms-panel")],
     home: [
       document.querySelector("#upload-status"),
       document.querySelector(".feed"),
@@ -1452,6 +1455,7 @@ async function initializeSupabase() {
   setupAccountUI(supabase);
   setupWalletUI(supabase);
   setupSocialGiftUI(supabase);
+  setupRoomsUI(supabase);
   setupScreenNavigation();
 
   uploadButtons.forEach(button => {
