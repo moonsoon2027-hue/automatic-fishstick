@@ -1388,6 +1388,10 @@ async function refreshSocialGiftUI(client) {
     screen.style.paddingBottom = "76px";
     app.insertBefore(screen, nav);
     screens[item.id] = screen;
+    if (item.id === "account") {
+      screen.style.paddingTop = "0";
+      screen.style.marginTop = "-18px";
+    }
 
     (panels[item.id] || []).filter(Boolean).forEach(element => {
       screen.append(element);
