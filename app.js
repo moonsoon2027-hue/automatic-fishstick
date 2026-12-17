@@ -684,7 +684,7 @@ function setupAccountUI(client) {
       return;
     }
 
-    const username = profileUsername.value.trim().toLowerCase().replace(/\\s+/g, "_");
+    const username = profileUsername.value.trim().toLowerCase().replace(/\s+/g, "_");
     const displayName = profileDisplayName.value.trim();
     const avatarUrl = profileAvatarUrl.value.trim();
     const bio = profileBio.value.trim();
@@ -719,17 +719,22 @@ function setupAccountUI(client) {
         return;
       }
 
-      const { error } = await client.from("user_profiles").upsert({
+      const { data: savedProfile, error } = await client.from("user_profiles").upsert({
         user_id: user.id,
         username,
         display_name: displayName || username,
         avatar_url: avatarUrl || null,
         bio: bio || null,
         updated_at: new Date().toISOString()
-      }, { onConflict: "user_id" });
+      }, { onConflict: "user_id" })
+        .select("user_id,username,display_name,avatar_url,bio")
+        .single();
       if (error) {
         if (error.code === "23505") throw new Error("اسم المستخدم مستخدم بالفعل. اختار اسمًا تانيًا.");
         throw error;
+      }
+      if (!savedProfile || savedProfile.user_id !== user.id || savedProfile.username !== username) {
+        throw new Error("لم نتأكد من حفظ البيانات في قاعدة البيانات. حاول مرة أخرى.");
       }
       setMessage("تم حفظ البروفايل بنجاح ❤️");
       welcome.textContent = `أهلاً بيك في سيناتوك ❤️ ${displayName || username}`;
