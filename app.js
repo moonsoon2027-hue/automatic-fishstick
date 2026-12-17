@@ -172,7 +172,7 @@ function createVideoCard(video, client) {
   engagement.append(likeButton, likeCount, commentToggle, commentCount);
 
   const commentPanel = document.createElement("div");
-  commentPanel.style.cssText = "display:none;position:absolute;right:10px;left:72px;bottom:112px;z-index:9;max-height:42%;overflow:auto;padding:12px;border:1px solid #d7e2e8;border-radius:14px;background:rgba(250,253,255,.97);color:#17232d;box-shadow:0 8px 28px rgba(0,0,0,.24);direction:rtl;";
+  commentPanel.style.cssText = "display:none;position:absolute;right:10px;left:72px;bottom:112px;z-index:9;max-height:42%;overflow:auto;padding:12px;border:0;border-radius:0;background:rgba(250,253,255,.97);color:#17232d;box-shadow:none;direction:rtl;";
   const commentHeading = document.createElement("b");
   commentHeading.textContent = "التعليقات";
   const commentList = document.createElement("div");
