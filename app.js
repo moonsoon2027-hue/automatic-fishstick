@@ -1315,13 +1315,32 @@ async function refreshSocialGiftUI(client) {
     if (item.id === "create") {
       button.classList.add("nav-create-button");
       button.setAttribute("aria-label", "رفع فيديو أو بدء بث مباشر");
-      button.style.cssText = "flex:0 0 58px;width:58px;height:54px;align-self:center;margin:0 5px;border-radius:18px;background:linear-gradient(145deg,#20e5df,#087e91);color:#061416!important;font-size:32px;font-weight:900;box-shadow:0 0 18px rgba(32,229,223,.35);";
-      button.innerHTML = "＋";
+      button.style.cssText = "flex:0 0 58px;width:58px;height:58px;align-self:center;margin:0 5px;padding:3px;box-sizing:border-box;border-radius:50%;background:linear-gradient(145deg,#20e5df,#087e91);border:2px solid #20e5df;box-shadow:0 0 18px rgba(32,229,223,.35);overflow:hidden;";
+      const avatar = document.createElement("img");
+      avatar.id = "sinatok-create-avatar";
+      avatar.alt = "صورتك";
+      avatar.style.cssText = "display:block;width:100%;height:100%;border-radius:50%;object-fit:cover;background:#17232c;";
+      avatar.src = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Ccircle cx='24' cy='24' r='24' fill='%2317232c'/%3E%3Ccircle cx='24' cy='18' r='8' fill='%2395a5b3'/%3E%3Cpath d='M8 45c1-10 7-15 16-15s15 5 16 15' fill='%2395a5b3'/%3E%3C/svg%3E";
+      button.replaceChildren(avatar);
     }
     nav.append(button);
   });
 
   nav.querySelector('[data-screen="home"]').click();
+
+  // اعرض صورة صاحب الحساب في زر الإنشاء الأوسط.
+  (async () => {
+    try {
+      const session = await getAuthenticatedSession(client);
+      const { data: profile, error } = await client.from("user_profiles")
+        .select("avatar_url").eq("user_id", session.user.id).maybeSingle();
+      if (error) throw error;
+      const avatar = nav.querySelector("#sinatok-create-avatar");
+      if (avatar && profile?.avatar_url) avatar.src = profile.avatar_url;
+    } catch (error) {
+      console.warn("تعذر تحميل صورة زر الإنشاء:", error);
+    }
+  })();
 }
 
 async function initializeSupabase() {
