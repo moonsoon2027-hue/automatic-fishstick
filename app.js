@@ -1221,8 +1221,8 @@ async function refreshSocialGiftUI(client) {
 
   const definitions = [
     { id: "home", label: "الرئيسية", icon: "⌂" },
-    { id: "upload", label: "نشر فيديو", icon: "＋" },
     { id: "wallet", label: "المحفظة", icon: "🪙" },
+    { id: "create", label: "إنشاء", icon: "＋" },
     { id: "following", label: "المتابعة", icon: "♧" },
     { id: "gifts", label: "الهدايا", icon: "🎁" },
     { id: "earnings", label: "الأرباح", icon: "💵" },
@@ -1244,7 +1244,7 @@ async function refreshSocialGiftUI(client) {
 
   const screens = {};
 
-  definitions.filter(item => item.id !== "upload").forEach(item => {
+  definitions.filter(item => item.id !== "create").forEach(item => {
     const screen = document.createElement("main");
     screen.id = "sinatok-screen-" + item.id;
     screen.style.display = "none";
@@ -1267,9 +1267,35 @@ async function refreshSocialGiftUI(client) {
 
     button.addEventListener("click", (event) => {
       event.preventDefault();
-      if (item.id === "upload") {
-        const picker = document.querySelector("#video-file");
-        if (picker) picker.click();
+      if (item.id === "create") {
+        let menu = document.querySelector("#sinatok-create-menu");
+        if (!menu) {
+          menu = document.createElement("div");
+          menu.id = "sinatok-create-menu";
+          menu.setAttribute("role", "dialog");
+          menu.setAttribute("aria-label", "إنشاء محتوى");
+          menu.style.cssText = "position:fixed;bottom:82px;left:50%;transform:translateX(-50%);z-index:60;display:flex;gap:10px;padding:12px;background:#101923;border:1px solid rgba(32,229,223,.35);border-radius:18px;box-shadow:0 8px 28px rgba(0,0,0,.55);direction:rtl;";
+          const uploadChoice = document.createElement("button");
+          uploadChoice.type = "button";
+          uploadChoice.textContent = "🎬 رفع فيديو";
+          uploadChoice.style.cssText = "border:0;border-radius:12px;padding:13px 17px;background:#20d9d2;color:#061416;font-weight:900;white-space:nowrap;";
+          uploadChoice.addEventListener("click", () => {
+            menu.remove();
+            if (fileInput) fileInput.click();
+          });
+          const liveChoice = document.createElement("button");
+          liveChoice.type = "button";
+          liveChoice.textContent = "🔴 بث مباشر";
+          liveChoice.style.cssText = "border:1px solid #e8bd65;border-radius:12px;padding:13px 17px;background:#292116;color:#f5d995;font-weight:900;white-space:nowrap;";
+          liveChoice.addEventListener("click", () => {
+            menu.remove();
+            window.alert("اختيار البث المباشر جاهز في القائمة. تشغيل البث نفسه يحتاج استكمال شاشة البث وربط LiveKit.");
+          });
+          menu.append(uploadChoice, liveChoice);
+          document.body.append(menu);
+        } else {
+          menu.remove();
+        }
         return;
       }
 
@@ -1286,6 +1312,12 @@ async function refreshSocialGiftUI(client) {
       window.scrollTo(0, 0);
     });
 
+    if (item.id === "create") {
+      button.classList.add("nav-create-button");
+      button.setAttribute("aria-label", "رفع فيديو أو بدء بث مباشر");
+      button.style.cssText = "flex:0 0 58px;width:58px;height:54px;align-self:center;margin:0 5px;border-radius:18px;background:linear-gradient(145deg,#20e5df,#087e91);color:#061416!important;font-size:32px;font-weight:900;box-shadow:0 0 18px rgba(32,229,223,.35);";
+      button.innerHTML = "＋";
+    }
     nav.append(button);
   });
 
