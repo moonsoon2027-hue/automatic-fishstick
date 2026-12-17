@@ -592,6 +592,7 @@ function setupAccountUI(client) {
         .select("user_id,username,display_name,avatar_url,bio")
         .eq("user_id", user.id).maybeSingle();
       if (error) throw error;
+      let profileCreated = false;
       if (!data) {
         const fallbackName = user.user_metadata?.full_name || user.user_metadata?.name || (user.email || "").split("@")[0] || "مستخدم سيناتوك";
         const fallbackUsername = "user_" + user.id.replace(/-/g, "").slice(0, 10);
@@ -600,6 +601,7 @@ function setupAccountUI(client) {
         }).select("user_id,username,display_name,avatar_url,bio").single();
         if (created.error) throw created.error;
         data = created.data;
+        profileCreated = true;
       }
       displayNameInput.value = data.display_name || "";
       usernameInput.value = data.username || "";
@@ -607,7 +609,9 @@ function setupAccountUI(client) {
       avatarPreview.src = data.avatar_url || "";
       avatarPreview.style.visibility = data.avatar_url ? "visible" : "hidden";
       avatarPreview.alt = data.avatar_url ? "الصورة الشخصية" : "لم يتم اختيار صورة بعد";
-      profileMessage("تقدر تعدل اسمك وصورتك وتحفظ التغييرات.");
+      profileMessage(profileCreated
+        ? "تم إنشاء البروفايل بنجاح ❤️ تقدر تضيف صورتك وتكمل بياناتك."
+        : "تم تحميل البروفايل بنجاح ❤️ تقدر تعدل بياناتك وتحفظها.");
     } catch (error) {
       profileMessage("تعذر تحميل البروفايل: " + error.message, true);
     }
@@ -1181,6 +1185,7 @@ async function refreshSocialGiftUI(client) {
 
   const definitions = [
     { id: "home", label: "الرئيسية", icon: "⌂" },
+    { id: "upload", label: "نشر فيديو", icon: "＋" },
     { id: "wallet", label: "المحفظة", icon: "🪙" },
     { id: "following", label: "المتابعة", icon: "♧" },
     { id: "gifts", label: "الهدايا", icon: "🎁" },
@@ -1203,7 +1208,7 @@ async function refreshSocialGiftUI(client) {
 
   const screens = {};
 
-  definitions.forEach(item => {
+  definitions.filter(item => item.id !== "upload").forEach(item => {
     const screen = document.createElement("main");
     screen.id = "sinatok-screen-" + item.id;
     screen.style.display = "none";
@@ -1224,7 +1229,14 @@ async function refreshSocialGiftUI(client) {
     button.dataset.screen = item.id;
     button.innerHTML = item.icon + "<small>" + item.label + "</small>";
 
-    button.addEventListener("click", () => {
+    button.addEventListener("click", (event) => {
+      event.preventDefault();
+      if (item.id === "upload") {
+        const picker = document.querySelector("#video-file");
+        if (picker) picker.click();
+        return;
+      }
+
       Object.entries(screens).forEach(([id, screen]) => {
         screen.style.display = id === item.id ? "block" : "none";
       });
@@ -1286,7 +1298,9 @@ async function initializeSupabase() {
   setupScreenNavigation();
 
   uploadButtons.forEach(button => {
-    button.addEventListener("click", () => {
+    button.addEventListener("click", (event) => {
+      event.preventDefault();
+      event.stopPropagation();
       if (fileInput) fileInput.click();
     });
   });
