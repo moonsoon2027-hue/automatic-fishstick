@@ -172,7 +172,7 @@ function createVideoCard(video, client) {
   engagement.append(likeButton, likeCount, commentToggle, commentCount);
 
   const commentPanel = document.createElement("div");
-  commentPanel.style.cssText = "display:none;position:absolute;right:10px;left:72px;bottom:112px;z-index:9;max-height:42%;overflow:auto;padding:12px;border:0;border-radius:0;background:rgba(250,253,255,.97);color:#17232d;box-shadow:none;direction:rtl;";
+  commentPanel.style.cssText = "display:none;position:absolute;right:10px;left:72px;bottom:112px;z-index:9;max-height:42%;overflow:auto;padding:12px;border:0;border-radius:0;background:transparent;color:#fff;box-shadow:none;direction:rtl;";
   const commentHeading = document.createElement("b");
   commentHeading.textContent = "التعليقات";
   const commentList = document.createElement("div");
@@ -184,7 +184,7 @@ function createVideoCard(video, client) {
   commentInput.maxLength = 500;
   commentInput.placeholder = "اكتب تعليقك...";
   commentInput.setAttribute("aria-label", "اكتب تعليقك");
-  commentInput.style.cssText = "min-width:0;flex:1;padding:10px;border-radius:9px;border:1px solid #cbd7df;background:#fff;color:#17232d;";
+  commentInput.style.cssText = "min-width:0;flex:1;padding:10px;border-radius:9px;border:1px solid #cbd7df;background:rgba(0,0,0,.28);color:#fff;";
   const commentSend = document.createElement("button");
   commentSend.type = "submit";
   commentSend.textContent = "إرسال";
