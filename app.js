@@ -712,6 +712,13 @@ function setupAccountUI(client) {
         <input id="profile-avatar-file" type="file" accept="image/jpeg,image/png,image/webp" style="width:100%;padding:8px;margin:6px 0;box-sizing:border-box;">
         <img id="profile-avatar-preview" alt="معاينة الصورة الشخصية" hidden style="width:88px;height:88px;object-fit:cover;border-radius:50%;border:2px solid #20d9d2;margin:8px auto;display:block;">
       </section>
+
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0 14px;">
+        <button type="button" data-open-screen="wallet">🪙 المحفظة</button>
+        <button type="button" data-open-screen="earnings">💵 الأرباح</button>
+      </div>
+      <button id="account-logout" type="button">تسجيل الخروج</button>
+    </div>
       <section id="sinatok-subscription-section" style="margin:12px 0;padding:12px;border:1px solid rgba(32,217,210,.45);border-radius:14px;background:linear-gradient(145deg,rgba(32,217,210,.10),rgba(12,20,30,.75));text-align:center;">
         <h4 style="margin:2px 0 8px;color:#20d9d2;">⭐ عضويات سيناتوك</h4>
         <p style="margin:0 0 10px;color:#d8e5e9;font-size:13px;">اختار العضوية المناسبة واستمتع بمزايا سيناتوك.</p>
@@ -738,12 +745,6 @@ function setupAccountUI(client) {
           </div>
         </div>
       </section>
-      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0 14px;">
-        <button type="button" data-open-screen="wallet">🪙 المحفظة</button>
-        <button type="button" data-open-screen="earnings">💵 الأرباح</button>
-      </div>
-      <button id="account-logout" type="button">تسجيل الخروج</button>
-    </div>
     <p id="account-status" aria-live="polite"></p>
   `;
 
