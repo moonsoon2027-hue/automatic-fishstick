@@ -98,11 +98,12 @@ export function setupAdminUI(client) {
               content.replaceChildren(make("p", "تعذر تحميل التفاصيل: " + (error.message || "خطأ غير معروف"), "color:#ffaaaa;"));
             }
           };
-          row.addEventListener("click", event => {
-            event.preventDefault();
-            event.stopPropagation();
-            showDetails();
-          });
+          row.onclick = () => {
+            showDetails().catch(error => {
+              const content = overlay?.querySelector("[data-admin-content]");
+              if (content) content.replaceChildren(make("p", "تعذر فتح تفاصيل المستخدم: " + (error.message || "خطأ غير معروف"), "color:#ffaaaa;line-height:1.7;"));
+            });
+          };
           list.append(row);
         });
         content.replaceChildren(list.childElementCount ? list : make("p", "لا يوجد مستخدمون."));
