@@ -517,6 +517,14 @@ function setupAccountUI(client) {
     </div>
     <div id="account-logged-in" hidden>
       <p id="account-welcome"></p>
+      <section id="profile-editor" style="padding:12px;margin:10px 0;border:1px solid #20d9d2;border-radius:12px;">
+        <h4 style="margin:4px 0 10px;color:#20d9d2;">الملف الشخصي</h4>
+        <input id="profile-display-name" type="text" maxlength="60" placeholder="الاسم الظاهر" autocomplete="nickname">
+        <input id="profile-username" type="text" maxlength="30" placeholder="اسم المستخدم (مثال: mohamed_salem)" autocomplete="username" dir="ltr">
+        <input id="profile-avatar-url" type="url" placeholder="رابط صورة الحساب (اختياري)" dir="ltr">
+        <textarea id="profile-bio" maxlength="300" placeholder="نبذة عنك (اختياري)" style="width:100%;min-height:75px;padding:12px;margin:6px 0;box-sizing:border-box;"></textarea>
+        <button id="profile-save" type="button">حفظ البروفايل</button>
+      </section>
       <button id="account-logout" type="button">تسجيل الخروج</button>
     </div>
     <p id="account-status" aria-live="polite"></p>
@@ -535,6 +543,11 @@ function setupAccountUI(client) {
   const registerButton = box.querySelector("#account-register");
   const loginButton = box.querySelector("#account-login");
   const logoutButton = box.querySelector("#account-logout");
+  const profileDisplayName = box.querySelector("#profile-display-name");
+  const profileUsername = box.querySelector("#profile-username");
+  const profileAvatarUrl = box.querySelector("#profile-avatar-url");
+  const profileBio = box.querySelector("#profile-bio");
+  const profileSaveButton = box.querySelector("#profile-save");
 
   function setMessage(text, error = false) {
     message.textContent = text;
@@ -545,6 +558,26 @@ function setupAccountUI(client) {
     loginButton.disabled = busy;
     logoutButton.disabled = busy;
   }
+  async function loadProfile(user) {
+    if (!user || user.is_anonymous) return;
+    profileSaveButton.disabled = true;
+    try {
+      const { data, error } = await client.from("user_profiles")
+        .select("username,display_name,avatar_url,bio")
+        .eq("user_id", user.id)
+        .maybeSingle();
+      if (error) throw error;
+      profileDisplayName.value = data?.display_name || user.user_metadata?.display_name || "";
+      profileUsername.value = data?.username || "";
+      profileAvatarUrl.value = data?.avatar_url || "";
+      profileBio.value = data?.bio || "";
+    } catch (error) {
+      setMessage("تعذر تحميل البروفايل: " + error.message, true);
+    } finally {
+      profileSaveButton.disabled = false;
+    }
+  }
+
   function renderSession(session) {
     const user = session?.user || null;
     const isPermanentAccount = Boolean(user && !user.is_anonymous);
@@ -552,6 +585,7 @@ function setupAccountUI(client) {
     loggedIn.hidden = !isPermanentAccount;
     if (isPermanentAccount) {
       welcome.textContent = `أهلاً بيك في سيناتوك ❤️ ${user.email || ""}`;
+      loadProfile(user);
     }
   }
 
@@ -635,6 +669,74 @@ function setupAccountUI(client) {
       setMessage(`تعذر تسجيل الدخول: ${error.message}`, true);
     } finally {
       setBusy(false);
+    }
+  });
+
+  profileSaveButton.addEventListener("click", async () => {
+    const { data: sessionData, error: sessionError } = await client.auth.getSession();
+    if (sessionError) {
+      setMessage("تعذر التحقق من الحساب: " + sessionError.message, true);
+      return;
+    }
+    const user = sessionData.session?.user;
+    if (!user || user.is_anonymous) {
+      setMessage("سجّل الدخول بحسابك أولاً لحفظ البروفايل.", true);
+      return;
+    }
+
+    const username = profileUsername.value.trim().toLowerCase().replace(/\\s+/g, "_");
+    const displayName = profileDisplayName.value.trim();
+    const avatarUrl = profileAvatarUrl.value.trim();
+    const bio = profileBio.value.trim();
+
+    if (!username) {
+      setMessage("اكتب اسم المستخدم أولاً.", true);
+      return;
+    }
+    if (!/^[a-z0-9_]{3,30}$/.test(username)) {
+      setMessage("اسم المستخدم من 3 إلى 30 حرفًا، ويقبل الحروف الإنجليزية والأرقام وشرطة سفلية فقط.", true);
+      return;
+    }
+    if (avatarUrl) {
+      try {
+        const parsedUrl = new URL(avatarUrl);
+        if (parsedUrl.protocol !== "https:" && parsedUrl.protocol !== "http:") throw new Error("invalid");
+      } catch {
+        setMessage("رابط الصورة غير صحيح. استخدم رابط يبدأ بـ https:// أو http://", true);
+        return;
+      }
+    }
+
+    profileUsername.value = username;
+    profileSaveButton.disabled = true;
+    setMessage("جارٍ حفظ البروفايل...");
+    try {
+      const { data: existing, error: lookupError } = await client.from("user_profiles")
+        .select("user_id").eq("username", username).neq("user_id", user.id).maybeSingle();
+      if (lookupError) throw lookupError;
+      if (existing) {
+        setMessage("اسم المستخدم مستخدم بالفعل. اختار اسمًا تانيًا.", true);
+        return;
+      }
+
+      const { error } = await client.from("user_profiles").upsert({
+        user_id: user.id,
+        username,
+        display_name: displayName || username,
+        avatar_url: avatarUrl || null,
+        bio: bio || null,
+        updated_at: new Date().toISOString()
+      }, { onConflict: "user_id" });
+      if (error) {
+        if (error.code === "23505") throw new Error("اسم المستخدم مستخدم بالفعل. اختار اسمًا تانيًا.");
+        throw error;
+      }
+      setMessage("تم حفظ البروفايل بنجاح ❤️");
+      welcome.textContent = `أهلاً بيك في سيناتوك ❤️ ${displayName || username}`;
+    } catch (error) {
+      setMessage("تعذر حفظ البروفايل: " + error.message, true);
+    } finally {
+      profileSaveButton.disabled = false;
     }
   });
 
