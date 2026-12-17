@@ -14,9 +14,9 @@ export function setupAdminUI(client) {
     if (nav) nav.append(launch);
   }
 
-  const call = async action => {
+  const call = async (action, extra = {}) => {
     const { data, error } = await client.functions.invoke("admin-dashboard", {
-      body: { action }
+      body: { action, ...extra }
     });
     if (error) throw error;
     if (data?.error) throw new Error(data.error);
@@ -69,8 +69,38 @@ export function setupAdminUI(client) {
         const list = make("div");
         (data.users || []).forEach(user => {
           const row = make("div", undefined, "padding:11px;border-bottom:1px solid #344955;");
+          row.style.cursor = "pointer";
+          row.setAttribute("role", "button");
+          row.tabIndex = 0;
           row.append(make("strong", user.display_name || user.username || "مستخدم سيناتوك"));
-          row.append(make("div", "@" + (user.username || "—") + " · " + user.user_id, "color:#aab8c2;font-size:11px;overflow-wrap:anywhere;margin-top:5px;"));
+          row.append(make("div", "@" + (user.username || "—"), "color:#aab8c2;font-size:12px;margin-top:5px;"));
+          row.append(make("div", "اضغط لعرض التفاصيل ←", "color:#20d9d2;font-size:12px;margin-top:7px;"));
+          const showDetails = async () => {
+            const content = overlay.querySelector("[data-admin-content]");
+            content.replaceChildren(make("p", "جارٍ تحميل تفاصيل المستخدم..."));
+            try {
+              const details = await call("user_details", { user_id: user.user_id });
+              const p = details.user || {};
+              const back = make("button", "رجوع لقائمة المستخدمين", "padding:10px 13px;border:1px solid #40545f;border-radius:9px;background:#1c2b34;color:#fff;margin-bottom:12px;");
+              back.onclick = () => load("users");
+              const panel = make("section", undefined, "padding:14px;border:1px solid #344955;border-radius:12px;background:#20313b;line-height:1.9;");
+              [
+                ["الاسم", p.display_name || "غير محدد"],
+                ["اسم المستخدم", p.username ? "@" + p.username : "غير محدد"],
+                ["نبذة", p.bio || "لا توجد نبذة"],
+                ["تاريخ إنشاء الحساب", p.created_at ? new Date(p.created_at).toLocaleString("ar-EG") : "غير متاح"],
+                ["معرّف الحساب", p.user_id || user.user_id]
+              ].forEach(([label, value]) => {
+                panel.append(make("div", label, "color:#20d9d2;font-size:12px;margin-top:8px;"));
+                panel.append(make("div", String(value), "overflow-wrap:anywhere;"));
+              });
+              content.replaceChildren(back, panel);
+            } catch (error) {
+              content.replaceChildren(make("p", "تعذر تحميل التفاصيل: " + (error.message || "خطأ غير معروف"), "color:#ffaaaa;"));
+            }
+          };
+          row.addEventListener("click", showDetails);
+          row.addEventListener("keydown", event => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); showDetails(); } });
           list.append(row);
         });
         content.replaceChildren(list.childElementCount ? list : make("p", "لا يوجد مستخدمون."));
