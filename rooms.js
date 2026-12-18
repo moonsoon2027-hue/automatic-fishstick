@@ -1136,22 +1136,12 @@ export function setupRoomsUI(client) {
     refreshLiveGiftRecipients();
     localCameraOn = false;
     localMicrophoneOn = false;
-    // Start the host camera after the broadcast has connected. Camera failures must
-    // never tear down the live room; the host can still enable it from self controls.
+    // Do not request the host camera automatically. On Android, opening the
+    // camera before a direct user gesture can fail with NotReadableError or leave
+    // the device busy. The host starts it explicitly from the camera control.
     if (data.role === "host") {
-      try {
-        await room.localParticipant.setCameraEnabled(true);
-        localCameraOn = true;
-        const publication = [...room.localParticipant.videoTrackPublications.values()]
-          .find(item => item.track && !item.isMuted);
-        if (publication?.track && !el("[data-live-stage]")?.querySelector('.st-live-tile[data-local-track="true"]')) {
-          attachLiveTrack(publication.track, room.localParticipant, true);
-        }
-      } catch (cameraError) {
-        localCameraOn = false;
-        console.warn("تعذر تشغيل كاميرا صاحب البث تلقائيًا:", cameraError);
-        liveStatus("البث بدأ. اضغط «تشغيل الكاميرا» واسمح للمتصفح باستخدام الكاميرا.", true);
-      }
+      localCameraOn = false;
+      liveStatus("البث متصل. اضغط «تشغيل الكاميرا» لبدء ظهور صورتك للمشاهدين.");
     }
     room.remoteParticipants.forEach(participant => {
       participant.trackPublications.forEach(publication => {
