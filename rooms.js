@@ -411,6 +411,7 @@ export function setupRoomsUI(client) {
     if (!stage || !track) return;
     const tile = document.createElement("div");
     tile.className = "st-live-tile";
+    if (local) tile.dataset.localTrack = "true";
     const media = track.attach();
     media.autoplay = true;
     if (media.tagName === "VIDEO") {
@@ -500,6 +501,21 @@ export function setupRoomsUI(client) {
     try {
       await liveRoom.localParticipant.setCameraEnabled(next);
       localCameraOn = next;
+      const stage = el("[data-live-stage]");
+      if (stage) {
+        stage.querySelectorAll('.st-live-tile[data-local-track="true"]').forEach(tile => {
+          tile.querySelectorAll("video").forEach(video => {
+            try { liveKitClient?.Track?.unpublishTrack; } catch (_) {}
+            video.srcObject = null;
+          });
+          tile.remove();
+        });
+      }
+      if (next) {
+        const publication = [...liveRoom.localParticipant.videoTrackPublications.values()]
+          .find(item => item.track);
+        if (publication?.track) attachLiveTrack(publication.track, liveRoom.localParticipant, true);
+      }
       refreshSelfControlLabels();
       liveStatus(next ? "الكاميرا تعمل الآن." : "تم إيقاف الكاميرا.");
     } catch (error) {
@@ -601,6 +617,9 @@ export function setupRoomsUI(client) {
         row.className = "st-live-request";
         const name = document.createElement("span");
         name.textContent = request.name;
+        const actions = document.createElement("div");
+        actions.style.display = "flex";
+        actions.style.gap = "6px";
         const approve = document.createElement("button");
         approve.type = "button";
         approve.textContent = "قبول";
@@ -609,13 +628,30 @@ export function setupRoomsUI(client) {
           try {
             await liveRequest({ action: "approve_guest", roomId: liveRoomId, guestUserId: request.userId });
             row.remove();
-            liveStatus("تم قبول الضيف. مقعده أصبح متاحًا.");
+            liveStatus("تم قبول الطلب. اطلب من الضيف تحديث حالة المقعد للانضمام.");
           } catch (error) {
             liveStatus(error.message || "تعذر قبول الضيف.", true);
             approve.disabled = false;
           }
         });
-        row.append(name, approve);
+        const reject = document.createElement("button");
+        reject.type = "button";
+        reject.textContent = "رفض";
+        reject.style.background = "#8f2938";
+        reject.style.color = "#fff";
+        reject.addEventListener("click", async () => {
+          reject.disabled = true;
+          try {
+            await liveRequest({ action: "reject_guest", roomId: liveRoomId, guestUserId: request.userId });
+            row.remove();
+            liveStatus("تم رفض طلب الانضمام.");
+          } catch (error) {
+            liveStatus(error.message || "تعذر رفض الطلب.", true);
+            reject.disabled = false;
+          }
+        });
+        actions.append(approve, reject);
+        row.append(name, actions);
         box.append(row);
       });
     } catch (error) {
