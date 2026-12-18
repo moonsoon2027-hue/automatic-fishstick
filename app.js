@@ -1,4 +1,4 @@
-import { setupRoomsUI } from "./rooms.js?v=live-profile-names-32";
+import { setupRoomsUI } from "./rooms.js?v=live-profile-names-33";
 import { setupAdminUI } from "./admin.js";
 const supabaseUrl = window.SINATOK_SUPABASE_URL;
 const publishableKey = window.SINATOK_SUPABASE_PUBLISHABLE_KEY;
