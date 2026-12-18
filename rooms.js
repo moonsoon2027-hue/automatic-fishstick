@@ -710,6 +710,35 @@ export function setupRoomsUI(client) {
     clearLiveGiftPanel();
   }
 
+  const liveParticipantNames = new Map();
+
+  function liveParticipantName(participant) {
+    if (!participant) return "ضيف";
+    let metadata = {};
+    try { metadata = JSON.parse(participant.metadata || "{}"); } catch { /* ignore invalid metadata */ }
+    const fromMetadata = metadata.display_name || metadata.displayName || metadata.username || metadata.name;
+    return fromMetadata || liveParticipantNames.get(String(participant.identity)) || (participant.name && participant.name !== participant.identity ? participant.name : "ضيف");
+  }
+
+  async function loadLiveParticipantNames(room = liveRoom) {
+    if (!room || !client?.from) return;
+    const userIds = [...new Set([...room.remoteParticipants.values()].map(participant => String(participant.identity || "")).filter(Boolean))];
+    if (!userIds.length) return;
+    const { data, error } = await client.from("user_profiles").select("user_id,username,display_name").in("user_id", userIds);
+    if (error || !data) return;
+    data.forEach(profile => {
+      const name = profile.display_name || profile.username;
+      if (name) liveParticipantNames.set(String(profile.user_id), name);
+    });
+    el("[data-live-stage]")?.querySelectorAll(".st-live-tile").forEach(tile => {
+      const userId = tile.dataset.participantId;
+      const label = tile.querySelector("small");
+      if (userId && label && liveParticipantNames.has(userId)) label.textContent = liveParticipantNames.get(userId);
+    });
+    renderGuestSeats(room);
+    refreshLiveGiftRecipients();
+  }
+
   function attachLiveTrack(track, participant, local = false) {
     const stage = el("[data-live-stage]");
     if (!stage || !track) return;
@@ -738,10 +767,10 @@ export function setupRoomsUI(client) {
     }
     tile.append(media);
     const name = document.createElement("small");
-    name.textContent = local ? "صاحب البث" : (participant.name || participant.identity || "مشارك");
+    name.textContent = local ? "صاحب البث" : liveParticipantName(participant);
     tile.append(name);
     if (!local && participant?.identity) {
-      tile.addEventListener("click", () => selectLiveGiftRecipient(participant.identity, participant.name || "مشارك"));
+      tile.addEventListener("click", () => selectLiveGiftRecipient(participant.identity, liveParticipantName(participant)));
     }
     if (media.tagName === "VIDEO") {
       const score = document.createElement("small");
@@ -790,7 +819,7 @@ export function setupRoomsUI(client) {
       const number = document.createElement("b");
       number.textContent = String(i);
       const label = document.createElement("span");
-      label.textContent = participant ? (participant.name || participant.identity || "ضيف") : "مقعد شاغر";
+      label.textContent = participant ? liveParticipantName(participant) : "مقعد شاغر";
       seat.append(number, label);
       if (!participant && (liveRoomRole === "viewer" || liveRoomRole === "host")) {
         const request = document.createElement("button");
@@ -811,7 +840,7 @@ export function setupRoomsUI(client) {
         seat.dataset.giftRecipient = String(participant.identity);
         seat.addEventListener("click", event => {
           if (event.target.closest("button")) return;
-          selectLiveGiftRecipient(participant.identity, participant.name || "ضيف");
+          selectLiveGiftRecipient(participant.identity, liveParticipantName(participant));
         });
         seat.style.borderStyle = "solid";
         seat.style.borderColor = "rgba(32,229,223,.7)";
@@ -1162,7 +1191,7 @@ export function setupRoomsUI(client) {
       renderGuestSeats(room);
       refreshLiveGiftRecipients();
     });
-    room.on(RoomEvent.ParticipantConnected, () => { renderGuestSeats(room); refreshLiveGiftRecipients(); if (liveRoomRole === "host") refreshModeratorPanel(); });
+    room.on(RoomEvent.ParticipantConnected, () => { renderGuestSeats(room); loadLiveParticipantNames(room); refreshLiveGiftRecipients(); if (liveRoomRole === "host") refreshModeratorPanel(); });
     room.on(RoomEvent.ParticipantDisconnected, participant => {
       // Remove any leftover media tile immediately when a guest leaves.
       if (participant?.identity) {
@@ -1230,6 +1259,7 @@ export function setupRoomsUI(client) {
     el("[data-live-refresh-requests]").hidden = data.role !== "host";
     el("[data-live-moderator-panel]").hidden = data.role !== "host";
     renderGuestSeats();
+    loadLiveParticipantNames(liveRoom);
     if (data.role === "host") await refreshModeratorPanel();
     if (data.role === "host") {
       await refreshGuestRequests();
