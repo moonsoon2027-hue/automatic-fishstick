@@ -185,6 +185,7 @@ export function setupRoomsUI(client) {
   let activeRoom = null;
   let activeChannel = null;
   let currentUser = null;
+  let liveTestCoinModeEnabled = false;
 
   const setStatus = (selector, message, error = false) => {
     const node = el(selector);
@@ -563,38 +564,48 @@ export function setupRoomsUI(client) {
 
   async function ensureLiveGiftPanel() {
     let giftPanel = el("[data-live-gift-panel]");
-    if (giftPanel) return giftPanel;
-    giftPanel = document.createElement("section");
-    giftPanel.className = "st-live-gift-panel";
-    giftPanel.dataset.liveGiftPanel = "true";
-    giftPanel.innerHTML = '<h4>🎁 صندوق الهدايا</h4><div class="st-test-coin-control" data-test-coin-control hidden><span data-test-coin-label>كوينز تجربة مفتوحة</span><button type="button" data-test-coin-toggle>إيقاف التجربة</button></div><p class="st-live-gift-target" data-live-gift-target>اضغط على مربع الضيف أو صورته لاختيار المستلم</p><div class="st-live-gift-catalog" data-live-gift-catalog><p class="st-live-gift-message">جارٍ تحميل الهدايا...</p></div><form class="st-live-gift-form" data-live-gift-form><input data-live-gift-quantity type="number" min="1" max="1000" step="1" value="1" aria-label="الكمية" required><button type="submit" data-live-gift-send disabled>اختار المستلم والهدية</button></form><p class="st-live-gift-message" data-live-gift-message role="status"></p>';
-    const guestGrid = el("[data-live-guest-grid]");
-    if (guestGrid) guestGrid.insertAdjacentElement("afterend", giftPanel);
-    let testCoinModeEnabled = false;
+    if (!giftPanel) {
+      giftPanel = document.createElement("section");
+      giftPanel.className = "st-live-gift-panel";
+      giftPanel.dataset.liveGiftPanel = "true";
+      giftPanel.innerHTML = '<h4>🎁 صندوق الهدايا</h4><div class="st-test-coin-control" data-test-coin-control hidden><span data-test-coin-label>كوينز تجربة مفتوحة</span><button type="button" data-test-coin-toggle>إيقاف التجربة</button></div><p class="st-live-gift-target" data-live-gift-target>اضغط على مربع الضيف أو صورته لاختيار المستلم</p><div class="st-live-gift-catalog" data-live-gift-catalog><p class="st-live-gift-message">جارٍ تحميل الهدايا...</p></div><form class="st-live-gift-form" data-live-gift-form><input data-live-gift-quantity type="number" min="1" max="1000" step="1" value="1" aria-label="الكمية" required><button type="submit" data-live-gift-send disabled>اختار المستلم والهدية</button></form><p class="st-live-gift-message" data-live-gift-message role="status"></p>';
+      const guestGrid = el("[data-live-guest-grid]");
+      if (guestGrid) guestGrid.insertAdjacentElement("afterend", giftPanel);
+    }
     const testControl = giftPanel.querySelector("[data-test-coin-control]");
     const testToggle = giftPanel.querySelector("[data-test-coin-toggle]");
     const testLabel = giftPanel.querySelector("[data-test-coin-label]");
-    const { data: modeData, error: modeError } = await client.rpc("get_test_coin_mode");
-    if (!modeError && modeData?.is_owner === true) {
-      testControl.hidden = false;
-      testCoinModeEnabled = !!modeData?.enabled && !!modeData?.unlimited;
-      testLabel.textContent = testCoinModeEnabled ? "👑 رصيد تجربة مفتوح — لا خصم ولا أرباح حقيقية" : "وضع التجربة متوقف";
-      testToggle.textContent = testCoinModeEnabled ? "إيقاف التجربة" : "تشغيل التجربة";
-      testToggle.addEventListener("click", async () => {
+    const isTestOwner = currentUser?.id === "493ca6a4-5856-49de-9d33-c2a4ff53524c";
+    testControl.hidden = !isTestOwner;
+    liveTestCoinModeEnabled = false;
+    if (isTestOwner) {
+      const { data: modeData, error: modeError } = await client.rpc("get_test_coin_mode");
+      liveTestCoinModeEnabled = !modeError && modeData?.enabled === true && modeData?.unlimited === true;
+      testLabel.textContent = modeError
+        ? "تعذر قراءة وضع التجربة — اضغط تشغيل للمحاولة"
+        : liveTestCoinModeEnabled ? "👑 رصيد تجربة مفتوح — لا خصم ولا أرباح حقيقية" : "وضع التجربة متوقف";
+      testToggle.textContent = liveTestCoinModeEnabled ? "إيقاف التجربة" : "تشغيل التجربة";
+      testToggle.onclick = async () => {
         testToggle.disabled = true;
         try {
-          const { data, error } = await client.rpc("set_test_coin_mode", { p_enabled: !testCoinModeEnabled });
+          const { data, error } = await client.rpc("set_test_coin_mode", { p_enabled: !liveTestCoinModeEnabled });
           if (error) throw error;
-          testCoinModeEnabled = !!data?.enabled;
-          testLabel.textContent = testCoinModeEnabled ? "👑 رصيد تجربة مفتوح — لا خصم ولا أرباح حقيقية" : "وضع التجربة متوقف";
-          testToggle.textContent = testCoinModeEnabled ? "إيقاف التجربة" : "تشغيل التجربة";
+          liveTestCoinModeEnabled = data?.enabled === true;
+          testLabel.textContent = liveTestCoinModeEnabled ? "👑 رصيد تجربة مفتوح — لا خصم ولا أرباح حقيقية" : "وضع التجربة متوقف";
+          testToggle.textContent = liveTestCoinModeEnabled ? "إيقاف التجربة" : "تشغيل التجربة";
         } catch (error) {
           testLabel.textContent = error.message || "تعذر تغيير وضع التجربة";
         } finally {
           testToggle.disabled = false;
         }
-      });
+      };
     }
+    if (giftPanel.dataset.handlersBound === "true") {
+      refreshLiveGiftRecipients();
+      loadLiveGiftCatalog();
+      return giftPanel;
+    }
+    giftPanel.dataset.handlersBound = "true";
     const form = giftPanel.querySelector("[data-live-gift-form]");
     form.addEventListener("submit", async event => {
       event.preventDefault();
@@ -619,7 +630,7 @@ export function setupRoomsUI(client) {
       try {
         const roomId = liveRoomId;
         const isTestOwner = currentUser?.id === "493ca6a4-5856-49de-9d33-c2a4ff53524c";
-        if (isTestOwner && !testCoinModeEnabled) throw new Error("وضع التجربة متوقف. شغّله من زر التجربة أولاً.");
+        if (isTestOwner && !liveTestCoinModeEnabled) throw new Error("وضع التجربة متوقف أو لم يتم تحميله. شغّله من زر التجربة أولاً.");
         const { data, error } = await client.rpc(isTestOwner ? "send_test_gift" : "send_gift", {
           p_receiver_id: recipientId,
           p_gift_id: giftId,
@@ -1074,11 +1085,23 @@ export function setupRoomsUI(client) {
     refreshLiveGiftRecipients();
     localCameraOn = false;
     localMicrophoneOn = false;
-    // Connect the room first without opening camera/microphone automatically.
-    // Mobile browsers may reject camera startup and interrupt the broadcast flow.
-    // The host/guest can enable each device from the on-screen self controls.
-    localCameraOn = false;
-    localMicrophoneOn = false;
+    // Start the host camera after the broadcast has connected. Camera failures must
+    // never tear down the live room; the host can still enable it from self controls.
+    if (data.role === "host") {
+      try {
+        await room.localParticipant.setCameraEnabled(true, { facingMode: "user" });
+        localCameraOn = true;
+        const publication = [...room.localParticipant.videoTrackPublications.values()]
+          .find(item => item.track && !item.isMuted);
+        if (publication?.track && !el("[data-live-stage]")?.querySelector('.st-live-tile[data-local-track="true"]')) {
+          attachLiveTrack(publication.track, room.localParticipant, true);
+        }
+      } catch (cameraError) {
+        localCameraOn = false;
+        console.warn("تعذر تشغيل كاميرا صاحب البث تلقائيًا:", cameraError);
+        liveStatus("البث بدأ. اضغط «تشغيل الكاميرا» واسمح للمتصفح باستخدام الكاميرا.", true);
+      }
+    }
     room.remoteParticipants.forEach(participant => {
       participant.trackPublications.forEach(publication => {
         if (publication.isSubscribed && publication.track) attachLiveTrack(publication.track, participant, false);
