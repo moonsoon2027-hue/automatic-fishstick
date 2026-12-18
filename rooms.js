@@ -1069,6 +1069,7 @@ export function setupRoomsUI(client) {
     liveRoomRole = data.role;
     liveIsModerator = !!data.isModerator || data.role === "moderator";
     startLiveGiftScoreUpdates(data.roomId);
+    await getUser();
     await ensureLiveGiftPanel();
     refreshLiveGiftRecipients();
     localCameraOn = false;
