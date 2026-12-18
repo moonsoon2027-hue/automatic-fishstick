@@ -561,7 +561,7 @@ export function setupRoomsUI(client) {
     if (!liveGiftCatalog.length) catalog.textContent = "لا توجد هدايا مفعّلة حاليًا.";
   }
 
-  function ensureLiveGiftPanel() {
+  async function ensureLiveGiftPanel() {
     let giftPanel = el("[data-live-gift-panel]");
     if (giftPanel) return giftPanel;
     giftPanel = document.createElement("section");
@@ -1069,7 +1069,7 @@ export function setupRoomsUI(client) {
     liveRoomRole = data.role;
     liveIsModerator = !!data.isModerator || data.role === "moderator";
     startLiveGiftScoreUpdates(data.roomId);
-    ensureLiveGiftPanel();
+    await ensureLiveGiftPanel();
     refreshLiveGiftRecipients();
     localCameraOn = false;
     localMicrophoneOn = false;
