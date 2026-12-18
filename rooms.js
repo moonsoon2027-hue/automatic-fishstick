@@ -534,7 +534,18 @@ export function setupRoomsUI(client) {
     liveRoomId = data.roomId;
     liveRoomRole = data.role;
     if (data.role === "host" || data.role === "guest") {
-      await room.localParticipant.enableCameraAndMicrophone();
+      // Start audio and video independently: a camera failure must not abort the live room.
+      try {
+        await room.localParticipant.setMicrophoneEnabled(true);
+      } catch (audioError) {
+        console.warn("LiveKit microphone could not start", audioError);
+      }
+      try {
+        await room.localParticipant.setCameraEnabled(true);
+      } catch (videoError) {
+        console.warn("LiveKit camera could not start", videoError);
+        liveStatus("اتصلت بالبث بالصوت، لكن الكاميرا لم تعمل. راجع إذن الكاميرا أو أغلق أي تطبيق يستخدمها.", true);
+      }
       room.localParticipant.videoTrackPublications.forEach(publication => {
         if (publication.track) attachLiveTrack(publication.track, room.localParticipant, true);
       });
