@@ -412,6 +412,8 @@ export function setupRoomsUI(client) {
   let liveGiftScoreTimer = null;
   let liveGiftScoreRoomId = null;
   let guestRequestsPollTimer = null;
+  let guestApprovalPollTimer = null;
+  let guestApprovalCheckBusy = false;
 
   function stopLiveGiftScoreUpdates() {
     if (liveGiftScoreTimer) clearInterval(liveGiftScoreTimer);
@@ -1080,16 +1082,31 @@ export function setupRoomsUI(client) {
     }
   }
 
+  function stopGuestApprovalPolling() {
+    if (guestApprovalPollTimer) clearInterval(guestApprovalPollTimer);
+    guestApprovalPollTimer = null;
+    guestApprovalCheckBusy = false;
+  }
+
   async function requestGuestSeat(seatNumber) {
-    if (!liveRoomId) return;
+    if (!liveRoomId || liveRoomRole !== "viewer") return;
     const button = el("[data-live-request-seat]");
     if (button) button.disabled = true;
     try {
       await liveRequest({ action: "request_guest", roomId: liveRoomId, seatNumber });
       if (button) button.hidden = true;
-      el("[data-live-check-seat]").hidden = false;
+      const checkButton = el("[data-live-check-seat]");
+      if (checkButton) checkButton.hidden = false;
       panel.querySelectorAll(".st-seat-request").forEach(item => { item.disabled = true; item.textContent = "✓"; });
-      liveStatus("تم إرسال طلبك للمقعد رقم " + seatNumber + ". انتظر موافقة صاحب البث.");
+      liveStatus("تم إرسال طلبك للمقعد رقم " + seatNumber + ". ستنضم تلقائيًا بعد موافقة صاحب البث.");
+      stopGuestApprovalPolling();
+      guestApprovalPollTimer = setInterval(() => {
+        if (!liveRoom || liveRoomRole !== "viewer" || !liveRoomId) {
+          stopGuestApprovalPolling();
+          return;
+        }
+        checkGuestSeat(true);
+      }, 2500);
     } catch (error) {
       liveStatus(error.message || "تعذر إرسال الطلب.", true);
       if (button) button.disabled = false;
@@ -1097,22 +1114,27 @@ export function setupRoomsUI(client) {
     }
   }
 
-  async function checkGuestSeat() {
-    if (!liveRoomId) return;
+  async function checkGuestSeat(silent = false) {
+    if (!liveRoomId || liveRoomRole !== "viewer" || guestApprovalCheckBusy) return;
     const button = el("[data-live-check-seat]");
-    button.disabled = true;
+    if (button && !silent) button.disabled = true;
+    guestApprovalCheckBusy = true;
+    const roomId = liveRoomId;
     try {
-      const data = await liveRequest({ action: "join_guest", roomId: liveRoomId });
-      if (liveRoom) {
-        const previous = liveRoom;
-        liveRoom = null;
-        await previous.disconnect();
-      }
+      const data = await liveRequest({ action: "join_guest", roomId });
+      if (roomId !== liveRoomId || liveRoomRole !== "viewer") return;
+      stopGuestApprovalPolling();
+      const previous = liveRoom;
+      liveRoom = null;
+      if (previous) await previous.disconnect();
       await connectLiveRoom(data);
     } catch (error) {
-      liveStatus(error.message || "لم تتم الموافقة على المقعد بعد.", true);
+      // A 403 here means the host has not approved the request yet.
+      // Keep the viewer connected and retry automatically.
+      if (!silent) liveStatus(error.message || "لم تتم الموافقة على المقعد بعد.", true);
     } finally {
-      button.disabled = false;
+      guestApprovalCheckBusy = false;
+      if (button && !silent) button.disabled = false;
     }
   }
 
@@ -1165,6 +1187,7 @@ export function setupRoomsUI(client) {
         liveRoomId = null;
         liveRoomRole = null;
         if (guestRequestsPollTimer) { clearInterval(guestRequestsPollTimer); guestRequestsPollTimer = null; }
+        stopGuestApprovalPolling();
         liveIsModerator = false;
         localCameraOn = false;
         localMicrophoneOn = false;
@@ -1356,7 +1379,7 @@ export function setupRoomsUI(client) {
   });
 
   el("[data-live-request-seat]").addEventListener("click", requestGuestSeat);
-  el("[data-live-check-seat]").addEventListener("click", checkGuestSeat);
+  el("[data-live-check-seat]").addEventListener("click", () => checkGuestSeat(false));
   el("[data-live-refresh-requests]").addEventListener("click", refreshGuestRequests);
   el("[data-live-refresh]").addEventListener("click", loadLiveRooms);
 
