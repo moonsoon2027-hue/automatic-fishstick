@@ -143,7 +143,7 @@ export function setupRoomsUI(client) {
     @keyframes stGiftCaption { 0%,12%{opacity:0;transform:translateY(12px)} 25%,75%{opacity:1;transform:translateY(0)} 100%{opacity:0;transform:translateY(-10px)} }
     @keyframes stGiftFlash { 0%,100%{opacity:0} 12%,70%{opacity:1} }
     .st-live-gift-panel h4 { margin:0 0 7px;color:#8fffc0;font-size:14px; }
-    .st-test-coin-control {display:flex;align-items:center;justify-content:space-between;gap:8px;margin:7px 0;padding:8px;border:1px dashed rgba(255,210,90,.45);border-radius:9px;background:rgba(110,75,10,.12);color:#ffe19a;font-size:11px}.st-test-coin-control button{padding:7px 10px;border:0;border-radius:8px;background:#f4c95d;color:#241800;font-weight:900}
+    .st-test-coin-control[hidden]{display:none!important}.st-test-coin-control {display:flex;align-items:center;justify-content:space-between;gap:8px;margin:7px 0;padding:8px;border:1px dashed rgba(255,210,90,.45);border-radius:9px;background:rgba(110,75,10,.12);color:#ffe19a;font-size:11px}.st-test-coin-control button{padding:7px 10px;border:0;border-radius:8px;background:#f4c95d;color:#241800;font-weight:900}
     .st-live-gift-target { margin:0 0 9px;color:#d7f5e2;font-size:12px; }
     .st-live-gift-catalog { display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px; }
     .st-live-gift-card { min-width:0;min-height:66px;padding:7px 3px;border:1px solid rgba(76,230,151,.22);border-radius:10px;background:#0a1711;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:11px; }
@@ -574,10 +574,10 @@ export function setupRoomsUI(client) {
     const testControl = giftPanel.querySelector("[data-test-coin-control]");
     const testToggle = giftPanel.querySelector("[data-test-coin-toggle]");
     const testLabel = giftPanel.querySelector("[data-test-coin-label]");
-    if (currentUser?.id === "493ca6a4-5856-49de-9d33-c2a4ff53524c") {
+    const { data: modeData, error: modeError } = await client.rpc("get_test_coin_mode");
+    if (!modeError && modeData?.is_owner === true) {
       testControl.hidden = false;
-      const { data: modeData, error: modeError } = await client.rpc("get_test_coin_mode");
-      testCoinModeEnabled = !modeError && !!modeData?.enabled && !!modeData?.unlimited;
+      testCoinModeEnabled = !!modeData?.enabled && !!modeData?.unlimited;
       testLabel.textContent = testCoinModeEnabled ? "👑 رصيد تجربة مفتوح — لا خصم ولا أرباح حقيقية" : "وضع التجربة متوقف";
       testToggle.textContent = testCoinModeEnabled ? "إيقاف التجربة" : "تشغيل التجربة";
       testToggle.addEventListener("click", async () => {
