@@ -131,6 +131,13 @@ export function setupRoomsUI(client) {
     .st-live-tile audio { display:none; }
     .st-live-tile small { position:absolute;right:6px;bottom:6px;padding:3px 7px;border-radius:6px;background:rgba(0,0,0,.65);color:#fff; }
     .st-live-tile .st-live-gift-score { right:auto;left:6px;top:6px;bottom:auto;background:rgba(9,25,18,.82);border:1px solid rgba(76,230,151,.45);color:#8fffc0;font-size:10px;font-weight:900;direction:ltr; }
+    .st-live-gift-panel { margin:9px 0;padding:11px;border:1px solid rgba(76,230,151,.25);border-radius:12px;background:#102019;text-align:right; }
+    .st-live-gift-panel h4 { margin:0 0 8px;color:#8fffc0;font-size:13px; }
+    .st-live-gift-form { display:grid;grid-template-columns:1fr 1fr 72px auto;gap:6px;align-items:center; }
+    .st-live-gift-form select,.st-live-gift-form input { min-width:0;width:100%;height:38px;padding:6px;border:1px solid rgba(76,230,151,.25);border-radius:8px;background:#08130e;color:#fff;font-size:11px; }
+    .st-live-gift-form button { height:38px;padding:6px 10px;border:0;border-radius:8px;background:#20c978;color:#06160d;font-size:11px;font-weight:900; }
+    .st-live-gift-form button:disabled { opacity:.55; }
+    .st-live-gift-message { min-height:16px;margin:6px 0 0;color:#a9cbb8;font-size:11px; }
     .st-guest-grid { display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:8px 0; }
     .st-guest-seat { min-height:58px;padding:5px 3px;border:1px dashed rgba(32,229,223,.4);border-radius:11px;background:linear-gradient(145deg,#142633,#0b141d);color:#9ba8b5;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;font-size:11px; }
     .st-guest-seat b { color:#20e5df;font-size:17px; }
@@ -421,6 +428,107 @@ export function setupRoomsUI(client) {
     }, 3000);
   }
 
+  let liveGiftCatalog = [];
+
+  function refreshLiveGiftRecipients() {
+    const select = el("[data-live-gift-recipient]");
+    if (!select || !liveRoom) return;
+    const previous = select.value;
+    const participants = [];
+    const add = participant => {
+      const id = String(participant?.identity || "");
+      if (!id || id === String(liveRoom.localParticipant?.identity || "")) return;
+      if (!participants.some(item => item.id === id)) {
+        participants.push({ id, name: participant.name || "مشارك" });
+      }
+    };
+    liveRoom.remoteParticipants.forEach(add);
+    select.replaceChildren(new Option("اختر المستلم", ""));
+    participants.forEach(participant => select.add(new Option(participant.name, participant.id)));
+    if (participants.some(participant => participant.id === previous)) select.value = previous;
+    if (!participants.length) select.add(new Option("لا يوجد مشاركون آخرون الآن", ""));
+  }
+
+  async function loadLiveGiftCatalog() {
+    const panel = el("[data-live-gift-panel]");
+    const select = el("[data-live-gift-choice]");
+    const message = el("[data-live-gift-message]");
+    if (!panel || !select) return;
+    const { data, error } = await client.from("gift_catalog")
+      .select("id,name,emoji,price_coins")
+      .eq("active", true)
+      .order("price_coins", { ascending: true });
+    if (error) {
+      if (message) message.textContent = "تعذر تحميل الهدايا: " + error.message;
+      return;
+    }
+    liveGiftCatalog = data || [];
+    select.replaceChildren(new Option("اختر الهدية", ""));
+    liveGiftCatalog.forEach(gift => {
+      const label = (gift.emoji || "🎁") + " " + gift.name + " — " + Number(gift.price_coins || 0) + " كوين";
+      select.add(new Option(label, gift.id));
+    });
+    if (!liveGiftCatalog.length && message) message.textContent = "لا توجد هدايا مفعّلة حاليًا.";
+  }
+
+  function ensureLiveGiftPanel() {
+    let panel = el("[data-live-gift-panel]");
+    if (panel) return panel;
+    panel = document.createElement("section");
+    panel.className = "st-live-gift-panel";
+    panel.dataset.liveGiftPanel = "true";
+    panel.innerHTML = '<h4>🎁 إرسال هدية أثناء البث</h4><form class="st-live-gift-form" data-live-gift-form><select data-live-gift-recipient required aria-label="مستلم الهدية"></select><select data-live-gift-choice required aria-label="الهدية"></select><input data-live-gift-quantity type="number" min="1" max="1000" step="1" value="1" aria-label="الكمية" required><button type="submit" data-live-gift-send>إرسال</button></form><p class="st-live-gift-message" data-live-gift-message role="status"></p>';
+    const stage = el("[data-live-stage]");
+    if (stage) stage.insertAdjacentElement("afterend", panel);
+    const form = panel.querySelector("[data-live-gift-form]");
+    form.addEventListener("submit", async event => {
+      event.preventDefault();
+      const recipientId = panel.querySelector("[data-live-gift-recipient]").value;
+      const giftId = panel.querySelector("[data-live-gift-choice]").value;
+      const quantity = Number(panel.querySelector("[data-live-gift-quantity]").value);
+      const button = panel.querySelector("[data-live-gift-send]");
+      const message = panel.querySelector("[data-live-gift-message]");
+      const gift = liveGiftCatalog.find(item => String(item.id) === String(giftId));
+      if (!liveRoomId || !liveRoom || !recipientId || !gift) {
+        message.textContent = "اختر مستلمًا وهدية أولاً.";
+        return;
+      }
+      if (!Number.isInteger(quantity) || quantity < 1 || quantity > 1000) {
+        message.textContent = "الكمية لازم تكون من 1 إلى 1000.";
+        return;
+      }
+      const total = Number(gift.price_coins || 0) * quantity;
+      if (!window.confirm("إرسال " + quantity + " من " + gift.name + " مقابل " + total + " كوين؟")) return;
+      button.disabled = true;
+      message.textContent = "جارٍ إرسال الهدية...";
+      try {
+        const roomId = liveRoomId;
+        const { data, error } = await client.rpc("send_gift", {
+          p_receiver_id: recipientId,
+          p_gift_id: giftId,
+          p_quantity: quantity,
+          p_room_id: roomId
+        });
+        if (error) throw error;
+        if (!data?.success) throw new Error("لم يؤكد الخادم إرسال الهدية.");
+        message.textContent = "تم إرسال الهدية وخصم " + Number(data.total_coins || total).toLocaleString("ar-EG") + " كوين.";
+        await refreshLiveGiftScores(roomId);
+      } catch (error) {
+        message.textContent = "تعذر إرسال الهدية: " + (error.message || "خطأ غير معروف");
+      } finally {
+        button.disabled = false;
+      }
+    });
+    refreshLiveGiftRecipients();
+    loadLiveGiftCatalog();
+    return panel;
+  }
+
+  function clearLiveGiftPanel() {
+    el("[data-live-gift-panel]")?.remove();
+    liveGiftCatalog = [];
+  }
+
   async function liveRequest(payload) {
     const { data, error } = await client.functions.invoke("livekit-token", { body: payload });
     if (error) {
@@ -448,6 +556,7 @@ export function setupRoomsUI(client) {
   function clearLiveStage() {
     const stage = el("[data-live-stage]");
     if (stage) stage.replaceChildren();
+    clearLiveGiftPanel();
   }
 
   function attachLiveTrack(track, participant, local = false) {
@@ -781,8 +890,8 @@ export function setupRoomsUI(client) {
     room.on(RoomEvent.TrackSubscribed, (track, _publication, participant) => {
       attachLiveTrack(track, participant, false);
     });
-    room.on(RoomEvent.ParticipantConnected, () => { renderGuestSeats(room); if (liveRoomRole === "host") refreshModeratorPanel(); });
-    room.on(RoomEvent.ParticipantDisconnected, () => { renderGuestSeats(room); if (liveRoomRole === "host") refreshModeratorPanel(); });
+    room.on(RoomEvent.ParticipantConnected, () => { renderGuestSeats(room); refreshLiveGiftRecipients(); if (liveRoomRole === "host") refreshModeratorPanel(); });
+    room.on(RoomEvent.ParticipantDisconnected, () => { renderGuestSeats(room); refreshLiveGiftRecipients(); if (liveRoomRole === "host") refreshModeratorPanel(); });
     room.on(RoomEvent.TrackMuted, () => renderGuestSeats(room));
     room.on(RoomEvent.TrackUnmuted, () => renderGuestSeats(room));
     room.on(RoomEvent.TrackUnsubscribed, track => {
@@ -807,6 +916,8 @@ export function setupRoomsUI(client) {
     liveRoomRole = data.role;
     liveIsModerator = !!data.isModerator || data.role === "moderator";
     startLiveGiftScoreUpdates(data.roomId);
+    ensureLiveGiftPanel();
+    refreshLiveGiftRecipients();
     localCameraOn = false;
     localMicrophoneOn = false;
     // Connect the room first without opening camera/microphone automatically.
