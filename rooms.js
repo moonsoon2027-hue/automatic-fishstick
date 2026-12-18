@@ -765,7 +765,7 @@ export function setupRoomsUI(client) {
     const grid = el("[data-live-guest-grid]");
     if (!grid) return;
     grid.replaceChildren();
-    const guests = room ? [...room.remoteParticipants.values()].filter(participant => participant.permissions?.canPublish) : [];
+    const guests = room ? [...room.remoteParticipants.values()].filter(participant => participant.permissions?.canPublish !== false) : [];
     const canControl = liveRoomRole === "host" || liveIsModerator;
     for (let i = 1; i <= 6; i++) {
       const participant = guests[i - 1];
@@ -1053,11 +1053,14 @@ export function setupRoomsUI(client) {
     }
     room.on(RoomEvent.TrackSubscribed, (track, _publication, participant) => {
       attachLiveTrack(track, participant, false);
+      renderGuestSeats(room);
+      refreshLiveGiftRecipients();
     });
     room.on(RoomEvent.ParticipantConnected, () => { renderGuestSeats(room); refreshLiveGiftRecipients(); if (liveRoomRole === "host") refreshModeratorPanel(); });
     room.on(RoomEvent.ParticipantDisconnected, () => { renderGuestSeats(room); refreshLiveGiftRecipients(); if (liveRoomRole === "host") refreshModeratorPanel(); });
     room.on(RoomEvent.TrackMuted, () => renderGuestSeats(room));
     room.on(RoomEvent.TrackUnmuted, () => renderGuestSeats(room));
+    if (RoomEvent.ParticipantPermissionsChanged) room.on(RoomEvent.ParticipantPermissionsChanged, () => renderGuestSeats(room));
     room.on(RoomEvent.TrackUnsubscribed, track => {
       track.detach().forEach(element => element.closest(".st-live-tile")?.remove());
     });
