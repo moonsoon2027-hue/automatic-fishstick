@@ -789,13 +789,14 @@ export function setupRoomsUI(client) {
       const label = document.createElement("span");
       label.textContent = participant ? (participant.name || participant.identity || "ضيف") : "مقعد شاغر";
       seat.append(number, label);
-      if (!participant && liveRoomRole === "viewer") {
+      if (!participant && (liveRoomRole === "viewer" || liveRoomRole === "host")) {
         const request = document.createElement("button");
         request.type = "button";
         request.className = "st-seat-request";
         request.textContent = "+";
-        request.setAttribute("aria-label", "طلب الانضمام إلى المقعد رقم " + i);
-        request.title = "اطلب هذا المقعد";
+        request.setAttribute("aria-label", liveRoomRole === "host" ? "المقعد رقم " + i + " متاح لطلبات الضيوف" : "طلب الانضمام إلى المقعد رقم " + i);
+        request.title = liveRoomRole === "host" ? "متاح لطلبات الضيوف" : "اطلب هذا المقعد";
+        if (liveRoomRole === "host") request.disabled = true;
         request.addEventListener("click", event => {
           event.stopPropagation();
           request.disabled = true;
