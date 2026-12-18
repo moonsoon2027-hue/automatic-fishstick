@@ -690,36 +690,11 @@ export function setupRoomsUI(client) {
     liveIsModerator = !!data.isModerator || data.role === "moderator";
     localCameraOn = false;
     localMicrophoneOn = false;
-    if (data.role === "host" || data.role === "guest") {
-      // Start audio and video independently: a camera failure must not abort the live room.
-      try {
-        await room.localParticipant.setMicrophoneEnabled(true);
-        localMicrophoneOn = true;
-      } catch (audioError) {
-        console.warn("LiveKit microphone could not start", audioError);
-      }
-      try {
-        await room.localParticipant.setCameraEnabled(true);
-        localCameraOn = true;
-      } catch (videoError) {
-        console.error("LiveKit camera start diagnostic", {
-          name: videoError?.name,
-          message: videoError?.message,
-          cause: videoError?.cause?.message || String(videoError?.cause || ""),
-          constraint: videoError?.constraint,
-          stack: videoError?.stack
-        });
-        const detail = [
-          videoError?.name || "CameraError",
-          videoError?.message || "Unknown camera error",
-          videoError?.cause?.message || ""
-        ].filter(Boolean).join(" — ");
-        liveStatus("اتصلت بالبث، لكن الكاميرا فشلت: " + detail, true);
-      }
-      room.localParticipant.videoTrackPublications.forEach(publication => {
-        if (publication.track) attachLiveTrack(publication.track, room.localParticipant, true);
-      });
-    }
+    // Connect the room first without opening camera/microphone automatically.
+    // Mobile browsers may reject camera startup and interrupt the broadcast flow.
+    // The host/guest can enable each device from the on-screen self controls.
+    localCameraOn = false;
+    localMicrophoneOn = false;
     room.remoteParticipants.forEach(participant => {
       participant.trackPublications.forEach(publication => {
         if (publication.isSubscribed && publication.track) attachLiveTrack(publication.track, participant, false);
