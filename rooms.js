@@ -424,15 +424,32 @@ export function setupRoomsUI(client) {
     if (media.tagName === "VIDEO") {
       media.playsInline = true;
       media.setAttribute("playsinline", "");
-      media.muted = local;
+      media.setAttribute("webkit-playsinline", "");
+      // Keep video elements muted so mobile browsers allow remote video autoplay.
+      // Audio is delivered by its own LiveKit audio track.
+      media.muted = true;
+      media.defaultMuted = true;
+      media.controls = false;
+      media.style.cssText = "display:block;width:100%;height:100%;object-fit:cover;background:#080f17;";
     }
     tile.append(media);
     const name = document.createElement("small");
     name.textContent = local ? "صاحب البث" : (participant.name || participant.identity || "مشارك");
     tile.append(name);
     stage.append(tile);
-    const playResult = media.play?.();
-    if (playResult && typeof playResult.catch === "function") playResult.catch(() => {});
+    const tryPlay = () => {
+      const playResult = media.play?.();
+      if (playResult && typeof playResult.catch === "function") {
+        playResult.catch(() => {
+          // Retry when the browser has received enough media data to start playback.
+        });
+      }
+    };
+    if (media.tagName === "VIDEO") {
+      media.addEventListener("loadedmetadata", tryPlay, { once: true });
+      media.addEventListener("canplay", tryPlay, { once: true });
+    }
+    tryPlay();
   }
 
   function renderGuestSeats(room = liveRoom) {
