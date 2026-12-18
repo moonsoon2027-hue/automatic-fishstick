@@ -414,18 +414,24 @@ export function setupRoomsUI(client) {
     stage.append(tile);
   }
 
-  function renderGuestSeats() {
+  function renderGuestSeats(room = liveRoom) {
     const grid = el("[data-live-guest-grid]");
     if (!grid) return;
     grid.replaceChildren();
+    const guests = room ? [...room.remoteParticipants.values()].filter(participant => participant.permissions?.canPublish) : [];
     for (let i = 1; i <= 8; i++) {
       const seat = document.createElement("div");
       seat.className = "st-guest-seat";
       const number = document.createElement("b");
       number.textContent = String(i);
       const label = document.createElement("span");
-      label.textContent = "مقعد شاغر";
+      label.textContent = guests[i - 1] ? (guests[i - 1].name || guests[i - 1].identity || "ضيف") : "مقعد شاغر";
       seat.append(number, label);
+      if (guests[i - 1]) {
+        seat.style.borderStyle = "solid";
+        seat.style.borderColor = "rgba(32,229,223,.7)";
+        seat.style.color = "#fff";
+      }
       grid.append(seat);
     }
   }
@@ -509,6 +515,8 @@ export function setupRoomsUI(client) {
     room.on(RoomEvent.TrackSubscribed, (track, _publication, participant) => {
       attachLiveTrack(track, participant, false);
     });
+    room.on(RoomEvent.ParticipantConnected, () => renderGuestSeats(room));
+    room.on(RoomEvent.ParticipantDisconnected, () => renderGuestSeats(room));
     room.on(RoomEvent.TrackUnsubscribed, track => {
       track.detach().forEach(element => element.closest(".st-live-tile")?.remove());
     });
