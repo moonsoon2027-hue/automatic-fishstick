@@ -143,6 +143,7 @@ export function setupRoomsUI(client) {
     @keyframes stGiftCaption { 0%,12%{opacity:0;transform:translateY(12px)} 25%,75%{opacity:1;transform:translateY(0)} 100%{opacity:0;transform:translateY(-10px)} }
     @keyframes stGiftFlash { 0%,100%{opacity:0} 12%,70%{opacity:1} }
     .st-live-gift-panel h4 { margin:0 0 7px;color:#8fffc0;font-size:14px; }
+    .st-test-coin-control {display:flex;align-items:center;justify-content:space-between;gap:8px;margin:7px 0;padding:8px;border:1px dashed rgba(255,210,90,.45);border-radius:9px;background:rgba(110,75,10,.12);color:#ffe19a;font-size:11px}.st-test-coin-control button{padding:7px 10px;border:0;border-radius:8px;background:#f4c95d;color:#241800;font-weight:900}
     .st-live-gift-target { margin:0 0 9px;color:#d7f5e2;font-size:12px; }
     .st-live-gift-catalog { display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px; }
     .st-live-gift-card { min-width:0;min-height:66px;padding:7px 3px;border:1px solid rgba(76,230,151,.22);border-radius:10px;background:#0a1711;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:11px; }
@@ -566,9 +567,34 @@ export function setupRoomsUI(client) {
     giftPanel = document.createElement("section");
     giftPanel.className = "st-live-gift-panel";
     giftPanel.dataset.liveGiftPanel = "true";
-    giftPanel.innerHTML = '<h4>🎁 صندوق الهدايا</h4><p class="st-live-gift-target" data-live-gift-target>اضغط على مربع الضيف أو صورته لاختيار المستلم</p><div class="st-live-gift-catalog" data-live-gift-catalog><p class="st-live-gift-message">جارٍ تحميل الهدايا...</p></div><form class="st-live-gift-form" data-live-gift-form><input data-live-gift-quantity type="number" min="1" max="1000" step="1" value="1" aria-label="الكمية" required><button type="submit" data-live-gift-send disabled>اختار المستلم والهدية</button></form><p class="st-live-gift-message" data-live-gift-message role="status"></p>';
+    giftPanel.innerHTML = '<h4>🎁 صندوق الهدايا</h4><div class="st-test-coin-control" data-test-coin-control hidden><span data-test-coin-label>كوينز تجربة مفتوحة</span><button type="button" data-test-coin-toggle>إيقاف التجربة</button></div><p class="st-live-gift-target" data-live-gift-target>اضغط على مربع الضيف أو صورته لاختيار المستلم</p><div class="st-live-gift-catalog" data-live-gift-catalog><p class="st-live-gift-message">جارٍ تحميل الهدايا...</p></div><form class="st-live-gift-form" data-live-gift-form><input data-live-gift-quantity type="number" min="1" max="1000" step="1" value="1" aria-label="الكمية" required><button type="submit" data-live-gift-send disabled>اختار المستلم والهدية</button></form><p class="st-live-gift-message" data-live-gift-message role="status"></p>';
     const guestGrid = el("[data-live-guest-grid]");
     if (guestGrid) guestGrid.insertAdjacentElement("afterend", giftPanel);
+    let testCoinModeEnabled = false;
+    const testControl = giftPanel.querySelector("[data-test-coin-control]");
+    const testToggle = giftPanel.querySelector("[data-test-coin-toggle]");
+    const testLabel = giftPanel.querySelector("[data-test-coin-label]");
+    if (currentUser?.id === "493ca6a4-5856-49de-9d33-c2a4ff53524c") {
+      testControl.hidden = false;
+      const { data: modeData, error: modeError } = await client.rpc("get_test_coin_mode");
+      testCoinModeEnabled = !modeError && !!modeData?.enabled && !!modeData?.unlimited;
+      testLabel.textContent = testCoinModeEnabled ? "👑 رصيد تجربة مفتوح — لا خصم ولا أرباح حقيقية" : "وضع التجربة متوقف";
+      testToggle.textContent = testCoinModeEnabled ? "إيقاف التجربة" : "تشغيل التجربة";
+      testToggle.addEventListener("click", async () => {
+        testToggle.disabled = true;
+        try {
+          const { data, error } = await client.rpc("set_test_coin_mode", { p_enabled: !testCoinModeEnabled });
+          if (error) throw error;
+          testCoinModeEnabled = !!data?.enabled;
+          testLabel.textContent = testCoinModeEnabled ? "👑 رصيد تجربة مفتوح — لا خصم ولا أرباح حقيقية" : "وضع التجربة متوقف";
+          testToggle.textContent = testCoinModeEnabled ? "إيقاف التجربة" : "تشغيل التجربة";
+        } catch (error) {
+          testLabel.textContent = error.message || "تعذر تغيير وضع التجربة";
+        } finally {
+          testToggle.disabled = false;
+        }
+      });
+    }
     const form = giftPanel.querySelector("[data-live-gift-form]");
     form.addEventListener("submit", async event => {
       event.preventDefault();
@@ -592,7 +618,9 @@ export function setupRoomsUI(client) {
       message.textContent = "جارٍ إرسال الهدية...";
       try {
         const roomId = liveRoomId;
-        const { data, error } = await client.rpc("send_gift", {
+        const isTestOwner = currentUser?.id === "493ca6a4-5856-49de-9d33-c2a4ff53524c";
+        if (isTestOwner && !testCoinModeEnabled) throw new Error("وضع التجربة متوقف. شغّله من زر التجربة أولاً.");
+        const { data, error } = await client.rpc(isTestOwner ? "send_test_gift" : "send_gift", {
           p_receiver_id: recipientId,
           p_gift_id: giftId,
           p_quantity: quantity,
@@ -600,7 +628,9 @@ export function setupRoomsUI(client) {
         });
         if (error) throw error;
         if (!data?.success) throw new Error("لم يؤكد الخادم إرسال الهدية.");
-        message.textContent = "تم إرسال الهدية وخصم " + Number(data.total_coins || total).toLocaleString("ar-EG") + " كوين.";
+        message.textContent = data?.test_mode
+          ? "🎁 تم إرسال هدية تجريبية بقيمة " + Number(data.total_coins || total).toLocaleString("ar-EG") + " كوين — بدون خصم أو أرباح حقيقية."
+          : "تم إرسال الهدية وخصم " + Number(data.total_coins || total).toLocaleString("ar-EG") + " كوين.";
         const effectMessage = {
           type: "sinatok-live-gift",
           giftId: String(gift.id),
