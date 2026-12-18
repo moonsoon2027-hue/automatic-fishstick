@@ -55,7 +55,7 @@ export function setupRoomsUI(client) {
         <p class="st-room-status" role="status" data-live-status></p>
         <section class="st-live-active" data-live-active hidden>
           <div class="st-live-stage" data-live-stage></div>
-          <div class="st-guest-grid" data-live-guest-grid aria-label="مقاعد الضيوف الثمانية"></div>
+          <div class="st-guest-grid" data-live-guest-grid aria-label="مقاعد الضيوف الستة"></div>
           <div class="st-live-self-controls" data-live-self-controls hidden><strong>تحكمك الشخصي</strong><button type="button" data-self-camera>إيقاف الكاميرا</button><button type="button" data-self-mic>كتم الميكروفون</button></div>
           <section class="st-live-moderator-panel" data-live-moderator-panel hidden><h4>إدارة مشرفي البث</h4><div data-live-moderator-list></div></section>
           <button type="button" class="st-live-seat-action" data-live-request-seat hidden>＋ اطلب الانضمام كضيف</button>
@@ -431,7 +431,7 @@ export function setupRoomsUI(client) {
     grid.replaceChildren();
     const guests = room ? [...room.remoteParticipants.values()].filter(participant => participant.permissions?.canPublish) : [];
     const canControl = liveRoomRole === "host" || liveIsModerator;
-    for (let i = 1; i <= 8; i++) {
+    for (let i = 1; i <= 6; i++) {
       const participant = guests[i - 1];
       const seat = document.createElement("div");
       seat.className = "st-guest-seat";
@@ -499,7 +499,7 @@ export function setupRoomsUI(client) {
     if (!liveRoom) return;
     const next = !localCameraOn;
     try {
-      await liveRoom.localParticipant.setCameraEnabled(next);
+      await liveRoom.localParticipant.setCameraEnabled(next, next ? { facingMode: "user" } : undefined);
       localCameraOn = next;
       const stage = el("[data-live-stage]");
       if (stage) {
@@ -516,7 +516,7 @@ export function setupRoomsUI(client) {
       refreshSelfControlLabels();
       liveStatus(next ? "الكاميرا تعمل الآن." : "تم إيقاف الكاميرا.");
     } catch (error) {
-      liveStatus(error.message || "تعذر تغيير حالة الكاميرا.", true);
+      liveStatus("تعذر تشغيل الكاميرا (" + (error.name || "Error") + "): " + (error.message || "راجع إذن الكاميرا من المتصفح."), true);
     }
   });
 
@@ -747,7 +747,7 @@ export function setupRoomsUI(client) {
     renderGuestSeats();
     if (data.role === "host") await refreshModeratorPanel();
     if (data.role === "host") await refreshGuestRequests();
-    liveStatus(data.role === "host" ? "البث بدأ. لديك ٨ مقاعد للضيوف." : data.role === "guest" ? "انضممت كضيف. يمكنك التحكم في الكاميرا والميكروفون." : data.role === "moderator" ? "انضممت كمشرف. يمكنك إدارة صوت وكاميرا الضيوف." : "تم الاتصال بالبث المباشر.");
+    liveStatus(data.role === "host" ? "البث بدأ. لديك ٦ مقاعد للضيوف." : data.role === "guest" ? "انضممت كضيف. يمكنك التحكم في الكاميرا والميكروفون." : data.role === "moderator" ? "انضممت كمشرف. يمكنك إدارة صوت وكاميرا الضيوف." : "تم الاتصال بالبث المباشر.");
   }
 
   async function loadLiveRooms() {
