@@ -716,8 +716,9 @@ export function setupRoomsUI(client) {
     if (!participant) return "ضيف";
     let metadata = {};
     try { metadata = JSON.parse(participant.metadata || "{}"); } catch { /* ignore invalid metadata */ }
-    const fromMetadata = metadata.display_name || metadata.displayName || metadata.username || metadata.name;
-    return fromMetadata || liveParticipantNames.get(String(participant.identity)) || (participant.name && participant.name !== participant.identity ? participant.name : "ضيف");
+    const isUuid = value => /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(String(value || "").trim());
+    const candidates = [metadata.display_name, metadata.displayName, metadata.username, metadata.name, liveParticipantNames.get(String(participant.identity)), participant.name];
+    return candidates.find(value => value && String(value).trim() !== String(participant.identity || "").trim() && !isUuid(value)) || "ضيف";
   }
 
   async function loadLiveParticipantNames(room = liveRoom) {
@@ -800,6 +801,16 @@ export function setupRoomsUI(client) {
     if (!grid) return;
     grid.replaceChildren();
     const guests = room ? [...room.remoteParticipants.values()].filter(participant => participant.permissions?.canPublish === true || (() => { try { const seat = Number(JSON.parse(participant.metadata || "{}").seatNumber); return Number.isInteger(seat) && seat >= 1 && seat <= 6; } catch { return false; } })()) : [];
+    // A guest's own participant is local, so include it in the seat grid on that device too.
+    if (room?.localParticipant && liveRoomRole === "guest") {
+      try {
+        const ownSeat = Number(JSON.parse(room.localParticipant.metadata || "{}").seatNumber);
+        if (Number.isInteger(ownSeat) && ownSeat >= 1 && ownSeat <= 6 &&
+            !guests.some(participant => participant.identity === room.localParticipant.identity)) {
+          guests.push(room.localParticipant);
+        }
+      } catch { /* local participant may not have seat metadata */ }
+    }
     const assignedGuests = new Map();
     const unassignedGuests = [];
     guests.forEach(participant => {
