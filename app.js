@@ -1835,9 +1835,14 @@ async function initializeSupabase() {
   let createClient;
   try {
     ({ createClient } = await import("https://esm.sh/@supabase/supabase-js@2"));
-  } catch {
-    showStatus("تعذر تحميل مكتبة Supabase. تحقق من اتصال الإنترنت.", { error: true });
-    return;
+  } catch (primaryError) {
+    try {
+      ({ createClient } = await import("https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm"));
+    } catch (fallbackError) {
+      console.error("Supabase SDK failed to load from both CDNs", primaryError, fallbackError);
+      showStatus("تعذر تحميل خدمات سيناتوك. أعد تحميل الصفحة أو تحقق من اتصال الإنترنت.", { error: true });
+      return;
+    }
   }
 
   const supabase = createClient(supabaseUrl, publishableKey, {
