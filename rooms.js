@@ -132,6 +132,16 @@ export function setupRoomsUI(client) {
     .st-live-tile small { position:absolute;right:6px;bottom:6px;padding:3px 7px;border-radius:6px;background:rgba(0,0,0,.65);color:#fff; }
     .st-live-tile .st-live-gift-score { right:auto;left:6px;top:6px;bottom:auto;background:rgba(9,25,18,.82);border:1px solid rgba(76,230,151,.45);color:#8fffc0;font-size:10px;font-weight:900;direction:ltr; }
     .st-live-gift-panel { margin:10px 0;padding:12px;border:1px solid rgba(76,230,151,.3);border-radius:14px;background:linear-gradient(145deg,#10251b,#0a1711);text-align:right; }
+    .st-live-gift-effect { position:absolute;z-index:50;inset:0;display:grid;place-items:center;overflow:hidden;pointer-events:none;background:radial-gradient(circle,rgba(10,10,20,.12),transparent 70%);animation:stGiftFlash 2.8s ease-out forwards; }
+    .st-live-gift-effect .st-gift-main { position:relative;z-index:2;font-size:clamp(72px,22vw,150px);filter:drop-shadow(0 8px 20px rgba(255,220,90,.6));animation:stGiftPop 2.6s cubic-bezier(.16,.8,.25,1) forwards; }
+    .st-live-gift-effect .st-gift-caption { position:absolute;z-index:3;top:12%;left:8%;right:8%;text-align:center;color:#fff;font-size:15px;font-weight:900;text-shadow:0 2px 8px #000;animation:stGiftCaption 2.8s ease-out forwards; }
+    .st-live-gift-effect .st-gift-particle { position:absolute;left:var(--x);top:var(--y);font-size:clamp(22px,7vw,42px);animation:stGiftParticle var(--duration) ease-out forwards;animation-delay:var(--delay); }
+    .st-live-gift-effect.st-gift-fireworks { background:radial-gradient(circle,rgba(255,180,30,.24),rgba(30,10,60,.18),transparent 75%); }
+    .st-live-gift-effect.st-gift-royal .st-gift-main { filter:drop-shadow(0 0 28px gold); }
+    @keyframes stGiftPop { 0%{transform:scale(.05) rotate(-25deg);opacity:0} 18%{transform:scale(1.25) rotate(8deg);opacity:1} 35%{transform:scale(1) rotate(0)} 78%{transform:scale(1.05) translateY(-8px);opacity:1} 100%{transform:scale(.7) translateY(-70px);opacity:0} }
+    @keyframes stGiftParticle { 0%{transform:translate(0,25px) scale(.2) rotate(0);opacity:0} 20%{opacity:1} 100%{transform:translate(var(--dx),-180px) scale(1.2) rotate(220deg);opacity:0} }
+    @keyframes stGiftCaption { 0%,12%{opacity:0;transform:translateY(12px)} 25%,75%{opacity:1;transform:translateY(0)} 100%{opacity:0;transform:translateY(-10px)} }
+    @keyframes stGiftFlash { 0%,100%{opacity:0} 12%,70%{opacity:1} }
     .st-live-gift-panel h4 { margin:0 0 7px;color:#8fffc0;font-size:14px; }
     .st-live-gift-target { margin:0 0 9px;color:#d7f5e2;font-size:12px; }
     .st-live-gift-catalog { display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px; }
@@ -474,6 +484,40 @@ export function setupRoomsUI(client) {
     });
   }
 
+  function showLiveGiftEffect(payload) {
+    const stage = el("[data-live-stage]");
+    if (!stage || !payload || payload.type !== "sinatok-live-gift") return;
+    const emoji = String(payload.emoji || "🎁").slice(0, 8);
+    const name = String(payload.name || "هدية").slice(0, 40);
+    const sender = String(payload.senderName || "أحد المتابعين").slice(0, 50);
+    const recipient = String(payload.recipientName || "ضيف").slice(0, 50);
+    const effect = document.createElement("div");
+    effect.className = "st-live-gift-effect";
+    if (["🎆","🎇","🚀"].includes(emoji)) effect.classList.add("st-gift-fireworks");
+    if (["👑","🦁","🏰","💎","🏎️"].includes(emoji)) effect.classList.add("st-gift-royal");
+    const main = document.createElement("div");
+    main.className = "st-gift-main";
+    main.textContent = emoji;
+    const caption = document.createElement("div");
+    caption.className = "st-gift-caption";
+    caption.textContent = sender + " أرسل " + name + " إلى " + recipient;
+    effect.append(main, caption);
+    const particles = ["💖","✨","⭐","💫",emoji,"🌟"];
+    for (let i = 0; i < 12; i++) {
+      const particle = document.createElement("span");
+      particle.className = "st-gift-particle";
+      particle.textContent = particles[i % particles.length];
+      particle.style.setProperty("--x", (5 + Math.random() * 90) + "%");
+      particle.style.setProperty("--y", (35 + Math.random() * 55) + "%");
+      particle.style.setProperty("--dx", ((Math.random() - .5) * 150) + "px");
+      particle.style.setProperty("--duration", (1.2 + Math.random() * 1.2) + "s");
+      particle.style.setProperty("--delay", (Math.random() * .35) + "s");
+      effect.append(particle);
+    }
+    stage.append(effect);
+    window.setTimeout(() => effect.remove(), 3000);
+  }
+
   async function loadLiveGiftCatalog() {
     const giftPanel = el("[data-live-gift-panel]");
     const catalog = el("[data-live-gift-catalog]");
@@ -557,6 +601,23 @@ export function setupRoomsUI(client) {
         if (error) throw error;
         if (!data?.success) throw new Error("لم يؤكد الخادم إرسال الهدية.");
         message.textContent = "تم إرسال الهدية وخصم " + Number(data.total_coins || total).toLocaleString("ar-EG") + " كوين.";
+        const effectMessage = {
+          type: "sinatok-live-gift",
+          giftId: String(gift.id),
+          name: gift.name,
+          emoji: gift.emoji || "🎁",
+          senderName: currentUser?.user_metadata?.full_name || currentUser?.user_metadata?.name || "أحد المتابعين",
+          recipientName: selectedLiveGiftRecipient?.name || "ضيف"
+        };
+        showLiveGiftEffect(effectMessage);
+        try {
+          if (liveRoom?.localParticipant) {
+            const packet = new TextEncoder().encode(JSON.stringify(effectMessage));
+            await liveRoom.localParticipant.publishData(packet, { reliable: true });
+          }
+        } catch (broadcastError) {
+          console.warn("تعذر بث حركة الهدية لباقي المشاهدين:", broadcastError);
+        }
         await refreshLiveGiftScores(roomId);
       } catch (error) {
         message.textContent = "تعذر إرسال الهدية: " + (error.message || "خطأ غير معروف");
@@ -939,6 +1000,16 @@ export function setupRoomsUI(client) {
         attachLiveTrack(publication.track, participant, true);
       }
     });
+    if (RoomEvent.DataReceived) {
+      room.on(RoomEvent.DataReceived, (payload, participant) => {
+        try {
+          const message = JSON.parse(new TextDecoder().decode(payload));
+          if (message?.type === "sinatok-live-gift") showLiveGiftEffect(message);
+        } catch (error) {
+          console.warn("تعذر عرض حركة الهدية:", error);
+        }
+      });
+    }
     room.on(RoomEvent.TrackSubscribed, (track, _publication, participant) => {
       attachLiveTrack(track, participant, false);
     });
