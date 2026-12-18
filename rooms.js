@@ -56,6 +56,7 @@ export function setupRoomsUI(client) {
         <section class="st-live-active" data-live-active hidden>
           <div class="st-live-stage" data-live-stage></div>
           <div class="st-guest-grid" data-live-guest-grid aria-label="مقاعد الضيوف الثمانية"></div>
+          <section class="st-live-moderator-panel" data-live-moderator-panel hidden><h4>إدارة مشرفي البث</h4><div data-live-moderator-list></div></section>
           <button type="button" class="st-live-seat-action" data-live-request-seat hidden>＋ اطلب الانضمام كضيف</button>
           <button type="button" class="st-live-seat-action" data-live-check-seat hidden>تحديث حالة المقعد</button>
           <button type="button" class="st-live-seat-action" data-live-refresh-requests hidden>طلبات انضمام الضيوف ↻</button>
@@ -436,6 +437,72 @@ export function setupRoomsUI(client) {
     }
   }
 
+
+  async function refreshModeratorPanel() {
+    const panel = el("[data-live-moderator-panel]");
+    const list = el("[data-live-moderator-list]");
+    if (!panel || !list || liveRoomRole !== "host" || !liveRoomId) return;
+    panel.hidden = false;
+    list.replaceChildren();
+    try {
+      const result = await liveRequest({ action: "list_moderators", roomId: liveRoomId });
+      const assigned = new Map((result.moderators || []).map(item => [item.userId, item]));
+      const participants = liveRoom ? [...liveRoom.remoteParticipants.values()] : [];
+      if (!participants.length && !assigned.size) {
+        list.textContent = "ادخل مستخدمين للبث أولاً حتى تقدر تعيّن مشرف.";
+        return;
+      }
+      participants.forEach(participant => {
+        const userId = participant.identity;
+        const row = document.createElement("div");
+        row.className = "st-live-request";
+        const label = document.createElement("span");
+        label.textContent = participant.name || userId;
+        const action = document.createElement("button");
+        action.type = "button";
+        const isModerator = assigned.has(userId);
+        action.textContent = isModerator ? "إلغاء الإشراف" : "تعيين مشرف";
+        action.addEventListener("click", async () => {
+          action.disabled = true;
+          try {
+            await liveRequest({ action: isModerator ? "remove_moderator" : "assign_moderator", roomId: liveRoomId, moderatorUserId: userId });
+            await refreshModeratorPanel();
+            liveStatus(isModerator ? "تم إلغاء صلاحية المشرف." : "تم تعيين مشرف البث.");
+          } catch (error) {
+            liveStatus(error.message || "تعذر تحديث المشرفين.", true);
+            action.disabled = false;
+          }
+        });
+        row.append(label, action);
+        list.append(row);
+      });
+      for (const moderator of (result.moderators || [])) {
+        if (participants.some(p => p.identity === moderator.userId)) continue;
+        const row = document.createElement("div");
+        row.className = "st-live-request";
+        const label = document.createElement("span");
+        label.textContent = moderator.name + " (غير متصل)";
+        const remove = document.createElement("button");
+        remove.type = "button";
+        remove.textContent = "إلغاء الإشراف";
+        remove.addEventListener("click", async () => {
+          remove.disabled = true;
+          try {
+            await liveRequest({ action: "remove_moderator", roomId: liveRoomId, moderatorUserId: moderator.userId });
+            await refreshModeratorPanel();
+          } catch (error) {
+            liveStatus(error.message || "تعذر إلغاء المشرف.", true);
+            remove.disabled = false;
+          }
+        });
+        row.append(label, remove);
+        list.append(row);
+      }
+    } catch (error) {
+      list.textContent = error.message || "تعذر تحميل المشرفين.";
+    }
+  }
+
   async function refreshGuestRequests() {
     if (!liveRoomId || liveRoomRole !== "host") return;
     const box = el("[data-live-requests]");
@@ -515,8 +582,8 @@ export function setupRoomsUI(client) {
     room.on(RoomEvent.TrackSubscribed, (track, _publication, participant) => {
       attachLiveTrack(track, participant, false);
     });
-    room.on(RoomEvent.ParticipantConnected, () => renderGuestSeats(room));
-    room.on(RoomEvent.ParticipantDisconnected, () => renderGuestSeats(room));
+    room.on(RoomEvent.ParticipantConnected, () => { renderGuestSeats(room); if (liveRoomRole === "host") refreshModeratorPanel(); });
+    room.on(RoomEvent.ParticipantDisconnected, () => { renderGuestSeats(room); if (liveRoomRole === "host") refreshModeratorPanel(); });
     room.on(RoomEvent.TrackUnsubscribed, track => {
       track.detach().forEach(element => element.closest(".st-live-tile")?.remove());
     });
@@ -574,7 +641,9 @@ export function setupRoomsUI(client) {
     el("[data-live-request-seat]").disabled = false;
     el("[data-live-check-seat]").hidden = true;
     el("[data-live-refresh-requests]").hidden = data.role !== "host";
+    el("[data-live-moderator-panel]").hidden = data.role !== "host";
     renderGuestSeats();
+    if (data.role === "host") await refreshModeratorPanel();
     if (data.role === "host") await refreshGuestRequests();
     liveStatus(data.role === "host" ? "البث بدأ. لديك ٨ مقاعد للضيوف." : data.role === "guest" ? "انضممت كضيف. الكاميرا والميكروفون متصلان." : "تم الاتصال بالبث المباشر.");
   }
