@@ -162,6 +162,7 @@ export function setupRoomsUI(client) {
     .st-guest-grid { display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:8px 0; }
     .st-guest-seat { min-height:58px;padding:5px 3px;border:1px dashed rgba(32,229,223,.4);border-radius:11px;background:linear-gradient(145deg,#142633,#0b141d);color:#9ba8b5;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;font-size:11px; }
     .st-guest-seat b { color:#20e5df;font-size:17px; }
+    .st-guest-seat .st-seat-avatar { width:34px;height:34px;border-radius:50%;object-fit:cover;background:#263641;border:1px solid rgba(32,229,223,.45); }
     .st-seat-request { width:30px;height:30px;border:1px solid #20e5df;border-radius:50%;background:linear-gradient(135deg,#20e5df,#0c9e9d);color:#061416;font-size:23px;font-weight:900;line-height:1;display:grid;place-items:center;box-shadow:0 0 12px rgba(32,229,223,.25); }
     .st-seat-request:disabled { opacity:.5; }
     .st-live-self-controls[hidden] { display:none!important; }
@@ -712,30 +713,42 @@ export function setupRoomsUI(client) {
   }
 
   const liveParticipantNames = new Map();
+  const liveParticipantProfiles = new Map();
 
   function liveParticipantName(participant) {
     if (!participant) return "ضيف";
     let metadata = {};
     try { metadata = JSON.parse(participant.metadata || "{}"); } catch { /* ignore invalid metadata */ }
     const isUuid = value => /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(String(value || "").trim());
-    const candidates = [metadata.display_name, metadata.displayName, metadata.username, metadata.name, liveParticipantNames.get(String(participant.identity)), participant.name];
+    const profile = liveParticipantProfiles.get(String(participant.identity || "")) || {};
+    const candidates = [metadata.display_name, metadata.displayName, metadata.username, metadata.name, profile.display_name, profile.username, liveParticipantNames.get(String(participant.identity)), participant.name];
     return candidates.find(value => value && String(value).trim() !== String(participant.identity || "").trim() && !isUuid(value)) || "ضيف";
+  }
+
+  function liveParticipantAvatar(participant) {
+    let metadata = {};
+    try { metadata = JSON.parse(participant?.metadata || "{}"); } catch { /* ignore invalid metadata */ }
+    const profile = liveParticipantProfiles.get(String(participant?.identity || "")) || {};
+    const value = profile.avatar_url || metadata.avatar_url || metadata.avatarUrl || "";
+    return /^https?:\\/\\//i.test(String(value)) ? String(value) : "";
   }
 
   async function loadLiveParticipantNames(room = liveRoom) {
     if (!room || !client?.from) return;
     const userIds = [...new Set([...room.remoteParticipants.values()].map(participant => String(participant.identity || "")).filter(Boolean))];
     if (!userIds.length) return;
-    const { data, error } = await client.from("user_profiles").select("user_id,username,display_name").in("user_id", userIds);
+    const { data, error } = await client.from("user_profiles").select("user_id,username,display_name,avatar_url").in("user_id", userIds);
     if (error || !data) return;
     data.forEach(profile => {
+      liveParticipantProfiles.set(String(profile.user_id), profile);
       const name = profile.display_name || profile.username;
       if (name) liveParticipantNames.set(String(profile.user_id), name);
     });
     el("[data-live-stage]")?.querySelectorAll(".st-live-tile").forEach(tile => {
       const userId = tile.dataset.participantId;
+      const participant = room.remoteParticipants.get(userId);
       const label = tile.querySelector("small");
-      if (userId && label && liveParticipantNames.has(userId)) label.textContent = liveParticipantNames.get(userId);
+      if (userId && label && participant) label.textContent = liveParticipantName(participant);
     });
     renderGuestSeats(room);
     refreshLiveGiftRecipients();
@@ -837,6 +850,17 @@ export function setupRoomsUI(client) {
       number.textContent = String(i);
       const label = document.createElement("span");
       label.textContent = participant ? liveParticipantName(participant) : "مقعد شاغر";
+      if (participant) {
+        const avatarUrl = liveParticipantAvatar(participant);
+        if (avatarUrl) {
+          const avatar = document.createElement("img");
+          avatar.className = "st-seat-avatar";
+          avatar.alt = "";
+          avatar.loading = "lazy";
+          avatar.src = avatarUrl;
+          seat.append(avatar);
+        }
+      }
       seat.append(number, label);
       if (!participant && (liveRoomRole === "viewer" || liveRoomRole === "host")) {
         const request = document.createElement("button");
