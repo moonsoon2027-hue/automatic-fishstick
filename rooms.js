@@ -124,13 +124,14 @@ export function setupRoomsUI(client) {
     .st-live-room span { min-width:0;flex:1; }
     .st-live-room small { display:block;color:#aebdc7;margin-top:3px; }
     .st-live-active { margin-top:16px;padding:10px;border:1px solid rgba(32,229,223,.25);border-radius:14px;background:#08131b; }
-    .st-live-stage { display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px;min-height:100px; }
-    .st-live-tile { position:relative;min-height:160px;overflow:hidden;border-radius:10px;background:#172532; }
-    .st-live-tile video { width:100%;height:100%;min-height:160px;object-fit:cover; }
+    .st-live-stage { display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;min-height:0; }
+    .st-live-tile { position:relative;min-height:105px;height:105px;overflow:hidden;border-radius:10px;background:#172532; }
+    .st-live-tile[data-local-track="true"] { grid-column:1/-1;order:-1;height:145px;min-height:145px; }
+    .st-live-tile video { width:100%;height:100%;min-height:0;object-fit:cover; }
     .st-live-tile audio { display:none; }
     .st-live-tile small { position:absolute;right:6px;bottom:6px;padding:3px 7px;border-radius:6px;background:rgba(0,0,0,.65);color:#fff; }
-    .st-guest-grid { display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;margin:12px 0; }
-    .st-guest-seat { min-height:72px;padding:7px 3px;border:1px dashed rgba(32,229,223,.4);border-radius:11px;background:linear-gradient(145deg,#142633,#0b141d);color:#9ba8b5;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;font-size:11px; }
+    .st-guest-grid { display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:8px 0; }
+    .st-guest-seat { min-height:58px;padding:5px 3px;border:1px dashed rgba(32,229,223,.4);border-radius:11px;background:linear-gradient(145deg,#142633,#0b141d);color:#9ba8b5;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;font-size:11px; }
     .st-guest-seat b { color:#20e5df;font-size:17px; }
     .st-live-self-controls { display:flex;flex-wrap:wrap;align-items:center;gap:7px;margin:10px 0;padding:10px;border:1px solid rgba(32,229,223,.25);border-radius:10px;background:#10212b;color:#20e5df;font-size:12px; }
     .st-live-self-controls strong { width:100%; }
