@@ -130,6 +130,7 @@ export function setupRoomsUI(client) {
     .st-live-tile video { width:100%;height:100%;min-height:0;object-fit:cover; }
     .st-live-tile audio { display:none; }
     .st-live-tile small { position:absolute;right:6px;bottom:6px;padding:3px 7px;border-radius:6px;background:rgba(0,0,0,.65);color:#fff; }
+    .st-live-tile .st-live-gift-score { right:auto;left:6px;top:6px;bottom:auto;background:rgba(9,25,18,.82);border:1px solid rgba(76,230,151,.45);color:#8fffc0;font-size:10px;font-weight:900;direction:ltr; }
     .st-guest-grid { display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:8px 0; }
     .st-guest-seat { min-height:58px;padding:5px 3px;border:1px dashed rgba(32,229,223,.4);border-radius:11px;background:linear-gradient(145deg,#142633,#0b141d);color:#9ba8b5;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;font-size:11px; }
     .st-guest-seat b { color:#20e5df;font-size:17px; }
@@ -377,6 +378,48 @@ export function setupRoomsUI(client) {
   let localCameraOn = false;
   let localMicrophoneOn = false;
   let liveKitClient = null;
+  let liveGiftScoreTimer = null;
+  let liveGiftScoreRoomId = null;
+
+  function stopLiveGiftScoreUpdates() {
+    if (liveGiftScoreTimer) clearInterval(liveGiftScoreTimer);
+    liveGiftScoreTimer = null;
+    liveGiftScoreRoomId = null;
+  }
+
+  function applyLiveGiftScores(rows = []) {
+    const totals = new Map((rows || []).map(row => [String(row.user_id), Number(row.total_coins || 0)]));
+    el("[data-live-stage]")?.querySelectorAll(".st-live-tile[data-participant-id]").forEach(tile => {
+      const badge = tile.querySelector(".st-live-gift-score");
+      if (!badge) return;
+      const total = totals.get(tile.dataset.participantId) || 0;
+      badge.textContent = "🪙 " + total.toLocaleString("en-US");
+      badge.hidden = total <= 0;
+    });
+  }
+
+  async function refreshLiveGiftScores(roomId) {
+    if (!roomId || roomId !== liveRoomId) return;
+    const { data, error } = await client.rpc("get_live_gift_scores", { p_room_id: roomId });
+    if (error) {
+      console.warn("تعذر تحديث نقاط هدايا البث:", error.message);
+      return;
+    }
+    applyLiveGiftScores(data || []);
+  }
+
+  function startLiveGiftScoreUpdates(roomId) {
+    stopLiveGiftScoreUpdates();
+    liveGiftScoreRoomId = roomId;
+    refreshLiveGiftScores(roomId);
+    liveGiftScoreTimer = setInterval(() => {
+      if (liveGiftScoreRoomId !== liveRoomId || !liveRoom) {
+        stopLiveGiftScoreUpdates();
+        return;
+      }
+      refreshLiveGiftScores(roomId);
+    }, 3000);
+  }
 
   async function liveRequest(payload) {
     const { data, error } = await client.functions.invoke("livekit-token", { body: payload });
@@ -418,6 +461,7 @@ export function setupRoomsUI(client) {
     const tile = document.createElement("div");
     tile.className = "st-live-tile";
     if (local) tile.dataset.localTrack = "true";
+    if (participant?.identity) tile.dataset.participantId = String(participant.identity);
     if (trackSid) tile.dataset.trackSid = trackSid;
     const media = track.attach();
     media.autoplay = true;
@@ -436,6 +480,13 @@ export function setupRoomsUI(client) {
     const name = document.createElement("small");
     name.textContent = local ? "صاحب البث" : (participant.name || participant.identity || "مشارك");
     tile.append(name);
+    if (media.tagName === "VIDEO") {
+      const score = document.createElement("small");
+      score.className = "st-live-gift-score";
+      score.hidden = true;
+      score.textContent = "🪙 0";
+      tile.append(score);
+    }
     stage.append(tile);
     const tryPlay = () => {
       const playResult = media.play?.();
@@ -739,6 +790,7 @@ export function setupRoomsUI(client) {
     });
     room.on(RoomEvent.Disconnected, () => {
       if (liveRoom === room) {
+        stopLiveGiftScoreUpdates();
         liveRoom = null;
         liveRoomId = null;
         liveRoomRole = null;
@@ -754,6 +806,7 @@ export function setupRoomsUI(client) {
     liveRoomId = data.roomId;
     liveRoomRole = data.role;
     liveIsModerator = !!data.isModerator || data.role === "moderator";
+    startLiveGiftScoreUpdates(data.roomId);
     localCameraOn = false;
     localMicrophoneOn = false;
     // Connect the room first without opening camera/microphone automatically.
@@ -887,6 +940,7 @@ export function setupRoomsUI(client) {
     liveStatus("جارٍ إنهاء البث...");
     try {
       const roomId = liveRoomId;
+      stopLiveGiftScoreUpdates();
       await liveRequest({ action: "end", roomId });
       if (liveRoom) {
         const room = liveRoom;
@@ -912,6 +966,7 @@ export function setupRoomsUI(client) {
     const roomId = liveRoomId;
     try {
       await liveRequest({ action: "leave", roomId });
+      stopLiveGiftScoreUpdates();
       await liveRoom.disconnect();
       liveStatus("غادرت البث.");
     } catch (error) {
@@ -927,6 +982,7 @@ export function setupRoomsUI(client) {
   client.auth.onAuthStateChange((_event, session) => {
     if (!session?.user) {
       closeRoom();
+      stopLiveGiftScoreUpdates();
       if (liveRoom) liveRoom.disconnect();
       el("[data-room-list]").innerHTML = '<p class="st-muted">سجّل الدخول لعرض غرف الدردشة.</p>';
       el("[data-live-list]").innerHTML = '<p class="st-muted">سجّل الدخول لعرض البثوث المباشرة.</p>';
