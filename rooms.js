@@ -1140,7 +1140,17 @@ export function setupRoomsUI(client) {
       refreshLiveGiftRecipients();
     });
     room.on(RoomEvent.ParticipantConnected, () => { renderGuestSeats(room); refreshLiveGiftRecipients(); if (liveRoomRole === "host") refreshModeratorPanel(); });
-    room.on(RoomEvent.ParticipantDisconnected, participant => {\n      // Remove any leftover media tile immediately when a guest leaves.\n      if (participant?.identity) {\n        el("[data-live-stage]")?.querySelectorAll(".st-live-tile").forEach(tile => {\n          if (tile.dataset.participantId === String(participant.identity)) tile.remove();\n        });\n      }\n      renderGuestSeats(room);\n      refreshLiveGiftRecipients();\n      if (liveRoomRole === "host") refreshModeratorPanel();\n    });
+    room.on(RoomEvent.ParticipantDisconnected, participant => {
+      // Remove any leftover media tile immediately when a guest leaves.
+      if (participant?.identity) {
+        el("[data-live-stage]")?.querySelectorAll(".st-live-tile").forEach(tile => {
+          if (tile.dataset.participantId === String(participant.identity)) tile.remove();
+        });
+      }
+      renderGuestSeats(room);
+      refreshLiveGiftRecipients();
+      if (liveRoomRole === "host") refreshModeratorPanel();
+    });
     room.on(RoomEvent.TrackMuted, () => renderGuestSeats(room));
     room.on(RoomEvent.TrackUnmuted, () => renderGuestSeats(room));
     if (RoomEvent.ParticipantPermissionsChanged) room.on(RoomEvent.ParticipantPermissionsChanged, () => renderGuestSeats(room));
