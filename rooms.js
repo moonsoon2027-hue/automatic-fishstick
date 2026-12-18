@@ -886,7 +886,7 @@ export function setupRoomsUI(client) {
     if (!liveRoom) return;
     const next = !localCameraOn;
     try {
-      await liveRoom.localParticipant.setCameraEnabled(next, next ? { facingMode: "user" } : undefined);
+      await liveRoom.localParticipant.setCameraEnabled(next);
       localCameraOn = next;
       const stage = el("[data-live-stage]");
       if (stage) {
@@ -1140,7 +1140,7 @@ export function setupRoomsUI(client) {
     // never tear down the live room; the host can still enable it from self controls.
     if (data.role === "host") {
       try {
-        await room.localParticipant.setCameraEnabled(true, { facingMode: "user" });
+        await room.localParticipant.setCameraEnabled(true);
         localCameraOn = true;
         const publication = [...room.localParticipant.videoTrackPublications.values()]
           .find(item => item.track && !item.isMuted);
