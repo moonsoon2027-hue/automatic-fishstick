@@ -743,9 +743,14 @@ export function setupRoomsUI(client) {
   function attachLiveTrack(track, participant, local = false) {
     const stage = el("[data-live-stage]");
     if (!stage || !track) return;
+    // Only video tracks create visible participant tiles; audio is handled separately by LiveKit.
+    if (track.kind && String(track.kind).toLowerCase() !== "video") return;
     const trackSid = track.sid || "";
     [...stage.querySelectorAll(".st-live-tile")].forEach(existing => {
+      const sameParticipant = participant?.identity &&
+        existing.dataset.participantId === String(participant.identity);
       if ((local && existing.dataset.localTrack === "true") ||
+          (!local && sameParticipant) ||
           (trackSid && existing.dataset.trackSid === trackSid)) existing.remove();
     });
     const tile = document.createElement("div");
