@@ -55,7 +55,7 @@ export function setupRoomsUI(client) {
         <p class="st-room-status" role="status" data-live-status></p>
         <section class="st-live-active" data-live-active hidden>
           <div class="st-live-stage" data-live-stage></div>
-          <div class="st-guest-grid" data-live-guest-grid aria-label="مقاعد الضيوف الستة"></div>
+          <div class="st-guest-grid" data-live-guest-grid aria-label="مقاعد الضيوف الثمانية"></div>
           <div class="st-live-self-controls" data-live-self-controls hidden><strong>تحكمك الشخصي</strong><button type="button" data-self-camera>إيقاف الكاميرا</button><button type="button" data-self-mic>كتم الميكروفون</button></div>
           <section class="st-live-moderator-panel" data-live-moderator-panel hidden><h4>إدارة مشرفي البث</h4><div data-live-moderator-list></div></section>
           <button type="button" class="st-live-seat-action" data-live-request-seat hidden>＋ اطلب الانضمام كضيف</button>
@@ -767,7 +767,7 @@ export function setupRoomsUI(client) {
     grid.replaceChildren();
     const guests = room ? [...room.remoteParticipants.values()].filter(participant => participant.permissions?.canPublish !== false) : [];
     const canControl = liveRoomRole === "host" || liveIsModerator;
-    for (let i = 1; i <= 6; i++) {
+    for (let i = 1; i <= 8; i++) {
       const participant = guests[i - 1];
       const seat = document.createElement("div");
       seat.className = "st-guest-seat";
@@ -1075,7 +1075,7 @@ export function setupRoomsUI(client) {
       refreshLiveGiftRecipients();
     });
     room.on(RoomEvent.ParticipantConnected, () => { renderGuestSeats(room); refreshLiveGiftRecipients(); if (liveRoomRole === "host") refreshModeratorPanel(); });
-    room.on(RoomEvent.ParticipantDisconnected, () => { renderGuestSeats(room); refreshLiveGiftRecipients(); if (liveRoomRole === "host") refreshModeratorPanel(); });
+    room.on(RoomEvent.ParticipantDisconnected, participant => {\n      // Remove any leftover media tile immediately when a guest leaves.\n      if (participant?.identity) {\n        el("[data-live-stage]")?.querySelectorAll(".st-live-tile").forEach(tile => {\n          if (tile.dataset.participantId === String(participant.identity)) tile.remove();\n        });\n      }\n      renderGuestSeats(room);\n      refreshLiveGiftRecipients();\n      if (liveRoomRole === "host") refreshModeratorPanel();\n    });
     room.on(RoomEvent.TrackMuted, () => renderGuestSeats(room));
     room.on(RoomEvent.TrackUnmuted, () => renderGuestSeats(room));
     if (RoomEvent.ParticipantPermissionsChanged) room.on(RoomEvent.ParticipantPermissionsChanged, () => renderGuestSeats(room));
@@ -1142,7 +1142,7 @@ export function setupRoomsUI(client) {
     renderGuestSeats();
     if (data.role === "host") await refreshModeratorPanel();
     if (data.role === "host") await refreshGuestRequests();
-    liveStatus(data.role === "host" ? "البث بدأ. لديك ٦ مقاعد للضيوف." : data.role === "guest" ? "انضممت كضيف. يمكنك التحكم في الكاميرا والميكروفون." : data.role === "moderator" ? "انضممت كمشرف. يمكنك إدارة صوت وكاميرا الضيوف." : "تم الاتصال بالبث المباشر.");
+    liveStatus(data.role === "host" ? "البث بدأ. لديك ٨ مقاعد للضيوف." : data.role === "guest" ? "انضممت كضيف. يمكنك التحكم في الكاميرا والميكروفون." : data.role === "moderator" ? "انضممت كمشرف. يمكنك إدارة صوت وكاميرا الضيوف." : "تم الاتصال بالبث المباشر.");
   }
 
   async function loadLiveRooms() {
