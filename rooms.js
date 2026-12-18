@@ -796,6 +796,24 @@ export function setupRoomsUI(client) {
         if (canControl) {
           const controls = document.createElement("div");
           controls.className = "st-seat-controls";
+          const kick = document.createElement("button");
+          kick.type = "button";
+          kick.className = "st-live-track-control";
+          kick.textContent = "إنزال الضيف";
+          kick.addEventListener("click", async () => {
+            kick.disabled = true;
+            try {
+              await liveRequest({ action: "remove_guest", roomId: liveRoomId, targetUserId: participant.identity });
+              liveStatus("تم إنزال الضيف من المقعد.");
+              renderGuestSeats(room);
+              refreshLiveGiftRecipients();
+            } catch (error) {
+              liveStatus(error.message || "تعذر إنزال الضيف.", true);
+              kick.disabled = false;
+            }
+          });
+          controls.append(kick);
+          controls.className = "st-seat-controls";
           [[audio, "audio", "الصوت"], [video, "video", "الكاميرا"]].forEach(([publication, type, title]) => {
             if (!publication?.trackSid) return;
             const button = document.createElement("button");
