@@ -164,6 +164,7 @@ export function setupRoomsUI(client) {
     .st-guest-seat b { color:#20e5df;font-size:17px; }
     .st-seat-request { width:30px;height:30px;border:1px solid #20e5df;border-radius:50%;background:linear-gradient(135deg,#20e5df,#0c9e9d);color:#061416;font-size:23px;font-weight:900;line-height:1;display:grid;place-items:center;box-shadow:0 0 12px rgba(32,229,223,.25); }
     .st-seat-request:disabled { opacity:.5; }
+    .st-live-self-controls[hidden] { display:none!important; }
     .st-live-self-controls { display:flex;flex-wrap:wrap;align-items:center;gap:7px;margin:10px 0;padding:10px;border:1px solid rgba(32,229,223,.25);border-radius:10px;background:#10212b;color:#20e5df;font-size:12px; }
     .st-live-self-controls strong { width:100%; }
     .st-live-self-controls button,.st-live-track-control { min-height:32px;padding:6px 9px;border:1px solid rgba(32,229,223,.28);border-radius:8px;background:#17313b;color:#20e5df;font-size:11px;font-weight:800; }
