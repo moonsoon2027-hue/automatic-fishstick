@@ -543,8 +543,19 @@ export function setupRoomsUI(client) {
       try {
         await room.localParticipant.setCameraEnabled(true);
       } catch (videoError) {
-        console.warn("LiveKit camera could not start", videoError);
-        liveStatus("اتصلت بالبث بالصوت، لكن الكاميرا لم تعمل. راجع إذن الكاميرا أو أغلق أي تطبيق يستخدمها.", true);
+        console.error("LiveKit camera start diagnostic", {
+          name: videoError?.name,
+          message: videoError?.message,
+          cause: videoError?.cause?.message || String(videoError?.cause || ""),
+          constraint: videoError?.constraint,
+          stack: videoError?.stack
+        });
+        const detail = [
+          videoError?.name || "CameraError",
+          videoError?.message || "Unknown camera error",
+          videoError?.cause?.message || ""
+        ].filter(Boolean).join(" — ");
+        liveStatus("اتصلت بالبث، لكن الكاميرا فشلت: " + detail, true);
       }
       room.localParticipant.videoTrackPublications.forEach(publication => {
         if (publication.track) attachLiveTrack(publication.track, room.localParticipant, true);
