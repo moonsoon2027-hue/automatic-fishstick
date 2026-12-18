@@ -2,6 +2,7 @@ export function setupLivePKBattle({ client, panel, roomId, role, room, participa
   const active = panel.querySelector("[data-live-active]");
   if (!active || !roomId || !room) return;
   let section = active.querySelector("[data-live-pk]");
+  if (section?.__cleanup) section.__cleanup();
   if (!section) {
     section = document.createElement("section");
     section.dataset.livePk = "true";
@@ -173,5 +174,6 @@ export function setupLivePKBattle({ client, panel, roomId, role, room, participa
     updateOpponentOptions();
     refresh();
   }, 2000);
-  return () => { stopped = true; clearInterval(poll); section.remove(); };
+  section.__cleanup = () => { stopped = true; clearInterval(poll); };
+  return section.__cleanup;
 }
