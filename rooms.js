@@ -131,13 +131,23 @@ export function setupRoomsUI(client) {
     .st-live-tile audio { display:none; }
     .st-live-tile small { position:absolute;right:6px;bottom:6px;padding:3px 7px;border-radius:6px;background:rgba(0,0,0,.65);color:#fff; }
     .st-live-tile .st-live-gift-score { right:auto;left:6px;top:6px;bottom:auto;background:rgba(9,25,18,.82);border:1px solid rgba(76,230,151,.45);color:#8fffc0;font-size:10px;font-weight:900;direction:ltr; }
-    .st-live-gift-panel { margin:9px 0;padding:11px;border:1px solid rgba(76,230,151,.25);border-radius:12px;background:#102019;text-align:right; }
-    .st-live-gift-panel h4 { margin:0 0 8px;color:#8fffc0;font-size:13px; }
-    .st-live-gift-form { display:grid;grid-template-columns:1fr 1fr 72px auto;gap:6px;align-items:center; }
-    .st-live-gift-form select,.st-live-gift-form input { min-width:0;width:100%;height:38px;padding:6px;border:1px solid rgba(76,230,151,.25);border-radius:8px;background:#08130e;color:#fff;font-size:11px; }
-    .st-live-gift-form button { height:38px;padding:6px 10px;border:0;border-radius:8px;background:#20c978;color:#06160d;font-size:11px;font-weight:900; }
+    .st-live-gift-panel { margin:10px 0;padding:12px;border:1px solid rgba(76,230,151,.3);border-radius:14px;background:linear-gradient(145deg,#10251b,#0a1711);text-align:right; }
+    .st-live-gift-panel h4 { margin:0 0 7px;color:#8fffc0;font-size:14px; }
+    .st-live-gift-target { margin:0 0 9px;color:#d7f5e2;font-size:12px; }
+    .st-live-gift-catalog { display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px; }
+    .st-live-gift-card { min-width:0;min-height:66px;padding:7px 3px;border:1px solid rgba(76,230,151,.22);border-radius:10px;background:#0a1711;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:11px; }
+    .st-live-gift-card strong { font-size:23px;line-height:1.2; }
+    .st-live-gift-card small { color:#a9cbb8;font-size:9px; }
+    .st-live-gift-card.selected { border:2px solid #20c978;background:#173b28; }
+    .st-live-gift-form { display:grid;grid-template-columns:75px 1fr;gap:7px;margin-top:9px; }
+    .st-live-gift-form input { min-width:0;width:100%;height:40px;padding:6px;border:1px solid rgba(76,230,151,.25);border-radius:8px;background:#08130e;color:#fff;font-size:12px; }
+    .st-live-gift-form button { grid-column:1/-1;height:42px;padding:7px 10px;border:0;border-radius:9px;background:#20c978;color:#06160d;font-size:13px;font-weight:900; }
     .st-live-gift-form button:disabled { opacity:.55; }
     .st-live-gift-message { min-height:16px;margin:6px 0 0;color:#a9cbb8;font-size:11px; }
+    .st-guest-seat[data-gift-recipient] { cursor:pointer; }
+    .st-guest-seat.gift-target-selected { outline:2px solid #20c978;outline-offset:1px;background:#173b28; }
+    .st-live-tile[data-participant-id] { cursor:pointer; }
+    .st-live-tile.gift-target-selected { outline:2px solid #20c978;outline-offset:-2px; }
     .st-guest-grid { display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:8px 0; }
     .st-guest-seat { min-height:58px;padding:5px 3px;border:1px dashed rgba(32,229,223,.4);border-radius:11px;background:linear-gradient(145deg,#142633,#0b141d);color:#9ba8b5;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;font-size:11px; }
     .st-guest-seat b { color:#20e5df;font-size:17px; }
@@ -429,31 +439,41 @@ export function setupRoomsUI(client) {
   }
 
   let liveGiftCatalog = [];
+  let selectedLiveGiftRecipient = null;
+  let selectedLiveGiftId = null;
+
+  function selectLiveGiftRecipient(participantId, participantName) {
+    if (!participantId || !liveRoom || String(participantId) === String(liveRoom.localParticipant?.identity || "")) return;
+    selectedLiveGiftRecipient = { id: String(participantId), name: participantName || "مشارك" };
+    el("[data-live-gift-target]") && (el("[data-live-gift-target]").textContent = "الهدية إلى: " + selectedLiveGiftRecipient.name);
+    el("[data-live-gift-message]") && (el("[data-live-gift-message]").textContent = "تم اختيار المستلم. اختار الهدية من الصندوق.");
+    panel.querySelectorAll(".gift-target-selected").forEach(node => node.classList.remove("gift-target-selected"));
+    panel.querySelectorAll("[data-participant-id],[data-gift-recipient]").forEach(node => {
+      if (node.dataset.participantId === selectedLiveGiftRecipient.id || node.dataset.giftRecipient === selectedLiveGiftRecipient.id) node.classList.add("gift-target-selected");
+    });
+  }
 
   function refreshLiveGiftRecipients() {
-    const select = el("[data-live-gift-recipient]");
-    if (!select || !liveRoom) return;
-    const previous = select.value;
-    const participants = [];
-    const add = participant => {
-      const id = String(participant?.identity || "");
-      if (!id || id === String(liveRoom.localParticipant?.identity || "")) return;
-      if (!participants.some(item => item.id === id)) {
-        participants.push({ id, name: participant.name || "مشارك" });
-      }
-    };
-    liveRoom.remoteParticipants.forEach(add);
-    select.replaceChildren(new Option("اختر المستلم", ""));
-    participants.forEach(participant => select.add(new Option(participant.name, participant.id)));
-    if (participants.some(participant => participant.id === previous)) select.value = previous;
-    if (!participants.length) select.add(new Option("لا يوجد مشاركون آخرون الآن", ""));
+    if (!liveRoom) return;
+    const participants = [...liveRoom.remoteParticipants.values()].filter(p => p?.identity);
+    if (selectedLiveGiftRecipient && !participants.some(p => String(p.identity) === selectedLiveGiftRecipient.id)) {
+      selectedLiveGiftRecipient = null;
+    }
+    const target = el("[data-live-gift-target]");
+    if (target) target.textContent = selectedLiveGiftRecipient
+      ? "الهدية إلى: " + selectedLiveGiftRecipient.name
+      : "اضغط على مربع الضيف أو صورته لاختيار المستلم";
+    panel.querySelectorAll("[data-participant-id],[data-gift-recipient]").forEach(node => {
+      const id = node.dataset.participantId || node.dataset.giftRecipient;
+      node.classList.toggle("gift-target-selected", !!selectedLiveGiftRecipient && id === selectedLiveGiftRecipient.id);
+    });
   }
 
   async function loadLiveGiftCatalog() {
-    const panel = el("[data-live-gift-panel]");
-    const select = el("[data-live-gift-choice]");
+    const giftPanel = el("[data-live-gift-panel]");
+    const catalog = el("[data-live-gift-catalog]");
     const message = el("[data-live-gift-message]");
-    if (!panel || !select) return;
+    if (!giftPanel || !catalog) return;
     const { data, error } = await client.from("gift_catalog")
       .select("id,name,emoji,price_coins")
       .eq("active", true)
@@ -463,34 +483,54 @@ export function setupRoomsUI(client) {
       return;
     }
     liveGiftCatalog = data || [];
-    select.replaceChildren(new Option("اختر الهدية", ""));
+    catalog.replaceChildren();
+    selectedLiveGiftId = null;
     liveGiftCatalog.forEach(gift => {
-      const label = (gift.emoji || "🎁") + " " + gift.name + " — " + Number(gift.price_coins || 0) + " كوين";
-      select.add(new Option(label, gift.id));
+      const card = document.createElement("button");
+      card.type = "button";
+      card.className = "st-live-gift-card";
+      const emoji = document.createElement("strong");
+      emoji.textContent = gift.emoji || "🎁";
+      const name = document.createElement("span");
+      name.textContent = gift.name;
+      const price = document.createElement("small");
+      price.textContent = Number(gift.price_coins || 0).toLocaleString("ar-EG") + " كوين";
+      card.append(emoji,name,price);
+      card.addEventListener("click", () => {
+        selectedLiveGiftId = String(gift.id);
+        catalog.querySelectorAll(".st-live-gift-card").forEach(item => item.classList.toggle("selected", item === card));
+        const send = el("[data-live-gift-send]");
+        if (send) {
+          send.disabled = !selectedLiveGiftRecipient;
+          send.textContent = "إرسال الهدية";
+        }
+        if (message) message.textContent = selectedLiveGiftRecipient ? "تم اختيار " + gift.name + "." : "اختار الضيف أولاً بالضغط على مربعه.";
+      });
+      catalog.append(card);
     });
-    if (!liveGiftCatalog.length && message) message.textContent = "لا توجد هدايا مفعّلة حاليًا.";
+    if (!liveGiftCatalog.length) catalog.textContent = "لا توجد هدايا مفعّلة حاليًا.";
   }
 
   function ensureLiveGiftPanel() {
-    let panel = el("[data-live-gift-panel]");
-    if (panel) return panel;
-    panel = document.createElement("section");
-    panel.className = "st-live-gift-panel";
-    panel.dataset.liveGiftPanel = "true";
-    panel.innerHTML = '<h4>🎁 إرسال هدية أثناء البث</h4><form class="st-live-gift-form" data-live-gift-form><select data-live-gift-recipient required aria-label="مستلم الهدية"></select><select data-live-gift-choice required aria-label="الهدية"></select><input data-live-gift-quantity type="number" min="1" max="1000" step="1" value="1" aria-label="الكمية" required><button type="submit" data-live-gift-send>إرسال</button></form><p class="st-live-gift-message" data-live-gift-message role="status"></p>';
-    const stage = el("[data-live-stage]");
-    if (stage) stage.insertAdjacentElement("afterend", panel);
-    const form = panel.querySelector("[data-live-gift-form]");
+    let giftPanel = el("[data-live-gift-panel]");
+    if (giftPanel) return giftPanel;
+    giftPanel = document.createElement("section");
+    giftPanel.className = "st-live-gift-panel";
+    giftPanel.dataset.liveGiftPanel = "true";
+    giftPanel.innerHTML = '<h4>🎁 صندوق الهدايا</h4><p class="st-live-gift-target" data-live-gift-target>اضغط على مربع الضيف أو صورته لاختيار المستلم</p><div class="st-live-gift-catalog" data-live-gift-catalog><p class="st-live-gift-message">جارٍ تحميل الهدايا...</p></div><form class="st-live-gift-form" data-live-gift-form><input data-live-gift-quantity type="number" min="1" max="1000" step="1" value="1" aria-label="الكمية" required><button type="submit" data-live-gift-send disabled>اختار المستلم والهدية</button></form><p class="st-live-gift-message" data-live-gift-message role="status"></p>';
+    const guestGrid = el("[data-live-guest-grid]");
+    if (guestGrid) guestGrid.insertAdjacentElement("afterend", giftPanel);
+    const form = giftPanel.querySelector("[data-live-gift-form]");
     form.addEventListener("submit", async event => {
       event.preventDefault();
-      const recipientId = panel.querySelector("[data-live-gift-recipient]").value;
-      const giftId = panel.querySelector("[data-live-gift-choice]").value;
-      const quantity = Number(panel.querySelector("[data-live-gift-quantity]").value);
-      const button = panel.querySelector("[data-live-gift-send]");
-      const message = panel.querySelector("[data-live-gift-message]");
+      const recipientId = selectedLiveGiftRecipient?.id;
+      const giftId = selectedLiveGiftId;
+      const quantity = Number(giftPanel.querySelector("[data-live-gift-quantity]").value);
+      const button = giftPanel.querySelector("[data-live-gift-send]");
+      const message = giftPanel.querySelector("[data-live-gift-message]");
       const gift = liveGiftCatalog.find(item => String(item.id) === String(giftId));
       if (!liveRoomId || !liveRoom || !recipientId || !gift) {
-        message.textContent = "اختر مستلمًا وهدية أولاً.";
+        message.textContent = "اضغط على مربع الضيف ثم اختار هدية.";
         return;
       }
       if (!Number.isInteger(quantity) || quantity < 1 || quantity > 1000) {
@@ -498,7 +538,7 @@ export function setupRoomsUI(client) {
         return;
       }
       const total = Number(gift.price_coins || 0) * quantity;
-      if (!window.confirm("إرسال " + quantity + " من " + gift.name + " مقابل " + total + " كوين؟")) return;
+      if (!window.confirm("إرسال " + quantity + " من " + gift.name + " إلى " + selectedLiveGiftRecipient.name + " مقابل " + total + " كوين؟")) return;
       button.disabled = true;
       message.textContent = "جارٍ إرسال الهدية...";
       try {
@@ -516,14 +556,13 @@ export function setupRoomsUI(client) {
       } catch (error) {
         message.textContent = "تعذر إرسال الهدية: " + (error.message || "خطأ غير معروف");
       } finally {
-        button.disabled = false;
+        button.disabled = !(selectedLiveGiftRecipient && selectedLiveGiftId);
       }
     });
     refreshLiveGiftRecipients();
     loadLiveGiftCatalog();
-    return panel;
+    return giftPanel;
   }
-
   function clearLiveGiftPanel() {
     el("[data-live-gift-panel]")?.remove();
     liveGiftCatalog = [];
@@ -589,6 +628,9 @@ export function setupRoomsUI(client) {
     const name = document.createElement("small");
     name.textContent = local ? "صاحب البث" : (participant.name || participant.identity || "مشارك");
     tile.append(name);
+    if (!local && participant?.identity) {
+      tile.addEventListener("click", () => selectLiveGiftRecipient(participant.identity, participant.name || "مشارك"));
+    }
     if (media.tagName === "VIDEO") {
       const score = document.createElement("small");
       score.className = "st-live-gift-score";
@@ -628,6 +670,11 @@ export function setupRoomsUI(client) {
       label.textContent = participant ? (participant.name || participant.identity || "ضيف") : "مقعد شاغر";
       seat.append(number, label);
       if (participant) {
+        seat.dataset.giftRecipient = String(participant.identity);
+        seat.addEventListener("click", event => {
+          if (event.target.closest("button")) return;
+          selectLiveGiftRecipient(participant.identity, participant.name || "ضيف");
+        });
         seat.style.borderStyle = "solid";
         seat.style.borderColor = "rgba(32,229,223,.7)";
         seat.style.color = "#fff";
