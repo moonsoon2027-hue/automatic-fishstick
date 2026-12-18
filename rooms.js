@@ -1149,7 +1149,7 @@ export function setupRoomsUI(client) {
     el("[data-live-end]").hidden = data.role !== "host";
     el("[data-live-leave]").hidden = data.role === "host";
     el("[data-live-role]").textContent = data.role === "host" ? "أنت صاحب البث" : data.role === "guest" ? (liveIsModerator ? "أنت ضيف ومشرف في البث" : "أنت ضيف في البث") : data.role === "moderator" ? "أنت مشرف البث" : "أنت تشاهد البث";
-    el("[data-live-request-seat]").hidden = data.role !== "viewer";
+    el("[data-live-request-seat]").hidden = true;
     el("[data-live-self-controls]").hidden = !(data.role === "host" || data.role === "guest");
     refreshSelfControlLabels();
     el("[data-live-request-seat]").disabled = false;
