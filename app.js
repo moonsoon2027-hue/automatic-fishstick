@@ -1,4 +1,4 @@
-import { setupRoomsUI } from "./rooms.js?v=live-guest-controls-35";
+import { setupRoomsUI } from "./rooms.js?v=live-pk-battle-1";
 import { setupAdminUI } from "./admin.js";
 const supabaseUrl = window.SINATOK_SUPABASE_URL;
 const publishableKey = window.SINATOK_SUPABASE_PUBLISHABLE_KEY;
