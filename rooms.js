@@ -447,6 +447,11 @@ export function setupRoomsUI(client) {
     selectedLiveGiftRecipient = { id: String(participantId), name: participantName || "مشارك" };
     el("[data-live-gift-target]") && (el("[data-live-gift-target]").textContent = "الهدية إلى: " + selectedLiveGiftRecipient.name);
     el("[data-live-gift-message]") && (el("[data-live-gift-message]").textContent = "تم اختيار المستلم. اختار الهدية من الصندوق.");
+    const sendButton = el("[data-live-gift-send]");
+    if (sendButton) {
+      sendButton.disabled = !selectedLiveGiftId;
+      sendButton.textContent = selectedLiveGiftId ? "إرسال الهدية" : "اختار الهدية";
+    }
     panel.querySelectorAll(".gift-target-selected").forEach(node => node.classList.remove("gift-target-selected"));
     panel.querySelectorAll("[data-participant-id],[data-gift-recipient]").forEach(node => {
       if (node.dataset.participantId === selectedLiveGiftRecipient.id || node.dataset.giftRecipient === selectedLiveGiftRecipient.id) node.classList.add("gift-target-selected");
