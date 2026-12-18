@@ -410,20 +410,29 @@ export function setupRoomsUI(client) {
   function attachLiveTrack(track, participant, local = false) {
     const stage = el("[data-live-stage]");
     if (!stage || !track) return;
+    const trackSid = track.sid || "";
+    [...stage.querySelectorAll(".st-live-tile")].forEach(existing => {
+      if ((local && existing.dataset.localTrack === "true") ||
+          (trackSid && existing.dataset.trackSid === trackSid)) existing.remove();
+    });
     const tile = document.createElement("div");
     tile.className = "st-live-tile";
     if (local) tile.dataset.localTrack = "true";
+    if (trackSid) tile.dataset.trackSid = trackSid;
     const media = track.attach();
     media.autoplay = true;
     if (media.tagName === "VIDEO") {
       media.playsInline = true;
+      media.setAttribute("playsinline", "");
       media.muted = local;
     }
     tile.append(media);
     const name = document.createElement("small");
-    name.textContent = local ? "أنت" : (participant.name || participant.identity || "مشارك");
+    name.textContent = local ? "صاحب البث" : (participant.name || participant.identity || "مشارك");
     tile.append(name);
     stage.append(tile);
+    const playResult = media.play?.();
+    if (playResult && typeof playResult.catch === "function") playResult.catch(() => {});
   }
 
   function renderGuestSeats(room = liveRoom) {
@@ -511,8 +520,9 @@ export function setupRoomsUI(client) {
       }
       if (next) {
         const publication = [...liveRoom.localParticipant.videoTrackPublications.values()]
-          .find(item => item.track);
+          .find(item => item.track && !item.isMuted);
         if (publication?.track) attachLiveTrack(publication.track, liveRoom.localParticipant, true);
+        else liveStatus("الكاميرا اشتغلت، لكن مسار الفيديو لم يظهر بعد. جرّب إيقافها وتشغيلها مرة أخرى.", true);
       }
       refreshSelfControlLabels();
       liveStatus(next ? "الكاميرا تعمل الآن." : "تم إيقاف الكاميرا.");
@@ -694,7 +704,12 @@ export function setupRoomsUI(client) {
   async function connectLiveRoom(data) {
     if (!liveKitClient) liveKitClient = await import("https://esm.sh/livekit-client@2.25.0");
     const { Room, RoomEvent } = liveKitClient;
-    const room = new Room({ adaptiveStream: true, dynacast: true });
+    const room = new Room({ adaptiveStream: true, dynacast: true, autoSubscribe: true });
+    room.on(RoomEvent.LocalTrackPublished, (publication, participant) => {
+      if (publication.kind === "video" && publication.track) {
+        attachLiveTrack(publication.track, participant, true);
+      }
+    });
     room.on(RoomEvent.TrackSubscribed, (track, _publication, participant) => {
       attachLiveTrack(track, participant, false);
     });
