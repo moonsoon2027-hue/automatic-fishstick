@@ -4,7 +4,8 @@ export function setupAdminUI(client) {
   launch.id = "sinatok-admin-launch";
   launch.type = "button";
   launch.textContent = "👑  لوحة الإدارة";
-  launch.style.cssText = "display:block;width:100%;margin-top:8px;padding:12px;border:1px solid #d5a83d;border-radius:10px;background:#30260d;color:#ffe29a;font-weight:800;text-align:right;";
+  launch.style.cssText = "width:100%;margin-top:8px;padding:12px;border:1px solid #d5a83d;border-radius:10px;background:#30260d;color:#ffe29a;font-weight:800;text-align:right;";
+  launch.style.display = "none";
   launch.hidden = true;
 
   const menu = document.querySelector(".sinatok-side-menu");
@@ -163,8 +164,10 @@ export function setupAdminUI(client) {
     try {
       await call("overview");
       launch.hidden = false;
+      launch.style.display = "block";
     } catch {
       launch.hidden = true;
+      launch.style.display = "none";
       close();
     }
   };
