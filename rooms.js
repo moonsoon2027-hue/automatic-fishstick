@@ -411,6 +411,7 @@ export function setupRoomsUI(client) {
   let liveKitClient = null;
   let liveGiftScoreTimer = null;
   let liveGiftScoreRoomId = null;
+  let guestRequestsPollTimer = null;
 
   function stopLiveGiftScoreUpdates() {
     if (liveGiftScoreTimer) clearInterval(liveGiftScoreTimer);
@@ -767,7 +768,7 @@ export function setupRoomsUI(client) {
     const grid = el("[data-live-guest-grid]");
     if (!grid) return;
     grid.replaceChildren();
-    const guests = room ? [...room.remoteParticipants.values()].filter(participant => participant.permissions?.canPublish !== false) : [];
+    const guests = room ? [...room.remoteParticipants.values()].filter(participant => participant.permissions?.canPublish === true || (() => { try { const seat = Number(JSON.parse(participant.metadata || "{}").seatNumber); return Number.isInteger(seat) && seat >= 1 && seat <= 6; } catch { return false; } })()) : [];
     const assignedGuests = new Map();
     const unassignedGuests = [];
     guests.forEach(participant => {
@@ -1163,6 +1164,7 @@ export function setupRoomsUI(client) {
         liveRoom = null;
         liveRoomId = null;
         liveRoomRole = null;
+        if (guestRequestsPollTimer) { clearInterval(guestRequestsPollTimer); guestRequestsPollTimer = null; }
         liveIsModerator = false;
         localCameraOn = false;
         localMicrophoneOn = false;
@@ -1206,7 +1208,11 @@ export function setupRoomsUI(client) {
     el("[data-live-moderator-panel]").hidden = data.role !== "host";
     renderGuestSeats();
     if (data.role === "host") await refreshModeratorPanel();
-    if (data.role === "host") await refreshGuestRequests();
+    if (data.role === "host") {
+      await refreshGuestRequests();
+      if (guestRequestsPollTimer) clearInterval(guestRequestsPollTimer);
+      guestRequestsPollTimer = setInterval(() => { if (liveRoomId === data.roomId && liveRoomRole === "host") refreshGuestRequests(); }, 3000);
+    }
     liveStatus(data.role === "host" ? "البث بدأ. لديك ٦ مقاعد للضيوف." : data.role === "guest" ? "انضممت كضيف. يمكنك التحكم في الكاميرا والميكروفون." : data.role === "moderator" ? "انضممت كمشرف. يمكنك إدارة صوت وكاميرا الضيوف." : "تم الاتصال بالبث المباشر.");
   }
 
@@ -1315,6 +1321,7 @@ export function setupRoomsUI(client) {
     try {
       const roomId = liveRoomId;
       stopLiveGiftScoreUpdates();
+      if (guestRequestsPollTimer) { clearInterval(guestRequestsPollTimer); guestRequestsPollTimer = null; }
       await liveRequest({ action: "end", roomId });
       if (liveRoom) {
         const room = liveRoom;
