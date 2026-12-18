@@ -768,9 +768,20 @@ export function setupRoomsUI(client) {
     if (!grid) return;
     grid.replaceChildren();
     const guests = room ? [...room.remoteParticipants.values()].filter(participant => participant.permissions?.canPublish !== false) : [];
+    const assignedGuests = new Map();
+    const unassignedGuests = [];
+    guests.forEach(participant => {
+      let seatNumber = null;
+      try { seatNumber = Number(JSON.parse(participant.metadata || "{}").seatNumber); } catch { /* older guests may not have seat metadata */ }
+      if (Number.isInteger(seatNumber) && seatNumber >= 1 && seatNumber <= 6 && !assignedGuests.has(seatNumber)) {
+        assignedGuests.set(seatNumber, participant);
+      } else {
+        unassignedGuests.push(participant);
+      }
+    });
     const canControl = liveRoomRole === "host" || liveIsModerator;
     for (let i = 1; i <= 6; i++) {
-      const participant = guests[i - 1];
+      const participant = assignedGuests.get(i) || unassignedGuests.shift() || null;
       const seat = document.createElement("div");
       seat.className = "st-guest-seat";
       const number = document.createElement("b");
@@ -989,7 +1000,7 @@ export function setupRoomsUI(client) {
         const row = document.createElement("div");
         row.className = "st-live-request";
         const name = document.createElement("span");
-        name.textContent = request.name;
+        name.textContent = request.name + (request.seatNumber ? " — المقعد رقم " + request.seatNumber : "");
         const actions = document.createElement("div");
         actions.style.display = "flex";
         actions.style.gap = "6px";
@@ -1040,6 +1051,7 @@ export function setupRoomsUI(client) {
       await liveRequest({ action: "request_guest", roomId: liveRoomId, seatNumber });
       if (button) button.hidden = true;
       el("[data-live-check-seat]").hidden = false;
+      panel.querySelectorAll(".st-seat-request").forEach(item => { item.disabled = true; item.textContent = "✓"; });
       liveStatus("تم إرسال طلبك للمقعد رقم " + seatNumber + ". انتظر موافقة صاحب البث.");
     } catch (error) {
       liveStatus(error.message || "تعذر إرسال الطلب.", true);
