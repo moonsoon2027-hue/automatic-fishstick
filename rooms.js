@@ -55,7 +55,7 @@ export function setupRoomsUI(client) {
         <p class="st-room-status" role="status" data-live-status></p>
         <section class="st-live-active" data-live-active hidden>
           <div class="st-live-stage" data-live-stage></div>
-          <div class="st-guest-grid" data-live-guest-grid aria-label="مقاعد الضيوف الثمانية"></div>
+          <div class="st-guest-grid" data-live-guest-grid aria-label="مقاعد الضيوف الستة"></div>
           <div class="st-live-self-controls" data-live-self-controls hidden><strong>تحكمك الشخصي</strong><button type="button" data-self-camera>إيقاف الكاميرا</button><button type="button" data-self-mic>كتم الميكروفون</button></div>
           <section class="st-live-moderator-panel" data-live-moderator-panel hidden><h4>إدارة مشرفي البث</h4><div data-live-moderator-list></div></section>
           <button type="button" class="st-live-seat-action" data-live-request-seat hidden>＋ اطلب الانضمام كضيف</button>
@@ -162,6 +162,8 @@ export function setupRoomsUI(client) {
     .st-guest-grid { display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:8px 0; }
     .st-guest-seat { min-height:58px;padding:5px 3px;border:1px dashed rgba(32,229,223,.4);border-radius:11px;background:linear-gradient(145deg,#142633,#0b141d);color:#9ba8b5;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;font-size:11px; }
     .st-guest-seat b { color:#20e5df;font-size:17px; }
+    .st-seat-request { width:30px;height:30px;border:1px solid #20e5df;border-radius:50%;background:linear-gradient(135deg,#20e5df,#0c9e9d);color:#061416;font-size:23px;font-weight:900;line-height:1;display:grid;place-items:center;box-shadow:0 0 12px rgba(32,229,223,.25); }
+    .st-seat-request:disabled { opacity:.5; }
     .st-live-self-controls { display:flex;flex-wrap:wrap;align-items:center;gap:7px;margin:10px 0;padding:10px;border:1px solid rgba(32,229,223,.25);border-radius:10px;background:#10212b;color:#20e5df;font-size:12px; }
     .st-live-self-controls strong { width:100%; }
     .st-live-self-controls button,.st-live-track-control { min-height:32px;padding:6px 9px;border:1px solid rgba(32,229,223,.28);border-radius:8px;background:#17313b;color:#20e5df;font-size:11px;font-weight:800; }
@@ -767,7 +769,7 @@ export function setupRoomsUI(client) {
     grid.replaceChildren();
     const guests = room ? [...room.remoteParticipants.values()].filter(participant => participant.permissions?.canPublish !== false) : [];
     const canControl = liveRoomRole === "host" || liveIsModerator;
-    for (let i = 1; i <= 8; i++) {
+    for (let i = 1; i <= 6; i++) {
       const participant = guests[i - 1];
       const seat = document.createElement("div");
       seat.className = "st-guest-seat";
@@ -776,6 +778,20 @@ export function setupRoomsUI(client) {
       const label = document.createElement("span");
       label.textContent = participant ? (participant.name || participant.identity || "ضيف") : "مقعد شاغر";
       seat.append(number, label);
+      if (!participant && liveRoomRole === "viewer") {
+        const request = document.createElement("button");
+        request.type = "button";
+        request.className = "st-seat-request";
+        request.textContent = "+";
+        request.setAttribute("aria-label", "طلب الانضمام إلى المقعد رقم " + i);
+        request.title = "اطلب هذا المقعد";
+        request.addEventListener("click", event => {
+          event.stopPropagation();
+          request.disabled = true;
+          requestGuestSeat(i).catch(() => { request.disabled = false; });
+        });
+        seat.append(request);
+      }
       if (participant) {
         seat.dataset.giftRecipient = String(participant.identity);
         seat.addEventListener("click", event => {
@@ -1016,18 +1032,19 @@ export function setupRoomsUI(client) {
     }
   }
 
-  async function requestGuestSeat() {
+  async function requestGuestSeat(seatNumber) {
     if (!liveRoomId) return;
     const button = el("[data-live-request-seat]");
-    button.disabled = true;
+    if (button) button.disabled = true;
     try {
-      await liveRequest({ action: "request_guest", roomId: liveRoomId });
-      button.hidden = true;
+      await liveRequest({ action: "request_guest", roomId: liveRoomId, seatNumber });
+      if (button) button.hidden = true;
       el("[data-live-check-seat]").hidden = false;
-      liveStatus("تم إرسال طلبك لصاحب البث. انتظر الموافقة.");
+      liveStatus("تم إرسال طلبك للمقعد رقم " + seatNumber + ". انتظر موافقة صاحب البث.");
     } catch (error) {
       liveStatus(error.message || "تعذر إرسال الطلب.", true);
-      button.disabled = false;
+      if (button) button.disabled = false;
+      throw error;
     }
   }
 
@@ -1142,7 +1159,7 @@ export function setupRoomsUI(client) {
     renderGuestSeats();
     if (data.role === "host") await refreshModeratorPanel();
     if (data.role === "host") await refreshGuestRequests();
-    liveStatus(data.role === "host" ? "البث بدأ. لديك ٨ مقاعد للضيوف." : data.role === "guest" ? "انضممت كضيف. يمكنك التحكم في الكاميرا والميكروفون." : data.role === "moderator" ? "انضممت كمشرف. يمكنك إدارة صوت وكاميرا الضيوف." : "تم الاتصال بالبث المباشر.");
+    liveStatus(data.role === "host" ? "البث بدأ. لديك ٦ مقاعد للضيوف." : data.role === "guest" ? "انضممت كضيف. يمكنك التحكم في الكاميرا والميكروفون." : data.role === "moderator" ? "انضممت كمشرف. يمكنك إدارة صوت وكاميرا الضيوف." : "تم الاتصال بالبث المباشر.");
   }
 
   async function loadLiveRooms() {
