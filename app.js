@@ -1180,6 +1180,41 @@ function makeSelect(id, placeholder) {
   return select;
 }
 
+async function loadWithdrawalHistory(client) {
+  const list = document.querySelector("#sinatok-withdrawal-history");
+  if (!list) return;
+  list.textContent = "جارٍ تحميل طلبات السحب...";
+  try {
+    const { data, error } = await client
+      .from("withdrawal_requests")
+      .select("id,amount_usd,payout_method,status,created_at")
+      .order("created_at", { ascending: false })
+      .limit(10);
+    if (error) throw error;
+    list.replaceChildren();
+    if (!data || !data.length) {
+      list.textContent = "لا توجد طلبات سحب حتى الآن.";
+      return;
+    }
+    const labels = { pending: "قيد المراجعة", approved: "تمت الموافقة", rejected: "مرفوض", paid: "تم الدفع" };
+    data.forEach((item) => {
+      const row = document.createElement("div");
+      row.style.cssText = "padding:10px;margin:7px 0;border-radius:9px;background:#ffffff12;text-align:right;";
+      const amount = document.createElement("strong");
+      amount.textContent = "$" + Number(item.amount_usd).toFixed(2);
+      const detail = document.createElement("div");
+      detail.style.cssText = "font-size:13px;margin-top:4px;color:#d6d6e4;";
+      detail.textContent = (item.payout_method || "—") + " · " + (labels[item.status] || item.status);
+      const date = document.createElement("small");
+      date.textContent = item.created_at ? new Date(item.created_at).toLocaleDateString("ar-EG") : "";
+      row.append(amount, detail, date);
+      list.append(row);
+    });
+  } catch (error) {
+    list.textContent = "تعذر تحميل طلبات السحب: " + error.message;
+  }
+}
+
 async function loadEarningsBalance(client) {
   const amountElement = document.querySelector("#sinatok-earnings-balance");
   const status = document.querySelector("#sinatok-earnings-status");
@@ -1300,6 +1335,102 @@ function setupSocialGiftUI(client) {
       conversionButton.disabled = false;
     }
   });
+
+  const withdrawalTitle = document.createElement("h3");
+  withdrawalTitle.textContent = "سحب رصيد الأرباح";
+  const withdrawalAmount = document.createElement("input");
+  withdrawalAmount.type = "number";
+  withdrawalAmount.min = "10";
+  withdrawalAmount.step = "0.01";
+  withdrawalAmount.placeholder = "مبلغ السحب بالدولار (10 دولار على الأقل)";
+  withdrawalAmount.inputMode = "decimal";
+  withdrawalAmount.style.cssText = "display:block;width:100%;padding:12px;margin:10px 0;border-radius:9px;box-sizing:border-box;";
+  const payoutMethod = document.createElement("select");
+  payoutMethod.style.cssText = "display:block;width:100%;padding:12px;margin:10px 0;border-radius:9px;box-sizing:border-box;";
+  [["","اختر طريقة استلام المبلغ"],["InstaPay","إنستا باي"],["Vodafone Cash","فودافون كاش"],["Bank Transfer","تحويل بنكي"]].forEach(([value,label]) => {
+    const option = document.createElement("option");
+    option.value = value;
+    option.textContent = label;
+    payoutMethod.append(option);
+  });
+  const payoutDetails = document.createElement("input");
+  payoutDetails.type = "text";
+  payoutDetails.maxLength = 500;
+  payoutDetails.placeholder = "بيانات الاستلام (رقم المحفظة أو الحساب)";
+  payoutDetails.style.cssText = "display:block;width:100%;padding:12px;margin:10px 0;border-radius:9px;box-sizing:border-box;";
+  const withdrawalButton = document.createElement("button");
+  withdrawalButton.type = "button";
+  withdrawalButton.textContent = "إرسال طلب السحب";
+  withdrawalButton.style.cssText = "padding:12px 22px;border:0;border-radius:10px;background:#f5c542;color:#17172c;font-weight:bold;";
+  const withdrawalMessage = makeMessage(earningsPanel, "sinatok-withdrawal-status");
+  const withdrawalHistoryTitle = document.createElement("h3");
+  withdrawalHistoryTitle.textContent = "طلبات السحب السابقة";
+  const withdrawalHistory = document.createElement("div");
+  withdrawalHistory.id = "sinatok-withdrawal-history";
+  earningsPanel.append(withdrawalTitle, withdrawalAmount, payoutMethod, payoutDetails, withdrawalButton, withdrawalHistoryTitle, withdrawalHistory);
+  let pendingWithdrawal = null;
+
+  withdrawalButton.addEventListener("click", async () => {
+    let session;
+    try {
+      session = await getAuthenticatedSession(client);
+      if (session.user.is_anonymous) {
+        withdrawalMessage.textContent = "يجب إنشاء حساب دائم قبل طلب سحب الأرباح.";
+        withdrawalMessage.style.color = "#ff9999";
+        return;
+      }
+    } catch (error) {
+      withdrawalMessage.textContent = "سجّل الدخول أولاً لطلب السحب.";
+      withdrawalMessage.style.color = "#ff9999";
+      return;
+    }
+
+    const amount = Number(withdrawalAmount.value);
+    const method = payoutMethod.value;
+    const details = payoutDetails.value.trim();
+    if (!Number.isFinite(amount) || amount < 10 || Math.round(amount * 100) !== amount * 100) {
+      withdrawalMessage.textContent = "الحد الأدنى للسحب 10 دولارات، واكتب المبلغ حتى منزلتين عشريتين.";
+      withdrawalMessage.style.color = "#ff9999";
+      return;
+    }
+    if (!method || !details) {
+      withdrawalMessage.textContent = "اختر طريقة الاستلام واكتب بياناتها.";
+      withdrawalMessage.style.color = "#ff9999";
+      return;
+    }
+
+    const signature = [amount, method, details].join("|");
+    if (!pendingWithdrawal || pendingWithdrawal.signature !== signature) {
+      pendingWithdrawal = { signature, requestKey: crypto.randomUUID() };
+    }
+
+    withdrawalButton.disabled = true;
+    withdrawalMessage.style.color = "#ffffff";
+    withdrawalMessage.textContent = "جارٍ إرسال طلب السحب...";
+    try {
+      const { data, error } = await client.rpc("request_withdrawal", {
+        p_amount: amount,
+        p_method: method,
+        p_details: details,
+        p_request_key: pendingWithdrawal.requestKey
+      });
+      if (error) throw error;
+      if (!data) throw new Error("لم يتم تأكيد رقم طلب السحب.");
+      pendingWithdrawal = null;
+      withdrawalAmount.value = "";
+      payoutDetails.value = "";
+      withdrawalMessage.style.color = "#8cff9b";
+      withdrawalMessage.textContent = "تم إرسال طلب السحب بنجاح. رقم الطلب: " + data;
+      await loadEarningsBalance(client);
+      await loadWithdrawalHistory(client);
+    } catch (error) {
+      withdrawalMessage.style.color = "#ff9999";
+      withdrawalMessage.textContent = "تعذر إرسال طلب السحب: " + error.message + ". أعد المحاولة بنفس البيانات لتجنب تكرار الطلب.";
+    } finally {
+      withdrawalButton.disabled = false;
+    }
+  });
+  loadWithdrawalHistory(client);
 
   const wallet = document.querySelector("#sinatok-wallet");
   const videos = document.querySelector("#uploaded-videos");
