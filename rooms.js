@@ -882,11 +882,45 @@ export function setupRoomsUI(client) {
     if (mic) mic.textContent = localMicrophoneOn ? "كتم الميكروفون" : "فتح الميكروفون";
   }
 
+  async function enableCameraWithFallback() {
+    const participant = liveRoom.localParticipant;
+    try {
+      await participant.setCameraEnabled(true);
+      return [...participant.videoTrackPublications.values()]
+        .find(item => item.track && !item.isMuted)?.track || null;
+    } catch (primaryError) {
+      console.warn("LiveKit default camera start failed; trying available devices:", primaryError);
+      const devices = await navigator.mediaDevices.enumerateDevices();
+      const cameras = devices.filter(device => device.kind === "videoinput" && device.deviceId);
+      const attempts = cameras.length ? cameras : [null];
+      let lastError = primaryError;
+      for (const device of attempts) {
+        let track = null;
+        try {
+          const options = device
+            ? { deviceId: { exact: device.deviceId }, resolution: { width: 640, height: 480 } }
+            : { resolution: { width: 640, height: 480 } };
+          track = await liveKitClient.createLocalVideoTrack(options);
+          await participant.publishTrack(track);
+          return track;
+        } catch (error) {
+          lastError = error;
+          if (track) {
+            try { track.stop(); } catch (_) {}
+          }
+        }
+      }
+      throw lastError;
+    }
+  }
+
   el("[data-self-camera]")?.addEventListener("click", async () => {
     if (!liveRoom) return;
     const next = !localCameraOn;
     try {
-      await liveRoom.localParticipant.setCameraEnabled(next);
+      let enabledTrack = null;
+      if (next) enabledTrack = await enableCameraWithFallback();
+      else await liveRoom.localParticipant.setCameraEnabled(false);
       localCameraOn = next;
       const stage = el("[data-live-stage]");
       if (stage) {
@@ -898,8 +932,9 @@ export function setupRoomsUI(client) {
       if (next) {
         const publication = [...liveRoom.localParticipant.videoTrackPublications.values()]
           .find(item => item.track && !item.isMuted);
-        if (publication?.track) attachLiveTrack(publication.track, liveRoom.localParticipant, true);
-        else liveStatus("الكاميرا اشتغلت، لكن مسار الفيديو لم يظهر بعد. جرّب إيقافها وتشغيلها مرة أخرى.", true);
+        const track = enabledTrack || publication?.track;
+        if (track) attachLiveTrack(track, liveRoom.localParticipant, true);
+        else liveStatus("تم تشغيل الكاميرا لكن مسار الفيديو لم يظهر.", true);
       }
       refreshSelfControlLabels();
       liveStatus(next ? "الكاميرا تعمل الآن." : "تم إيقاف الكاميرا.");
