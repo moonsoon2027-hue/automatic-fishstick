@@ -1071,6 +1071,13 @@ function setupAccountUI(client) {
       }
       profileMainAvatar.src = currentAvatarUrl || profileMainAvatar.src;
       profileMainName.textContent = displayName || username;
+      const { data: savedBadges, error: savedBadgesError } = await client
+        .from("account_badges")
+        .select("is_verified,is_vip,is_lifetime")
+        .eq("user_id", user.id)
+        .maybeSingle();
+      if (savedBadgesError) throw savedBadgesError;
+      appendAccountBadges(profileMainName, savedBadges);
       profileMainUsername.textContent = "@" + username;
       setProfileStatus("تم حفظ البروفايل بنجاح ❤️");
     } catch (error) {
