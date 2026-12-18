@@ -504,10 +504,7 @@ export function setupRoomsUI(client) {
       const stage = el("[data-live-stage]");
       if (stage) {
         stage.querySelectorAll('.st-live-tile[data-local-track="true"]').forEach(tile => {
-          tile.querySelectorAll("video").forEach(video => {
-            try { liveKitClient?.Track?.unpublishTrack; } catch (_) {}
-            video.srcObject = null;
-          });
+          tile.querySelectorAll("video").forEach(video => { video.srcObject = null; });
           tile.remove();
         });
       }
