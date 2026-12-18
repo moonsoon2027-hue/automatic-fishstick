@@ -56,6 +56,7 @@ export function setupRoomsUI(client) {
         <section class="st-live-active" data-live-active hidden>
           <div class="st-live-stage" data-live-stage></div>
           <div class="st-guest-grid" data-live-guest-grid aria-label="مقاعد الضيوف الثمانية"></div>
+          <div class="st-live-self-controls" data-live-self-controls hidden><strong>تحكمك الشخصي</strong><button type="button" data-self-camera>إيقاف الكاميرا</button><button type="button" data-self-mic>كتم الميكروفون</button></div>
           <section class="st-live-moderator-panel" data-live-moderator-panel hidden><h4>إدارة مشرفي البث</h4><div data-live-moderator-list></div></section>
           <button type="button" class="st-live-seat-action" data-live-request-seat hidden>＋ اطلب الانضمام كضيف</button>
           <button type="button" class="st-live-seat-action" data-live-check-seat hidden>تحديث حالة المقعد</button>
@@ -131,6 +132,11 @@ export function setupRoomsUI(client) {
     .st-guest-grid { display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;margin:12px 0; }
     .st-guest-seat { min-height:72px;padding:7px 3px;border:1px dashed rgba(32,229,223,.4);border-radius:11px;background:linear-gradient(145deg,#142633,#0b141d);color:#9ba8b5;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;font-size:11px; }
     .st-guest-seat b { color:#20e5df;font-size:17px; }
+    .st-live-self-controls { display:flex;flex-wrap:wrap;align-items:center;gap:7px;margin:10px 0;padding:10px;border:1px solid rgba(32,229,223,.25);border-radius:10px;background:#10212b;color:#20e5df;font-size:12px; }
+    .st-live-self-controls strong { width:100%; }
+    .st-live-self-controls button,.st-live-track-control { min-height:32px;padding:6px 9px;border:1px solid rgba(32,229,223,.28);border-radius:8px;background:#17313b;color:#20e5df;font-size:11px;font-weight:800; }
+    .st-guest-seat .st-seat-status { color:#c5d0d7;font-size:10px;line-height:1.5;text-align:center; }
+    .st-guest-seat .st-seat-controls { display:flex;flex-wrap:wrap;justify-content:center;gap:4px;margin-top:3px; }
     .st-live-seat-action { width:100%;min-height:40px;margin:5px 0;padding:9px;border:1px solid rgba(32,229,223,.3);border-radius:10px;background:#17313b;color:#20e5df;font-weight:800; }
     .st-live-requests { display:grid;gap:7px;margin:8px 0; }
     .st-live-request { display:flex;align-items:center;justify-content:space-between;gap:8px;padding:9px;border:1px solid rgba(32,229,223,.2);border-radius:9px;background:#14212d;color:#fff;font-size:12px; }
@@ -366,6 +372,9 @@ export function setupRoomsUI(client) {
   let liveRoom = null;
   let liveRoomId = null;
   let liveRoomRole = null;
+  let liveIsModerator = false;
+  let localCameraOn = false;
+  let localMicrophoneOn = false;
   let liveKitClient = null;
 
   async function liveRequest(payload) {
@@ -420,23 +429,96 @@ export function setupRoomsUI(client) {
     if (!grid) return;
     grid.replaceChildren();
     const guests = room ? [...room.remoteParticipants.values()].filter(participant => participant.permissions?.canPublish) : [];
+    const canControl = liveRoomRole === "host" || liveIsModerator;
     for (let i = 1; i <= 8; i++) {
+      const participant = guests[i - 1];
       const seat = document.createElement("div");
       seat.className = "st-guest-seat";
       const number = document.createElement("b");
       number.textContent = String(i);
       const label = document.createElement("span");
-      label.textContent = guests[i - 1] ? (guests[i - 1].name || guests[i - 1].identity || "ضيف") : "مقعد شاغر";
+      label.textContent = participant ? (participant.name || participant.identity || "ضيف") : "مقعد شاغر";
       seat.append(number, label);
-      if (guests[i - 1]) {
+      if (participant) {
         seat.style.borderStyle = "solid";
         seat.style.borderColor = "rgba(32,229,223,.7)";
         seat.style.color = "#fff";
+        const publications = [...participant.trackPublications.values()];
+        const audio = publications.find(pub => String(pub.kind).toLowerCase() === "audio");
+        const video = publications.find(pub => String(pub.kind).toLowerCase() === "video");
+        const status = document.createElement("span");
+        status.className = "st-seat-status";
+        status.textContent = (audio ? (audio.isMuted ? "🎤 مكتوم" : "🎤 مفتوح") : "🎤 غير متاح") +
+          "  ·  " + (video ? (video.isMuted ? "📷 مغلقة" : "📷 مفتوحة") : "📷 غير متاحة");
+        seat.append(status);
+        if (canControl) {
+          const controls = document.createElement("div");
+          controls.className = "st-seat-controls";
+          [[audio, "audio", "الصوت"], [video, "video", "الكاميرا"]].forEach(([publication, type, title]) => {
+            if (!publication?.trackSid) return;
+            const button = document.createElement("button");
+            button.type = "button";
+            button.className = "st-live-track-control";
+            button.textContent = publication.isMuted ? "فتح " + title : "قفل " + title;
+            button.addEventListener("click", async () => {
+              button.disabled = true;
+              try {
+                await liveRequest({
+                  action: "control_participant_track",
+                  roomId: liveRoomId,
+                  targetUserId: participant.identity,
+                  trackSid: publication.trackSid,
+                  trackType: type,
+                  muted: !publication.isMuted
+                });
+                liveStatus(publication.isMuted ? "تم فتح " + title + " للمشارك." : "تم إيقاف " + title + " للمشارك.");
+              } catch (error) {
+                liveStatus(error.message || "تعذر التحكم في المشارك.", true);
+              } finally {
+                renderGuestSeats(room);
+              }
+            });
+            controls.append(button);
+          });
+          seat.append(controls);
+        }
       }
       grid.append(seat);
     }
   }
 
+  function refreshSelfControlLabels() {
+    const camera = el("[data-self-camera]");
+    const mic = el("[data-self-mic]");
+    if (camera) camera.textContent = localCameraOn ? "إيقاف الكاميرا" : "تشغيل الكاميرا";
+    if (mic) mic.textContent = localMicrophoneOn ? "كتم الميكروفون" : "فتح الميكروفون";
+  }
+
+  el("[data-self-camera]")?.addEventListener("click", async () => {
+    if (!liveRoom) return;
+    const next = !localCameraOn;
+    try {
+      await liveRoom.localParticipant.setCameraEnabled(next);
+      localCameraOn = next;
+      refreshSelfControlLabels();
+      liveStatus(next ? "الكاميرا تعمل الآن." : "تم إيقاف الكاميرا.");
+    } catch (error) {
+      liveStatus(error.message || "تعذر تغيير حالة الكاميرا.", true);
+    }
+  });
+
+  el("[data-self-mic]")?.addEventListener("click", async () => {
+    if (!liveRoom) return;
+    const next = !localMicrophoneOn;
+    try {
+      await liveRoom.localParticipant.setMicrophoneEnabled(next);
+      localMicrophoneOn = next;
+      refreshSelfControlLabels();
+      liveStatus(next ? "الميكروفون يعمل الآن." : "تم كتم الميكروفون.");
+    } catch (error) {
+      liveStatus(error.message || "تعذر تغيير حالة الميكروفون.", true);
+    }
+  });
 
   async function refreshModeratorPanel() {
     const panel = el("[data-live-moderator-panel]");
@@ -584,6 +666,8 @@ export function setupRoomsUI(client) {
     });
     room.on(RoomEvent.ParticipantConnected, () => { renderGuestSeats(room); if (liveRoomRole === "host") refreshModeratorPanel(); });
     room.on(RoomEvent.ParticipantDisconnected, () => { renderGuestSeats(room); if (liveRoomRole === "host") refreshModeratorPanel(); });
+    room.on(RoomEvent.TrackMuted, () => renderGuestSeats(room));
+    room.on(RoomEvent.TrackUnmuted, () => renderGuestSeats(room));
     room.on(RoomEvent.TrackUnsubscribed, track => {
       track.detach().forEach(element => element.closest(".st-live-tile")?.remove());
     });
@@ -592,6 +676,9 @@ export function setupRoomsUI(client) {
         liveRoom = null;
         liveRoomId = null;
         liveRoomRole = null;
+        liveIsModerator = false;
+        localCameraOn = false;
+        localMicrophoneOn = false;
         el("[data-live-active]").hidden = true;
         clearLiveStage();
       }
@@ -600,15 +687,20 @@ export function setupRoomsUI(client) {
     liveRoom = room;
     liveRoomId = data.roomId;
     liveRoomRole = data.role;
+    liveIsModerator = !!data.isModerator || data.role === "moderator";
+    localCameraOn = false;
+    localMicrophoneOn = false;
     if (data.role === "host" || data.role === "guest") {
       // Start audio and video independently: a camera failure must not abort the live room.
       try {
         await room.localParticipant.setMicrophoneEnabled(true);
+        localMicrophoneOn = true;
       } catch (audioError) {
         console.warn("LiveKit microphone could not start", audioError);
       }
       try {
         await room.localParticipant.setCameraEnabled(true);
+        localCameraOn = true;
       } catch (videoError) {
         console.error("LiveKit camera start diagnostic", {
           name: videoError?.name,
@@ -636,8 +728,10 @@ export function setupRoomsUI(client) {
     el("[data-live-active]").hidden = false;
     el("[data-live-end]").hidden = data.role !== "host";
     el("[data-live-leave]").hidden = data.role === "host";
-    el("[data-live-role]").textContent = data.role === "host" ? "أنت صاحب البث" : data.role === "guest" ? "أنت ضيف في البث" : "أنت تشاهد البث";
+    el("[data-live-role]").textContent = data.role === "host" ? "أنت صاحب البث" : data.role === "guest" ? (liveIsModerator ? "أنت ضيف ومشرف في البث" : "أنت ضيف في البث") : data.role === "moderator" ? "أنت مشرف البث" : "أنت تشاهد البث";
     el("[data-live-request-seat]").hidden = data.role !== "viewer";
+    el("[data-live-self-controls]").hidden = !(data.role === "host" || data.role === "guest");
+    refreshSelfControlLabels();
     el("[data-live-request-seat]").disabled = false;
     el("[data-live-check-seat]").hidden = true;
     el("[data-live-refresh-requests]").hidden = data.role !== "host";
@@ -645,7 +739,7 @@ export function setupRoomsUI(client) {
     renderGuestSeats();
     if (data.role === "host") await refreshModeratorPanel();
     if (data.role === "host") await refreshGuestRequests();
-    liveStatus(data.role === "host" ? "البث بدأ. لديك ٨ مقاعد للضيوف." : data.role === "guest" ? "انضممت كضيف. الكاميرا والميكروفون متصلان." : "تم الاتصال بالبث المباشر.");
+    liveStatus(data.role === "host" ? "البث بدأ. لديك ٨ مقاعد للضيوف." : data.role === "guest" ? "انضممت كضيف. يمكنك التحكم في الكاميرا والميكروفون." : data.role === "moderator" ? "انضممت كمشرف. يمكنك إدارة صوت وكاميرا الضيوف." : "تم الاتصال بالبث المباشر.");
   }
 
   async function loadLiveRooms() {
