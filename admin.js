@@ -162,7 +162,8 @@ export function setupAdminUI(client) {
   const refreshAdminVisibility = async () => {
     launch.hidden = true;
     try {
-      await call("overview");
+      const overview = await call("overview");
+      if (overview?.role !== "super_admin") throw new Error("غير مصرح");
       launch.hidden = false;
       launch.style.display = "block";
     } catch {
