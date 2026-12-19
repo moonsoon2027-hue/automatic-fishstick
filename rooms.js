@@ -1,4 +1,4 @@
-import { setupLivePKBattle } from "./live-battle.js";
+import { setupLivePKBattle } from "./live-battle.js?v=pk-boot-20261219-2";
 
 export function setupRoomsUI(client) {
   const app = document.querySelector(".app");
