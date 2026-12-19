@@ -1590,6 +1590,37 @@ async function refreshSocialGiftUI(client) {
   const nav = document.querySelector(".nav");
   if (!app || !nav) return;
 
+  // عند تشغيل التنقل قبل الاتصال بقاعدة البيانات، أعد إلحاق اللوحات
+  // التي تُنشأ لاحقًا دون إعادة إنشاء الشريط أو تكرار مستمعات الأحداث.
+  const existingHome = document.getElementById("sinatok-screen-home");
+  if (existingHome) {
+    const latePanels = {
+      rooms: ["#sinatok-rooms-panel"],
+      home: ["#upload-status", ".feed", ".notice"],
+      wallet: ["#sinatok-wallet"],
+      following: ["#sinatok-social-gifts"],
+      gifts: ["#sinatok-gift-panel"],
+      earnings: ["#sinatok-earnings-panel"],
+      account: ["#sinatok-account-panel"]
+    };
+    Object.entries(latePanels).forEach(([id, selectors]) => {
+      const screen = document.getElementById("sinatok-screen-" + id);
+      selectors.forEach(selector => {
+        const panel = document.querySelector(selector);
+        if (screen && panel && panel.parentElement !== screen) screen.append(panel);
+      });
+    });
+    document.querySelectorAll("#sinatok-account-panel [data-open-screen]").forEach(button => {
+      if (button.dataset.navigationBound === "true") return;
+      button.dataset.navigationBound = "true";
+      button.addEventListener("click", () => {
+        const id = button.dataset.openScreen;
+        window.__sinatokShowScreen?.(id);
+      });
+    });
+    return;
+  }
+
   // الشريط السفلي يُبنى بالكامل هنا؛ امسح الأزرار القديمة الثابتة أولاً لمنع التكرار وتداخل الواجهات.
   nav.replaceChildren();
 
@@ -1818,10 +1849,15 @@ async function refreshSocialGiftUI(client) {
     });
   });
 
+  window.__sinatokShowScreen = showScreen;
   showScreen("home");
 }
 
 async function initializeSupabase() {
+  // ابنِ واجهة التطبيق والتنقل أولًا؛ لا تجعل ظهور التصميم معتمدًا
+  // على تحميل مكتبة Supabase أو نجاح الاتصال بخدماتها.
+  setupScreenNavigation();
+
   if (!supabaseUrl || !publishableKey || publishableKey === "YOUR_SUPABASE_PUBLISHABLE_KEY") {
     uploadButtons.forEach(button => {
       button.addEventListener("click", () => {
