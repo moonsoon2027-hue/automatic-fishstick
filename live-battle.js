@@ -81,7 +81,6 @@ export function setupLivePKBattle({ client, panel, roomId, role, room, participa
     lastState = state;
     if (!state?.active) {
       currentBattleId = null;
-      content.hidden = true;
       toggleButton.hidden = role !== "host";
       toggleButton.textContent = "⚔️ تحدي PK";
       scoreBox.hidden = true;
