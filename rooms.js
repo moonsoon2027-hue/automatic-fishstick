@@ -763,16 +763,19 @@ export function setupRoomsUI(client) {
     // Only video tracks create visible participant tiles; audio is handled separately by LiveKit.
     if (track.kind && String(track.kind).toLowerCase() !== "video") return;
     const trackSid = track.sid || "";
+    const isLocalPublisher = Boolean(local ||
+      (liveRoom?.localParticipant && participant?.identity &&
+       participant.identity === liveRoom.localParticipant.identity));
     [...stage.querySelectorAll(".st-live-tile")].forEach(existing => {
       const sameParticipant = participant?.identity &&
         existing.dataset.participantId === String(participant.identity);
-      if ((local && existing.dataset.localTrack === "true") ||
-          (!local && sameParticipant) ||
+      if ((isLocalPublisher && existing.dataset.localTrack === "true") ||
+          (!isLocalPublisher && sameParticipant) ||
           (trackSid && existing.dataset.trackSid === trackSid)) existing.remove();
     });
     const tile = document.createElement("div");
     tile.className = "st-live-tile";
-    if (local) tile.dataset.localTrack = "true";
+    if (isLocalPublisher) tile.dataset.localTrack = "true";
     if (participant?.identity) tile.dataset.participantId = String(participant.identity);
     if (trackSid) tile.dataset.trackSid = trackSid;
     const media = track.attach();
@@ -790,9 +793,9 @@ export function setupRoomsUI(client) {
     }
     tile.append(media);
     const name = document.createElement("small");
-    name.textContent = local ? "صاحب البث" : liveParticipantName(participant);
+    name.textContent = isLocalPublisher ? "صاحب البث" : liveParticipantName(participant);
     tile.append(name);
-    if (!local && participant?.identity) {
+    if (!isLocalPublisher && participant?.identity) {
       tile.addEventListener("click", () => selectLiveGiftRecipient(participant.identity, liveParticipantName(participant)));
     }
     if (media.tagName === "VIDEO") {
@@ -802,7 +805,8 @@ export function setupRoomsUI(client) {
       score.textContent = "🪙 0";
       tile.append(score);
     }
-    stage.append(tile);
+    if (isLocalPublisher) stage.prepend(tile);
+    else stage.append(tile);
     const tryPlay = () => {
       const playResult = media.play?.();
       if (playResult && typeof playResult.catch === "function") {
