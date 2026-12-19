@@ -1963,6 +1963,7 @@ async function initializeSupabase() {
     return;
   }
 
+  window.__sinatokBootStage = "تحميل مكتبة الاتصال";
   let createClient;
   const importSdkWithTimeout = (url, timeoutMs = 12000) => new Promise((resolve, reject) => {
     const timer = setTimeout(() => reject(new Error("انتهت مهلة تحميل مكتبة الاتصال بعد 12 ثانية.")), timeoutMs);
@@ -1997,6 +1998,7 @@ async function initializeSupabase() {
   }
   if (typeof createClient !== "function") {
     const detail = sdkLoadErrors.map(error => error?.message || String(error)).filter(Boolean).join(" | ");
+    window.__sinatokBootError = detail || "فشل تحميل مكتبة الاتصال من جميع المصادر.";
     console.error("Supabase SDK failed to load from all CDNs", sdkLoadErrors);
     showStatus("تعذر تحميل خدمات سيناتوك. أعد تحميل الصفحة أو تحقق من اتصال الإنترنت.", { error: true });
     showRoomsServiceError("تعذر تحميل مكتبة الاتصال المطلوبة لتشغيل البث والدردشة. تحقق من الإنترنت ثم أعد تحميل الصفحة." + (detail ? " تفاصيل: " + detail.slice(0, 220) : ""));
