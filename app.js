@@ -1944,23 +1944,36 @@ async function initializeSupabase() {
   }
 
   let createClient;
-  const importSdkWithTimeout = (url, timeoutMs = 12000) => Promise.race([
-    import(url),
-    new Promise((_, reject) => setTimeout(() => reject(new Error("انتهت مهلة تحميل مكتبة الاتصال بعد 12 ثانية.")), timeoutMs))
-  ]);
-  let sdkLoadErrors = [];
-  for (const sdkUrl of [
+  const importSdkWithTimeout = (url, timeoutMs = 12000) => new Promise((resolve, reject) => {
+    const timer = setTimeout(() => reject(new Error("انتهت مهلة تحميل مكتبة الاتصال بعد 12 ثانية.")), timeoutMs);
+    import(url).then(
+      module => { clearTimeout(timer); resolve(module); },
+      error => { clearTimeout(timer); reject(error); }
+    );
+  });
+  const sdkUrls = [
     "https://esm.sh/@supabase/supabase-js@2",
     "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm",
     "https://cdn.skypack.dev/@supabase/supabase-js@2"
-  ]) {
-    try {
-      ({ createClient } = await importSdkWithTimeout(sdkUrl));
-      break;
-    } catch (sdkError) {
-      sdkLoadErrors.push(sdkError);
-      console.warn("SinaTok Supabase SDK source failed", sdkUrl, sdkError);
-    }
+  ];
+  const sdkLoadErrors = [];
+  try {
+    const sdkModule = await Promise.any(sdkUrls.map(async sdkUrl => {
+      try {
+        const module = await importSdkWithTimeout(sdkUrl);
+        if (typeof module.createClient !== "function") {
+          throw new Error("مصدر مكتبة الاتصال لا يحتوي على createClient.");
+        }
+        return module;
+      } catch (sdkError) {
+        sdkLoadErrors.push(sdkError);
+        console.warn("SinaTok Supabase SDK source failed", sdkUrl, sdkError);
+        throw sdkError;
+      }
+    }));
+    createClient = sdkModule.createClient;
+  } catch (sdkError) {
+    console.error("All SinaTok Supabase SDK sources failed", sdkLoadErrors);
   }
   if (typeof createClient !== "function") {
     const detail = sdkLoadErrors.map(error => error?.message || String(error)).filter(Boolean).join(" | ");
