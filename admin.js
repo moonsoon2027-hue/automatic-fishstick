@@ -176,8 +176,24 @@ export function setupAdminUI(client) {
     if (session) queueMicrotask(refreshAdminVisibility);
     else {
       launch.hidden = true;
+      launch.style.display = "none";
       close();
     }
   });
-  refreshAdminVisibility();
+
+  // Wait for Supabase to restore the saved Android/browser session before
+  // checking the owner role. An early check without the restored JWT can
+  // hide the admin entry even when the owner is still an active super_admin.
+  client.auth.getSession().then(({ data, error }) => {
+    if (error) console.warn("SinaTok admin session restore check failed", error);
+    if (data?.session) refreshAdminVisibility();
+    else {
+      launch.hidden = true;
+      launch.style.display = "none";
+    }
+  }).catch(error => {
+    console.warn("SinaTok admin session restore failed", error);
+    launch.hidden = true;
+    launch.style.display = "none";
+  });
 }
