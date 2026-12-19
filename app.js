@@ -1610,6 +1610,13 @@ async function refreshSocialGiftUI(client) {
         if (screen && panel && panel.parentElement !== screen) screen.append(panel);
       });
     });
+    // Once the rooms panel is mounted, remove the temporary boot message.
+    // Otherwise the old "جارٍ تجهيز البث" text remains above the working UI.
+    const roomsScreen = document.getElementById("sinatok-screen-rooms");
+    const roomsPanel = document.getElementById("sinatok-rooms-panel");
+    if (roomsScreen && roomsPanel && roomsPanel.parentElement === roomsScreen) {
+      document.getElementById("sinatok-rooms-loading")?.remove();
+    }
     document.querySelectorAll("#sinatok-account-panel [data-open-screen]").forEach(button => {
       if (button.dataset.navigationBound === "true") return;
       button.dataset.navigationBound = "true";
@@ -2000,7 +2007,10 @@ async function initializeSupabase() {
   const pendingRoomTab = window.__sinatokPendingRoomTab;
   if (pendingRoomTab) {
     const pendingTab = document.querySelector('#sinatok-rooms-panel [data-room-tab="' + pendingRoomTab + '"]');
-    if (pendingTab) pendingTab.click();
+    if (pendingTab) {
+      document.getElementById("sinatok-rooms-loading")?.remove();
+      pendingTab.click();
+    }
     window.__sinatokPendingRoomTab = null;
   }
 
