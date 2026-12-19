@@ -1935,18 +1935,22 @@ async function initializeSupabase() {
     });
   }, true);
 
-  setupAccountUI(supabase);
-  setupWalletUI(supabase);
-  setupSocialGiftUI(supabase);
-  if (setupRoomsUI) {
+  // جهّز الغرف أولًا وبشكل مستقل عن لوحات الحساب والمحفظة؛
+  // فشل أي لوحة جانبية يجب ألا يترك زر البث والدردشة على شاشة انتظار دائمة.
+  if (typeof setupRoomsUI === "function") {
     try {
       setupRoomsUI(supabase);
     } catch (roomsSetupError) {
       roomsModuleError = roomsSetupError;
       console.error("SinaTok rooms UI setup failed", roomsSetupError);
     }
+  } else if (!roomsModuleError) {
+    roomsModuleError = new Error("لم يتم تحميل وحدة الغرف.");
   }
+
+  // أعد ربط اللوحة التي أُنشئت للتو بشاشة الغرف قبل تنفيذ أي تهيئة أخرى.
   setupScreenNavigation();
+
   if (roomsModuleError) {
     const roomScreen = document.getElementById("sinatok-screen-rooms");
     if (roomScreen) {
@@ -1966,14 +1970,28 @@ async function initializeSupabase() {
     }
     document.getElementById("sinatok-rooms-loading")?.remove();
   }
-  // نفّذ اختيار البث/الدردشة الذي ضغطه المستخدم أثناء تحميل خدمات التطبيق.
+
+  // نفّذ اختيار البث/الدردشة الذي ضغطه المستخدم أثناء تحميل الخدمات.
   const pendingRoomTab = window.__sinatokPendingRoomTab;
   if (pendingRoomTab) {
     const pendingTab = document.querySelector('#sinatok-rooms-panel [data-room-tab="' + pendingRoomTab + '"]');
     if (pendingTab) pendingTab.click();
     window.__sinatokPendingRoomTab = null;
   }
-  if (setupAdminUI) setupAdminUI(supabase);
+
+  // شغّل بقية اللوحات بمعزل؛ تعطل إحداها لا يوقف بقية التطبيق.
+  const runOptionalSetup = (name, setup) => {
+    if (typeof setup !== "function") return;
+    try {
+      setup(supabase);
+    } catch (error) {
+      console.error("SinaTok " + name + " setup failed", error);
+    }
+  };
+  runOptionalSetup("account", setupAccountUI);
+  runOptionalSetup("wallet", setupWalletUI);
+  runOptionalSetup("social gifts", setupSocialGiftUI);
+  runOptionalSetup("admin", setupAdminUI);
 
   uploadButtons.forEach(button => {
     button.addEventListener("click", () => {
