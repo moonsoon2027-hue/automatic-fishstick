@@ -1875,7 +1875,7 @@ async function initializeSupabase() {
   // حمّل الوحدات الاختيارية بعد بناء التنقل؛ تعطل وحدة الغرف أو الإدارة
   // لا يمنع تشغيل الواجهة الأساسية.
   const [roomsModule, adminModule] = await Promise.allSettled([
-    import("./rooms.js?v=rooms-boot-20261219-2"),
+    import("./rooms.js?v=rooms-no-pk-20261220-1"),
     import("./admin.js?v=admin-boot-1")
   ]);
   let roomsModuleError = null;
