@@ -733,7 +733,7 @@ export function setupRoomsUI(client) {
     try { metadata = JSON.parse(participant?.metadata || "{}"); } catch { /* ignore invalid metadata */ }
     const profile = liveParticipantProfiles.get(String(participant?.identity || "")) || {};
     const value = profile.avatar_url || metadata.avatar_url || metadata.avatarUrl || "";
-    return /^https?:\\/\\//i.test(String(value)) ? String(value) : "";
+    return /^https?:\/\//i.test(String(value)) ? String(value) : "";
   }
 
   async function loadLiveParticipantNames(room = liveRoom) {
