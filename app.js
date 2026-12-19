@@ -1896,16 +1896,28 @@ function showRoomsServiceError(messageText) {
   window.__sinatokPendingRoomTab = null;
 }
 
+function importModuleWithTimeout(specifier, label, timeoutMs = 15000) {
+  return new Promise((resolve, reject) => {
+    const timer = setTimeout(() => {
+      reject(new Error("تأخر تحميل " + label + " أكثر من 15 ثانية. تحقق من الاتصال ثم أعد تحميل الصفحة."));
+    }, timeoutMs);
+    import(specifier).then(
+      module => { clearTimeout(timer); resolve(module); },
+      error => { clearTimeout(timer); reject(error); }
+    );
+  });
+}
+
 async function initializeSupabase() {
   // ابنِ واجهة التطبيق والتنقل أولًا؛ لا تجعل ظهور التصميم معتمدًا
   // على تحميل مكتبة Supabase أو نجاح الاتصال بخدماتها.
   setupScreenNavigation();
 
-  // حمّل الوحدات الاختيارية بعد بناء التنقل؛ تعطل وحدة الغرف أو الإدارة
-  // لا يمنع تشغيل الواجهة الأساسية.
+  // لا تترك شاشة البث معلقة بلا نهاية إذا تعطل تحميل وحدة الغرف أو تأخر.
+  // لكل وحدة مهلة مستقلة حتى لا يؤخر تحميل الإدارة تشغيل البث والدردشة.
   const [roomsModule, adminModule] = await Promise.allSettled([
-    import("./rooms.js?v=rooms-boot-20261219-2"),
-    import("./admin.js?v=admin-boot-1")
+    importModuleWithTimeout("./rooms.js?v=rooms-boot-20261219-3", "خدمات البث والدردشة"),
+    importModuleWithTimeout("./admin.js?v=admin-boot-20261219-2", "لوحة الإدارة")
   ]);
   let roomsModuleError = null;
   if (roomsModule.status === "fulfilled") {
