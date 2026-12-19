@@ -1875,7 +1875,7 @@ async function initializeSupabase() {
   // حمّل الوحدات الاختيارية بعد بناء التنقل؛ تعطل وحدة الغرف أو الإدارة
   // لا يمنع تشغيل الواجهة الأساسية.
   const [roomsModule, adminModule] = await Promise.allSettled([
-    import("./rooms.js?v=live-pk-battle-2"),
+    import("./rooms.js?v=live-pk-battle-3"),
     import("./admin.js?v=admin-boot-1")
   ]);
   if (roomsModule.status === "fulfilled") {
