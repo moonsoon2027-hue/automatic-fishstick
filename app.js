@@ -1993,6 +1993,10 @@ async function initializeSupabase() {
   runOptionalSetup("social gifts", setupSocialGiftUI);
   runOptionalSetup("admin", setupAdminUI);
 
+  // أُنشئت لوحات الحساب والمحفظة والهدايا بعد بناء التنقل؛ أعد ربطها
+  // بشاشاتها الآن حتى لا تبقى خارج نظام العرض أو مخفية عن المستخدم.
+  setupScreenNavigation();
+
   uploadButtons.forEach(button => {
     button.addEventListener("click", () => {
       if (fileInput) fileInput.click();
