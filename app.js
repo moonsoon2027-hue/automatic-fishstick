@@ -8,6 +8,17 @@ const statusElement = document.querySelector("#upload-status");
 const uploadedVideos = document.querySelector("#uploaded-videos");
 const uploadButtons = document.querySelectorAll("[data-upload-trigger]");
 let currentVideoUserId = null;
+window.__sinatokBootStage = "بدء تشغيل التطبيق";
+window.__sinatokBootError = "";
+function scheduleRoomsBootDiagnostic(screen, requestedTab) {
+  window.setTimeout(() => {
+    const tab = document.querySelector('#sinatok-rooms-panel [data-room-tab="' + requestedTab + '"]');
+    if (tab) return;
+    const stage = window.__sinatokBootStage || "غير معروف";
+    const detail = window.__sinatokBootError || "لم يصل التطبيق إلى إنشاء واجهة الغرف.";
+    screen.innerHTML = '<section dir="rtl" style="padding:24px 16px;text-align:center;color:#fff"><h3 style="color:#20e5df">توقف تحميل خدمات سيناتوك</h3><p>مرحلة التشغيل: ' + stage + '</p><p style="color:#ffb0b0;overflow-wrap:anywhere">' + detail + '</p><button type="button" onclick="location.reload()" style="padding:11px 18px;border:0;border-radius:10px;background:#20e5df;color:#061416;font-weight:900">إعادة المحاولة</button></section>';
+  }, 12000);
+}
 
 function appendAccountBadges(target, badges) {
   target.querySelector(".sinatok-account-badges")?.remove();
@@ -1789,7 +1800,10 @@ async function refreshSocialGiftUI(client) {
         window.__sinatokPendingRoomTab = null;
       } else {
         const screen = document.getElementById("sinatok-screen-rooms");
-        if (screen) screen.innerHTML = '<div id="sinatok-rooms-loading" style="padding:28px 16px;text-align:center;color:#20e5df;direction:rtl"><h3>جارٍ تجهيز البث المباشر…</h3><p style="color:#aebdc7">لحظات ويتم تحميل خدمات سيناتوك.</p></div>';
+        if (screen) {
+          screen.innerHTML = '<div id="sinatok-rooms-loading" style="padding:28px 16px;text-align:center;color:#20e5df;direction:rtl"><h3>جارٍ تجهيز البث المباشر…</h3><p style="color:#aebdc7">لحظات ويتم تحميل خدمات سيناتوك.</p></div>';
+          scheduleRoomsBootDiagnostic(screen, "live");
+        }
       }
     }],
     ["💬", "دردشة", () => {
@@ -1801,7 +1815,10 @@ async function refreshSocialGiftUI(client) {
         window.__sinatokPendingRoomTab = null;
       } else {
         const screen = document.getElementById("sinatok-screen-rooms");
-        if (screen) screen.innerHTML = '<div id="sinatok-rooms-loading" style="padding:28px 16px;text-align:center;color:#20e5df;direction:rtl"><h3>جارٍ تجهيز الدردشة…</h3><p style="color:#aebdc7">لحظات ويتم تحميل خدمات سيناتوك.</p></div>';
+        if (screen) {
+          screen.innerHTML = '<div id="sinatok-rooms-loading" style="padding:28px 16px;text-align:center;color:#20e5df;direction:rtl"><h3>جارٍ تجهيز الدردشة…</h3><p style="color:#aebdc7">لحظات ويتم تحميل خدمات سيناتوك.</p></div>';
+          scheduleRoomsBootDiagnostic(screen, "chat");
+        }
       }
     }],
     ["＋", "رفع فيديو", () => {
@@ -1909,6 +1926,7 @@ function importModuleWithTimeout(specifier, label, timeoutMs = 15000) {
 }
 
 async function initializeSupabase() {
+  window.__sinatokBootStage = "تهيئة التنقل";
   // ابنِ واجهة التطبيق والتنقل أولًا؛ لا تجعل ظهور التصميم معتمدًا
   // على تحميل مكتبة Supabase أو نجاح الاتصال بخدماتها.
   setupScreenNavigation();
@@ -1919,11 +1937,13 @@ async function initializeSupabase() {
     importModuleWithTimeout("./rooms.js?v=rooms-boot-20261219-3", "خدمات البث والدردشة"),
     importModuleWithTimeout("./admin.js?v=admin-boot-20261219-2", "لوحة الإدارة")
   ]);
+  window.__sinatokBootStage = "انتهى تحميل وحدات التطبيق";
   let roomsModuleError = null;
   if (roomsModule.status === "fulfilled") {
     setupRoomsUI = roomsModule.value.setupRoomsUI;
   } else {
     roomsModuleError = roomsModule.reason;
+    window.__sinatokBootError = roomsModuleError?.message || String(roomsModuleError);
     console.error("SinaTok rooms module failed to load", roomsModule.reason);
   }
   if (adminModule.status === "fulfilled") {
@@ -1983,6 +2003,7 @@ async function initializeSupabase() {
     return;
   }
 
+  window.__sinatokBootStage = "إنشاء اتصال قاعدة البيانات";
   const supabase = createClient(supabaseUrl, publishableKey, {
     auth: {
       persistSession: true,
@@ -1991,6 +2012,7 @@ async function initializeSupabase() {
     }
   });
 
+  window.__sinatokBootStage = "اتصال قاعدة البيانات جاهز";
   // شغّل فيديو واحد فقط في نفس الوقت.
   document.addEventListener("play", (event) => {
     const activeVideo = event.target;
@@ -2004,13 +2026,17 @@ async function initializeSupabase() {
   // فشل أي لوحة جانبية يجب ألا يترك زر البث والدردشة على شاشة انتظار دائمة.
   if (typeof setupRoomsUI === "function") {
     try {
+      window.__sinatokBootStage = "إنشاء واجهة البث والدردشة";
       setupRoomsUI(supabase);
+      window.__sinatokBootStage = "واجهة البث والدردشة جاهزة";
     } catch (roomsSetupError) {
       roomsModuleError = roomsSetupError;
+      window.__sinatokBootError = roomsSetupError?.message || String(roomsSetupError);
       console.error("SinaTok rooms UI setup failed", roomsSetupError);
     }
   } else if (!roomsModuleError) {
     roomsModuleError = new Error("لم يتم تحميل وحدة الغرف.");
+    window.__sinatokBootError = roomsModuleError.message;
   }
 
   // أعد ربط اللوحة التي أُنشئت للتو بشاشة الغرف قبل تنفيذ أي تهيئة أخرى.
