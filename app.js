@@ -1782,7 +1782,7 @@ async function refreshSocialGiftUI(client) {
         window.__sinatokPendingRoomTab = null;
       } else {
         const screen = document.getElementById("sinatok-screen-rooms");
-        if (screen) screen.innerHTML = '<div style="padding:28px 16px;text-align:center;color:#20e5df;direction:rtl"><h3>جارٍ تجهيز البث المباشر…</h3><p style="color:#aebdc7">لحظات ويتم تحميل خدمات سيناتوك.</p></div>';
+        if (screen) screen.innerHTML = '<div id="sinatok-rooms-loading" style="padding:28px 16px;text-align:center;color:#20e5df;direction:rtl"><h3>جارٍ تجهيز البث المباشر…</h3><p style="color:#aebdc7">لحظات ويتم تحميل خدمات سيناتوك.</p></div>';
       }
     }],
     ["💬", "دردشة", () => {
@@ -1794,7 +1794,7 @@ async function refreshSocialGiftUI(client) {
         window.__sinatokPendingRoomTab = null;
       } else {
         const screen = document.getElementById("sinatok-screen-rooms");
-        if (screen) screen.innerHTML = '<div style="padding:28px 16px;text-align:center;color:#20e5df;direction:rtl"><h3>جارٍ تجهيز الدردشة…</h3><p style="color:#aebdc7">لحظات ويتم تحميل خدمات سيناتوك.</p></div>';
+        if (screen) screen.innerHTML = '<div id="sinatok-rooms-loading" style="padding:28px 16px;text-align:center;color:#20e5df;direction:rtl"><h3>جارٍ تجهيز الدردشة…</h3><p style="color:#aebdc7">لحظات ويتم تحميل خدمات سيناتوك.</p></div>';
       }
     }],
     ["＋", "رفع فيديو", () => {
