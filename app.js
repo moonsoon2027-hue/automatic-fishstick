@@ -1944,22 +1944,30 @@ async function initializeSupabase() {
   }
 
   let createClient;
-  try {
-    ({ createClient } = await import("https://esm.sh/@supabase/supabase-js@2"));
-  } catch (primaryError) {
+  const importSdkWithTimeout = (url, timeoutMs = 12000) => Promise.race([
+    import(url),
+    new Promise((_, reject) => setTimeout(() => reject(new Error("انتهت مهلة تحميل مكتبة الاتصال بعد 12 ثانية.")), timeoutMs))
+  ]);
+  let sdkLoadErrors = [];
+  for (const sdkUrl of [
+    "https://esm.sh/@supabase/supabase-js@2",
+    "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm",
+    "https://cdn.skypack.dev/@supabase/supabase-js@2"
+  ]) {
     try {
-      ({ createClient } = await import("https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm"));
-    } catch (fallbackError) {
-      try {
-        ({ createClient } = await import("https://cdn.skypack.dev/@supabase/supabase-js@2"));
-      } catch (thirdPartyError) {
-        console.error("Supabase SDK failed to load from all CDNs", primaryError, fallbackError, thirdPartyError);
-        const detail = thirdPartyError?.message || fallbackError?.message || primaryError?.message;
-        showStatus("تعذر تحميل خدمات سيناتوك. أعد تحميل الصفحة أو تحقق من اتصال الإنترنت.", { error: true });
-        showRoomsServiceError("تعذر تحميل مكتبة الاتصال المطلوبة لتشغيل البث والدردشة. تحقق من الإنترنت ثم أعد تحميل الصفحة." + (detail ? " تفاصيل: " + String(detail).slice(0, 140) : ""));
-        return;
-      }
+      ({ createClient } = await importSdkWithTimeout(sdkUrl));
+      break;
+    } catch (sdkError) {
+      sdkLoadErrors.push(sdkError);
+      console.warn("SinaTok Supabase SDK source failed", sdkUrl, sdkError);
     }
+  }
+  if (typeof createClient !== "function") {
+    const detail = sdkLoadErrors.map(error => error?.message || String(error)).filter(Boolean).join(" | ");
+    console.error("Supabase SDK failed to load from all CDNs", sdkLoadErrors);
+    showStatus("تعذر تحميل خدمات سيناتوك. أعد تحميل الصفحة أو تحقق من اتصال الإنترنت.", { error: true });
+    showRoomsServiceError("تعذر تحميل مكتبة الاتصال المطلوبة لتشغيل البث والدردشة. تحقق من الإنترنت ثم أعد تحميل الصفحة." + (detail ? " تفاصيل: " + detail.slice(0, 220) : ""));
+    return;
   }
 
   const supabase = createClient(supabaseUrl, publishableKey, {
@@ -2070,4 +2078,9 @@ async function initializeSupabase() {
 
 }
 
-initializeSupabase();
+initializeSupabase().catch(error => {
+  console.error("SinaTok application startup failed", error);
+  const detail = error?.message || String(error || "Unknown startup error");
+  showStatus("تعذر تشغيل بعض خدمات سيناتوك.", { error: true });
+  showRoomsServiceError("حدث خطأ غير متوقع أثناء تشغيل التطبيق. أعد تحميل الصفحة، وإذا تكرر الخطأ أرسل صورة الرسالة للدعم. تفاصيل: " + detail.slice(0, 180));
+});
