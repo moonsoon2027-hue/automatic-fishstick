@@ -1867,6 +1867,28 @@ async function refreshSocialGiftUI(client) {
   showScreen("home");
 }
 
+function showRoomsServiceError(messageText) {
+  const roomScreen = document.getElementById("sinatok-screen-rooms");
+  if (!roomScreen) return;
+  const errorBox = document.createElement("section");
+  errorBox.style.cssText = "margin:18px 0;padding:20px 16px;text-align:center;direction:rtl;color:#fff;border:1px solid rgba(255,120,120,.35);border-radius:16px;background:#171b24";
+  const heading = document.createElement("h3");
+  heading.style.cssText = "margin:0 0 10px;color:#20e5df";
+  heading.textContent = "خدمات البث والدردشة غير متاحة حاليًا";
+  const message = document.createElement("p");
+  message.style.cssText = "margin:0;color:#ffb0b0;line-height:1.9";
+  message.textContent = messageText || "تعذر تشغيل خدمات سيناتوك. تحقق من الاتصال بالإنترنت ثم أعد تحميل الصفحة.";
+  const retry = document.createElement("button");
+  retry.type = "button";
+  retry.textContent = "إعادة تحميل سيناتوك";
+  retry.style.cssText = "margin-top:14px;padding:11px 18px;border:0;border-radius:10px;background:#20e5df;color:#061416;font-weight:900";
+  retry.addEventListener("click", () => window.location.reload());
+  errorBox.append(heading, message, retry);
+  roomScreen.replaceChildren(errorBox);
+  document.getElementById("sinatok-rooms-loading")?.remove();
+  window.__sinatokPendingRoomTab = null;
+}
+
 async function initializeSupabase() {
   // ابنِ واجهة التطبيق والتنقل أولًا؛ لا تجعل ظهور التصميم معتمدًا
   // على تحميل مكتبة Supabase أو نجاح الاتصال بخدماتها.
@@ -1898,6 +1920,7 @@ async function initializeSupabase() {
       });
     });
     showStatus("إعدادات الاتصال بقاعدة البيانات غير مكتملة.", { error: true });
+    showRoomsServiceError("إعدادات الاتصال بقاعدة البيانات غير مكتملة. لا يمكن تشغيل البث والدردشة قبل استعادة إعدادات الخدمة.");
     return;
   }
 
@@ -1912,7 +1935,9 @@ async function initializeSupabase() {
         ({ createClient } = await import("https://cdn.skypack.dev/@supabase/supabase-js@2"));
       } catch (thirdPartyError) {
         console.error("Supabase SDK failed to load from all CDNs", primaryError, fallbackError, thirdPartyError);
+        const detail = thirdPartyError?.message || fallbackError?.message || primaryError?.message;
         showStatus("تعذر تحميل خدمات سيناتوك. أعد تحميل الصفحة أو تحقق من اتصال الإنترنت.", { error: true });
+        showRoomsServiceError("تعذر تحميل مكتبة الاتصال المطلوبة لتشغيل البث والدردشة. تحقق من الإنترنت ثم أعد تحميل الصفحة." + (detail ? " تفاصيل: " + String(detail).slice(0, 140) : ""));
         return;
       }
     }
