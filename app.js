@@ -1,5 +1,5 @@
-import { setupRoomsUI } from "./rooms.js?v=live-pk-battle-1";
-import { setupAdminUI } from "./admin.js";
+let setupRoomsUI = null;
+let setupAdminUI = null;
 const supabaseUrl = window.SINATOK_SUPABASE_URL;
 const publishableKey = window.SINATOK_SUPABASE_PUBLISHABLE_KEY;
 
@@ -1858,6 +1858,23 @@ async function initializeSupabase() {
   // على تحميل مكتبة Supabase أو نجاح الاتصال بخدماتها.
   setupScreenNavigation();
 
+  // حمّل الوحدات الاختيارية بعد بناء التنقل؛ تعطل وحدة الغرف أو الإدارة
+  // لا يمنع تشغيل الواجهة الأساسية.
+  const [roomsModule, adminModule] = await Promise.allSettled([
+    import("./rooms.js?v=live-pk-battle-2"),
+    import("./admin.js?v=admin-boot-1")
+  ]);
+  if (roomsModule.status === "fulfilled") {
+    setupRoomsUI = roomsModule.value.setupRoomsUI;
+  } else {
+    console.error("SinaTok rooms module failed to load", roomsModule.reason);
+  }
+  if (adminModule.status === "fulfilled") {
+    setupAdminUI = adminModule.value.setupAdminUI;
+  } else {
+    console.error("SinaTok admin module failed to load", adminModule.reason);
+  }
+
   if (!supabaseUrl || !publishableKey || publishableKey === "YOUR_SUPABASE_PUBLISHABLE_KEY") {
     uploadButtons.forEach(button => {
       button.addEventListener("click", () => {
@@ -1905,9 +1922,9 @@ async function initializeSupabase() {
   setupAccountUI(supabase);
   setupWalletUI(supabase);
   setupSocialGiftUI(supabase);
-  setupRoomsUI(supabase);
+  if (setupRoomsUI) setupRoomsUI(supabase);
   setupScreenNavigation();
-  setupAdminUI(supabase);
+  if (setupAdminUI) setupAdminUI(supabase);
 
   uploadButtons.forEach(button => {
     button.addEventListener("click", () => {
