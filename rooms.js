@@ -1,5 +1,3 @@
-import { setupLivePKBattle } from "./live-battle.js?v=pk-boot-20261219-2";
-
 export function setupRoomsUI(client) {
   const app = document.querySelector(".app");
   const nav = document.querySelector(".nav");
@@ -1280,7 +1278,6 @@ export function setupRoomsUI(client) {
     startLiveGiftScoreUpdates(data.roomId);
     await getUser();
     await ensureLiveGiftPanel();
-    setupLivePKBattle({ client, panel, roomId: data.roomId, role: data.role, room, participantName: liveParticipantName });
     refreshLiveGiftRecipients();
     localCameraOn = false;
     localMicrophoneOn = false;
