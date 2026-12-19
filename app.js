@@ -1775,13 +1775,27 @@ async function refreshSocialGiftUI(client) {
   const logoActions = [
     ["🔴", "بث مباشر", () => {
       showScreen("rooms");
+      window.__sinatokPendingRoomTab = "live";
       const tab = document.querySelector('#sinatok-rooms-panel [data-room-tab="live"]');
-      if (tab) tab.click();
+      if (tab) {
+        tab.click();
+        window.__sinatokPendingRoomTab = null;
+      } else {
+        const screen = document.getElementById("sinatok-screen-rooms");
+        if (screen) screen.innerHTML = '<div style="padding:28px 16px;text-align:center;color:#20e5df;direction:rtl"><h3>جارٍ تجهيز البث المباشر…</h3><p style="color:#aebdc7">لحظات ويتم تحميل خدمات سيناتوك.</p></div>';
+      }
     }],
     ["💬", "دردشة", () => {
       showScreen("rooms");
+      window.__sinatokPendingRoomTab = "chat";
       const tab = document.querySelector('#sinatok-rooms-panel [data-room-tab="chat"]');
-      if (tab) tab.click();
+      if (tab) {
+        tab.click();
+        window.__sinatokPendingRoomTab = null;
+      } else {
+        const screen = document.getElementById("sinatok-screen-rooms");
+        if (screen) screen.innerHTML = '<div style="padding:28px 16px;text-align:center;color:#20e5df;direction:rtl"><h3>جارٍ تجهيز الدردشة…</h3><p style="color:#aebdc7">لحظات ويتم تحميل خدمات سيناتوك.</p></div>';
+      }
     }],
     ["＋", "رفع فيديو", () => {
       if (fileInput) fileInput.click();
@@ -1924,6 +1938,13 @@ async function initializeSupabase() {
   setupSocialGiftUI(supabase);
   if (setupRoomsUI) setupRoomsUI(supabase);
   setupScreenNavigation();
+  // نفّذ اختيار البث/الدردشة الذي ضغطه المستخدم أثناء تحميل خدمات التطبيق.
+  const pendingRoomTab = window.__sinatokPendingRoomTab;
+  if (pendingRoomTab) {
+    const pendingTab = document.querySelector('#sinatok-rooms-panel [data-room-tab="' + pendingRoomTab + '"]');
+    if (pendingTab) pendingTab.click();
+    window.__sinatokPendingRoomTab = null;
+  }
   if (setupAdminUI) setupAdminUI(supabase);
 
   uploadButtons.forEach(button => {
