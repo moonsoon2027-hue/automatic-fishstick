@@ -8,16 +8,19 @@ export function setupLivePKBattle({ client, panel, roomId, role, room, participa
     section.dataset.livePk = "true";
     section.className = "st-live-pk";
     section.innerHTML = `
-      <h4>⚔️ تحدي PK — ٣ دقائق</h4>
-      <p class="st-pk-status" data-pk-status>تحدي مباشر بين شخصين داخل البث.</p>
-      <div class="st-pk-host-controls" data-pk-host-controls>
-        <select data-pk-opponent aria-label="اختيار المتحدي الآخر"><option value="">اختار الضيف المنافس</option></select>
-        <button type="button" data-pk-start>ابدأ التحدي ٣ دقائق</button>
+      <button type="button" class="st-pk-toggle" data-pk-toggle>⚔️ تحدي PK</button>
+      <div data-pk-content hidden>
+        <h4>⚔️ تحدي PK — ٣ دقائق</h4>
+        <p class="st-pk-status" data-pk-status>تحدي مباشر بين شخصين داخل البث.</p>
+        <div class="st-pk-host-controls" data-pk-host-controls>
+          <select data-pk-opponent aria-label="اختيار المتحدي الآخر"><option value="">اختار الضيف المنافس</option></select>
+          <button type="button" data-pk-start>ابدأ التحدي ٣ دقائق</button>
+        </div>
+        <div class="st-pk-score" data-pk-score hidden></div>
+        <div class="st-pk-timer" data-pk-timer hidden>03:00</div>
+        <div class="st-pk-actions" data-pk-actions hidden></div>
+        <div class="st-pk-footer"><button type="button" data-pk-share>مشاركة البث</button></div>
       </div>
-      <div class="st-pk-score" data-pk-score hidden></div>
-      <div class="st-pk-timer" data-pk-timer hidden>03:00</div>
-      <div class="st-pk-actions" data-pk-actions hidden></div>
-      <div class="st-pk-footer"><button type="button" data-pk-share>مشاركة البث</button></div>
     `;
     const giftPanel = active.querySelector("[data-live-gift-panel]");
     if (giftPanel) giftPanel.insertAdjacentElement("afterend", section);
@@ -26,6 +29,7 @@ export function setupLivePKBattle({ client, panel, roomId, role, room, participa
     style.dataset.livePkStyle = "true";
     style.textContent = `
       .st-live-pk{margin:12px 0;padding:12px;border:1px solid rgba(255,190,65,.4);border-radius:14px;background:linear-gradient(145deg,#211a12,#101821);color:#fff;text-align:right}
+      .st-pk-toggle{width:100%;padding:10px 12px;border:1px solid rgba(255,211,106,.55);border-radius:10px;background:#172532;color:#ffd36a;font-weight:900;text-align:center}
       .st-live-pk h4{margin:0 0 8px;color:#ffd36a;font-size:15px}.st-live-pk p{font-size:12px;color:#b9c4cc}
       .st-pk-host-controls{display:flex;gap:7px}.st-pk-host-controls select{flex:1;min-width:0;background:#08131b;color:#fff;border:1px solid #725a2d;border-radius:8px;padding:8px}
       .st-pk-host-controls button,.st-pk-actions button,.st-pk-footer button{border:0;border-radius:9px;padding:9px 11px;background:#e5b84d;color:#201600;font-weight:900}
@@ -38,6 +42,8 @@ export function setupLivePKBattle({ client, panel, roomId, role, room, participa
     `;
     if (!document.querySelector("[data-live-pk-style]")) document.head.append(style);
   }
+  const toggleButton = section.querySelector("[data-pk-toggle]");
+  const content = section.querySelector("[data-pk-content]");
   const status = section.querySelector("[data-pk-status]");
   const select = section.querySelector("[data-pk-opponent]");
   const startButton = section.querySelector("[data-pk-start]");
@@ -52,6 +58,12 @@ export function setupLivePKBattle({ client, panel, roomId, role, room, participa
   let stopped = false;
 
   hostControls.hidden = role !== "host";
+  toggleButton.hidden = role !== "host";
+  content.hidden = true;
+  toggleButton.addEventListener("click", () => {
+    content.hidden = !content.hidden;
+    toggleButton.textContent = content.hidden ? "⚔️ تحدي PK" : "إخفاء إعدادات التحدي";
+  });
   function updateOpponentOptions() {
     if (role !== "host") return;
     const selected = select.value;
@@ -69,6 +81,9 @@ export function setupLivePKBattle({ client, panel, roomId, role, room, participa
     lastState = state;
     if (!state?.active) {
       currentBattleId = null;
+      content.hidden = true;
+      toggleButton.hidden = role !== "host";
+      toggleButton.textContent = "⚔️ تحدي PK";
       scoreBox.hidden = true;
       timerBox.hidden = true;
       actions.hidden = true;
@@ -77,6 +92,8 @@ export function setupLivePKBattle({ client, panel, roomId, role, room, participa
       return;
     }
     currentBattleId = state.battle_id;
+    toggleButton.hidden = true;
+    content.hidden = false;
     hostControls.hidden = true;
     scoreBox.hidden = false;
     timerBox.hidden = false;
