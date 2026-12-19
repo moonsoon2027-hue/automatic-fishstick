@@ -1878,9 +1878,11 @@ async function initializeSupabase() {
     import("./rooms.js?v=live-pk-battle-3"),
     import("./admin.js?v=admin-boot-1")
   ]);
+  let roomsModuleError = null;
   if (roomsModule.status === "fulfilled") {
     setupRoomsUI = roomsModule.value.setupRoomsUI;
   } else {
+    roomsModuleError = roomsModule.reason;
     console.error("SinaTok rooms module failed to load", roomsModule.reason);
   }
   if (adminModule.status === "fulfilled") {
@@ -1936,8 +1938,34 @@ async function initializeSupabase() {
   setupAccountUI(supabase);
   setupWalletUI(supabase);
   setupSocialGiftUI(supabase);
-  if (setupRoomsUI) setupRoomsUI(supabase);
+  if (setupRoomsUI) {
+    try {
+      setupRoomsUI(supabase);
+    } catch (roomsSetupError) {
+      roomsModuleError = roomsSetupError;
+      console.error("SinaTok rooms UI setup failed", roomsSetupError);
+    }
+  }
   setupScreenNavigation();
+  if (roomsModuleError) {
+    const roomScreen = document.getElementById("sinatok-screen-rooms");
+    if (roomScreen) {
+      const errorBox = document.createElement("div");
+      errorBox.style.cssText = "padding:22px 16px;text-align:center;direction:rtl;color:#fff";
+      const heading = document.createElement("h3");
+      heading.style.color = "#20e5df";
+      heading.textContent = "تعذر تشغيل خدمات الغرف";
+      const message = document.createElement("p");
+      message.style.cssText = "color:#ffb0b0;line-height:1.8";
+      message.textContent = "حدث خطأ أثناء تحميل واجهة الدردشة والبث. أعد تحميل الصفحة، وإذا تكرر الخطأ أرسل هذه الشاشة للدعم.";
+      const detail = document.createElement("small");
+      detail.style.cssText = "display:block;direction:ltr;word-break:break-word;color:#9ba8b5";
+      detail.textContent = String(roomsModuleError?.message || roomsModuleError).slice(0, 220);
+      errorBox.append(heading, message, detail);
+      roomScreen.replaceChildren(errorBox);
+    }
+    document.getElementById("sinatok-rooms-loading")?.remove();
+  }
   // نفّذ اختيار البث/الدردشة الذي ضغطه المستخدم أثناء تحميل خدمات التطبيق.
   const pendingRoomTab = window.__sinatokPendingRoomTab;
   if (pendingRoomTab) {
