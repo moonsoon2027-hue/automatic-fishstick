@@ -77,6 +77,7 @@ export function setupRoomsUI(client) {
     </div>
   `;
   app.insertBefore(panel, nav);
+  document.getElementById("sinatok-rooms-loading")?.remove();
 
   const style = document.createElement("style");
   style.id = "sinatok-rooms-style";
