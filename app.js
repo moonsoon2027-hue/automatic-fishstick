@@ -1610,6 +1610,13 @@ async function refreshSocialGiftUI(client) {
         if (screen && panel && panel.parentElement !== screen) screen.append(panel);
       });
     });
+    // Once the rooms panel is mounted, remove the temporary boot message.
+    // Otherwise the old "جارٍ تجهيز البث" text remains above the working UI.
+    const roomsScreen = document.getElementById("sinatok-screen-rooms");
+    const roomsPanel = document.getElementById("sinatok-rooms-panel");
+    if (roomsScreen && roomsPanel && roomsPanel.parentElement === roomsScreen) {
+      document.getElementById("sinatok-rooms-loading")?.remove();
+    }
     document.querySelectorAll("#sinatok-account-panel [data-open-screen]").forEach(button => {
       if (button.dataset.navigationBound === "true") return;
       button.dataset.navigationBound = "true";
@@ -1867,16 +1874,50 @@ async function refreshSocialGiftUI(client) {
   showScreen("home");
 }
 
+function showRoomsServiceError(messageText) {
+  const roomScreen = document.getElementById("sinatok-screen-rooms");
+  if (!roomScreen) return;
+  const errorBox = document.createElement("section");
+  errorBox.style.cssText = "margin:18px 0;padding:20px 16px;text-align:center;direction:rtl;color:#fff;border:1px solid rgba(255,120,120,.35);border-radius:16px;background:#171b24";
+  const heading = document.createElement("h3");
+  heading.style.cssText = "margin:0 0 10px;color:#20e5df";
+  heading.textContent = "خدمات البث والدردشة غير متاحة حاليًا";
+  const message = document.createElement("p");
+  message.style.cssText = "margin:0;color:#ffb0b0;line-height:1.9";
+  message.textContent = messageText || "تعذر تشغيل خدمات سيناتوك. تحقق من الاتصال بالإنترنت ثم أعد تحميل الصفحة.";
+  const retry = document.createElement("button");
+  retry.type = "button";
+  retry.textContent = "إعادة تحميل سيناتوك";
+  retry.style.cssText = "margin-top:14px;padding:11px 18px;border:0;border-radius:10px;background:#20e5df;color:#061416;font-weight:900";
+  retry.addEventListener("click", () => window.location.reload());
+  errorBox.append(heading, message, retry);
+  roomScreen.replaceChildren(errorBox);
+  document.getElementById("sinatok-rooms-loading")?.remove();
+  window.__sinatokPendingRoomTab = null;
+}
+
+function importModuleWithTimeout(specifier, label, timeoutMs = 15000) {
+  return new Promise((resolve, reject) => {
+    const timer = setTimeout(() => {
+      reject(new Error("تأخر تحميل " + label + " أكثر من 15 ثانية. تحقق من الاتصال ثم أعد تحميل الصفحة."));
+    }, timeoutMs);
+    import(specifier).then(
+      module => { clearTimeout(timer); resolve(module); },
+      error => { clearTimeout(timer); reject(error); }
+    );
+  });
+}
+
 async function initializeSupabase() {
   // ابنِ واجهة التطبيق والتنقل أولًا؛ لا تجعل ظهور التصميم معتمدًا
   // على تحميل مكتبة Supabase أو نجاح الاتصال بخدماتها.
   setupScreenNavigation();
 
-  // حمّل الوحدات الاختيارية بعد بناء التنقل؛ تعطل وحدة الغرف أو الإدارة
-  // لا يمنع تشغيل الواجهة الأساسية.
+  // لا تترك شاشة البث معلقة بلا نهاية إذا تعطل تحميل وحدة الغرف أو تأخر.
+  // لكل وحدة مهلة مستقلة حتى لا يؤخر تحميل الإدارة تشغيل البث والدردشة.
   const [roomsModule, adminModule] = await Promise.allSettled([
-    import("./rooms.js?v=rooms-boot-20261219-2"),
-    import("./admin.js?v=admin-boot-1")
+    importModuleWithTimeout("./rooms.js?v=rooms-boot-20261219-3", "خدمات البث والدردشة"),
+    importModuleWithTimeout("./admin.js?v=admin-boot-20261219-2", "لوحة الإدارة")
   ]);
   let roomsModuleError = null;
   if (roomsModule.status === "fulfilled") {
@@ -1898,24 +1939,35 @@ async function initializeSupabase() {
       });
     });
     showStatus("إعدادات الاتصال بقاعدة البيانات غير مكتملة.", { error: true });
+    showRoomsServiceError("إعدادات الاتصال بقاعدة البيانات غير مكتملة. لا يمكن تشغيل البث والدردشة قبل استعادة إعدادات الخدمة.");
     return;
   }
 
   let createClient;
-  try {
-    ({ createClient } = await import("https://esm.sh/@supabase/supabase-js@2"));
-  } catch (primaryError) {
+  const importSdkWithTimeout = (url, timeoutMs = 12000) => Promise.race([
+    import(url),
+    new Promise((_, reject) => setTimeout(() => reject(new Error("انتهت مهلة تحميل مكتبة الاتصال بعد 12 ثانية.")), timeoutMs))
+  ]);
+  let sdkLoadErrors = [];
+  for (const sdkUrl of [
+    "https://esm.sh/@supabase/supabase-js@2",
+    "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm",
+    "https://cdn.skypack.dev/@supabase/supabase-js@2"
+  ]) {
     try {
-      ({ createClient } = await import("https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm"));
-    } catch (fallbackError) {
-      try {
-        ({ createClient } = await import("https://cdn.skypack.dev/@supabase/supabase-js@2"));
-      } catch (thirdPartyError) {
-        console.error("Supabase SDK failed to load from all CDNs", primaryError, fallbackError, thirdPartyError);
-        showStatus("تعذر تحميل خدمات سيناتوك. أعد تحميل الصفحة أو تحقق من اتصال الإنترنت.", { error: true });
-        return;
-      }
+      ({ createClient } = await importSdkWithTimeout(sdkUrl));
+      break;
+    } catch (sdkError) {
+      sdkLoadErrors.push(sdkError);
+      console.warn("SinaTok Supabase SDK source failed", sdkUrl, sdkError);
     }
+  }
+  if (typeof createClient !== "function") {
+    const detail = sdkLoadErrors.map(error => error?.message || String(error)).filter(Boolean).join(" | ");
+    console.error("Supabase SDK failed to load from all CDNs", sdkLoadErrors);
+    showStatus("تعذر تحميل خدمات سيناتوك. أعد تحميل الصفحة أو تحقق من اتصال الإنترنت.", { error: true });
+    showRoomsServiceError("تعذر تحميل مكتبة الاتصال المطلوبة لتشغيل البث والدردشة. تحقق من الإنترنت ثم أعد تحميل الصفحة." + (detail ? " تفاصيل: " + detail.slice(0, 220) : ""));
+    return;
   }
 
   const supabase = createClient(supabaseUrl, publishableKey, {
@@ -1975,7 +2027,10 @@ async function initializeSupabase() {
   const pendingRoomTab = window.__sinatokPendingRoomTab;
   if (pendingRoomTab) {
     const pendingTab = document.querySelector('#sinatok-rooms-panel [data-room-tab="' + pendingRoomTab + '"]');
-    if (pendingTab) pendingTab.click();
+    if (pendingTab) {
+      document.getElementById("sinatok-rooms-loading")?.remove();
+      pendingTab.click();
+    }
     window.__sinatokPendingRoomTab = null;
   }
 
@@ -2023,4 +2078,9 @@ async function initializeSupabase() {
 
 }
 
-initializeSupabase();
+initializeSupabase().catch(error => {
+  console.error("SinaTok application startup failed", error);
+  const detail = error?.message || String(error || "Unknown startup error");
+  showStatus("تعذر تشغيل بعض خدمات سيناتوك.", { error: true });
+  showRoomsServiceError("حدث خطأ غير متوقع أثناء تشغيل التطبيق. أعد تحميل الصفحة، وإذا تكرر الخطأ أرسل صورة الرسالة للدعم. تفاصيل: " + detail.slice(0, 180));
+});
