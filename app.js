@@ -292,8 +292,37 @@ function createVideoCard(video, client) {
 
   const details = document.createElement("div");
   details.className = "details";
-  const author = document.createElement("b");
-  author.textContent = "@sina_creator";
+  const profile = video.profile || {};
+  const author = document.createElement("div");
+  author.style.cssText = "display:flex;align-items:center;gap:8px;max-width:calc(100% - 58px);margin-bottom:7px;cursor:pointer;";
+  const avatar = document.createElement("img");
+  avatar.alt = "";
+  avatar.loading = "lazy";
+  avatar.style.cssText = "width:38px;height:38px;min-width:38px;border-radius:50%;object-fit:cover;border:2px solid #20d9d2;background:#24313a;";
+  avatar.src = profile.avatar_url || "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Ccircle cx='20' cy='20' r='20' fill='%23313f49'/%3E%3Ccircle cx='20' cy='15' r='7' fill='%23aab8c2'/%3E%3Cpath d='M7 37c1-8 6-12 13-12s12 4 13 12' fill='%23aab8c2'/%3E%3C/svg%3E";
+  avatar.onerror = () => { avatar.style.display = "none"; };
+  const identity = document.createElement("span");
+  identity.style.cssText = "display:flex;flex-direction:column;min-width:0;gap:2px;";
+  const authorName = document.createElement("b");
+  authorName.textContent = profile.display_name || profile.username || "مستخدم سيناتوك";
+  authorName.style.cssText = "font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;";
+  const handle = document.createElement("small");
+  handle.textContent = profile.username ? "@" + profile.username : "سيناتوك";
+  handle.style.cssText = "font-size:11px;opacity:.8;";
+  identity.append(authorName, handle);
+  author.append(avatar, identity);
+  appendAccountBadges(author, video.badges);
+  author.setAttribute("role", "button");
+  author.setAttribute("tabindex", "0");
+  author.setAttribute("aria-label", "عرض الملف الشخصي");
+  const openAuthor = () => openPublicProfile(client, video.user_id);
+  author.addEventListener("click", openAuthor);
+  author.addEventListener("keydown", event => {
+    if (event.key === "Enter" || event.key === " ") {
+      event.preventDefault();
+      openAuthor();
+    }
+  });
   const caption = document.createElement("p");
   caption.textContent = video.caption || "مقطع جديد من سيناتوك";
   const date = document.createElement("small");
@@ -575,8 +604,25 @@ async function loadVideos(client) {
       .filter(result => result.video?.signed_url)
       .map(result => result.video);
     const uniqueVideos = [...new Map(playableVideos.map(video => [String(video.id), video])).values()];
+    const ownerIds = [...new Set(uniqueVideos.map(video => video.user_id).filter(Boolean))];
+    let profileMap = new Map();
+    let badgeMap = new Map();
+    if (ownerIds.length) {
+      const [{ data: profiles, error: profileError }, { data: badges, error: badgeError }] = await Promise.all([
+        client.from("user_profiles").select("user_id,username,display_name,avatar_url").in("user_id", ownerIds),
+        client.from("account_badges").select("user_id,is_verified,is_vip,is_lifetime").in("user_id", ownerIds)
+      ]);
+      if (profileError) console.warn("تعذر تحميل بيانات أصحاب الفيديوهات:", profileError);
+      else profileMap = new Map((profiles || []).map(profile => [profile.user_id, profile]));
+      if (badgeError) console.warn("تعذر تحميل شارات أصحاب الفيديوهات:", badgeError);
+      else badgeMap = new Map((badges || []).map(badge => [badge.user_id, badge]));
+    }
     uploadedVideos.replaceChildren(
-      ...uniqueVideos.map(video => createVideoCard(video, client))
+      ...uniqueVideos.map(video => createVideoCard({
+        ...video,
+        profile: profileMap.get(video.user_id) || null,
+        badges: badgeMap.get(video.user_id) || null
+      }, client))
     );
     const feed = document.getElementById("video-feed");
     if (feed) {
