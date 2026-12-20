@@ -1874,21 +1874,15 @@ async function initializeSupabase() {
 
   // حمّل الوحدات الاختيارية بعد بناء التنقل؛ تعطل وحدة الغرف أو الإدارة
   // لا يمنع تشغيل الواجهة الأساسية.
-  const [roomsModule, adminModule] = await Promise.allSettled([
-    import("./rooms.js?v=rooms-boot-20261219-2"),
-    import("./admin.js?v=admin-boot-3")
-  ]);
+  // لا تجعل تحميل لوحة الإدارة الاختيارية يحجب تشغيل البث والدردشة.
+  // حمّل وحدة الغرف وحدها أولًا لأنها المسؤولة عن واجهة البث.
   let roomsModuleError = null;
-  if (roomsModule.status === "fulfilled") {
-    setupRoomsUI = roomsModule.value.setupRoomsUI;
-  } else {
-    roomsModuleError = roomsModule.reason;
-    console.error("SinaTok rooms module failed to load", roomsModule.reason);
-  }
-  if (adminModule.status === "fulfilled") {
-    setupAdminUI = adminModule.value.setupAdminUI;
-  } else {
-    console.error("SinaTok admin module failed to load", adminModule.reason);
+  try {
+    const roomsModule = await import("./rooms.js?v=rooms-boot-20261220-3");
+    setupRoomsUI = roomsModule.setupRoomsUI;
+  } catch (error) {
+    roomsModuleError = error;
+    console.error("SinaTok rooms module failed to load", error);
   }
 
   if (!supabaseUrl || !publishableKey || publishableKey === "YOUR_SUPABASE_PUBLISHABLE_KEY") {
@@ -1991,7 +1985,13 @@ async function initializeSupabase() {
   runOptionalSetup("account", setupAccountUI);
   runOptionalSetup("wallet", setupWalletUI);
   runOptionalSetup("social gifts", setupSocialGiftUI);
-  runOptionalSetup("admin", setupAdminUI);
+  // حمّل لوحة الإدارة بعد تجهيز واجهة الغرف حتى لا توقف بدء البث.
+  import("./admin.js?v=admin-boot-4")
+    .then(module => {
+      setupAdminUI = module.setupAdminUI;
+      runOptionalSetup("admin", setupAdminUI);
+    })
+    .catch(error => console.error("SinaTok admin module failed to load", error));
 
   // أُنشئت لوحات الحساب والمحفظة والهدايا بعد بناء التنقل؛ أعد ربطها
   // بشاشاتها الآن حتى لا تبقى خارج نظام العرض أو مخفية عن المستخدم.
