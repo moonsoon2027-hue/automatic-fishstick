@@ -1876,7 +1876,7 @@ async function initializeSupabase() {
   // لا يمنع تشغيل الواجهة الأساسية.
   const [roomsModule, adminModule] = await Promise.allSettled([
     import("./rooms.js?v=rooms-boot-20261219-2"),
-    import("./admin.js?v=admin-boot-1")
+    import("./admin.js?v=admin-boot-2")
   ]);
   let roomsModuleError = null;
   if (roomsModule.status === "fulfilled") {
@@ -2020,6 +2020,12 @@ async function initializeSupabase() {
       }
     });
   }
+  
+  // حمّل الفيديوهات المنشورة عند فتح التطبيق؛ كانت الوظيفة معرفة دون استدعاء.
+  loadVideos(supabase).catch(error => {
+    console.error("SinaTok home feed failed to load", error);
+    showStatus("تعذر تحميل فيديوهات الصفحة الرئيسية: " + (error?.message || error), { error: true });
+  });
 
 }
 
