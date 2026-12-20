@@ -235,6 +235,58 @@ export function setupRoomsUI(client) {
     @media(max-width:380px){.st-live-topbar strong{font-size:13px}.st-live-topbar button{padding-inline:8px}.st-live-gift-toggle{font-size:11px}}
 
 
+    /* Unified live screen: same full-screen canvas before and during a broadcast */
+    #sinatok-rooms-panel [data-room-view="live"]:not([hidden]){
+      position:fixed;inset:0;z-index:99980;width:100vw;height:100dvh;max-height:100dvh;
+      box-sizing:border-box;overflow:auto;overscroll-behavior:contain;
+      padding:calc(12px + env(safe-area-inset-top)) 12px calc(12px + env(safe-area-inset-bottom));
+      background:radial-gradient(circle at 50% 0%,#163342 0%,#08131c 54%,#050b11 100%);
+      color:#fff;direction:rtl;
+    }
+    #sinatok-rooms-panel [data-room-view="live"] .st-live-card{
+      box-sizing:border-box;min-height:100%;width:100%;max-width:760px;margin:0 auto;
+      padding:14px 12px calc(14px + env(safe-area-inset-bottom));
+      display:flex;flex-direction:column;justify-content:flex-start;gap:10px;
+      border:1px solid rgba(32,229,223,.22);border-radius:18px;
+      background:linear-gradient(160deg,rgba(18,38,51,.96),rgba(7,15,23,.98));
+      text-align:center;
+    }
+    #sinatok-rooms-panel [data-room-view="live"] .st-live-orb{
+      width:58px;height:58px;margin:2px auto 0;font-size:23px;
+    }
+    #sinatok-rooms-panel [data-room-view="live"] .st-live-start{
+      width:100%;margin:4px 0;flex-wrap:wrap;
+    }
+    #sinatok-rooms-panel [data-room-view="live"] .st-live-start input{
+      min-width:100%;box-sizing:border-box;min-height:44px;
+    }
+    #sinatok-rooms-panel [data-room-view="live"] .st-live-start button{
+      width:100%;min-height:46px;border-radius:12px;font-weight:900;
+    }
+    #sinatok-rooms-panel [data-room-view="live"] .st-live-list-head{margin-top:8px}
+    #sinatok-rooms-panel [data-room-view="live"] .st-live-list{max-height:30dvh;overflow:auto}
+    #sinatok-rooms-panel [data-room-view="live"]:has([data-live-active]:not([hidden])) .st-live-orb,
+    #sinatok-rooms-panel [data-room-view="live"]:has([data-live-active]:not([hidden])) > .st-live-card > h3,
+    #sinatok-rooms-panel [data-room-view="live"]:has([data-live-active]:not([hidden])) > .st-live-card > p,
+    #sinatok-rooms-panel [data-room-view="live"]:has([data-live-active]:not([hidden])) .st-live-start,
+    #sinatok-rooms-panel [data-room-view="live"]:has([data-live-active]:not([hidden])) [data-live-status],
+    #sinatok-rooms-panel [data-room-view="live"]:has([data-live-active]:not([hidden])) .st-live-list-head,
+    #sinatok-rooms-panel [data-room-view="live"]:has([data-live-active]:not([hidden])) [data-live-list]{display:none!important}
+    #sinatok-rooms-panel .st-live-active[data-live-active]:not([hidden]){
+      position:relative!important;inset:auto!important;left:auto!important;right:auto!important;top:auto!important;bottom:auto!important;
+      transform:none!important;width:100%!important;height:auto!important;max-height:none!important;min-height:0;
+      flex:1 1 auto;margin:0!important;padding:8px 2px calc(8px + env(safe-area-inset-bottom))!important;
+      border:0!important;border-radius:12px!important;background:transparent!important;
+      overflow:visible!important;display:flex;flex-direction:column;gap:8px;
+    }
+    #sinatok-rooms-panel .st-live-active .st-live-stage{flex:0 0 34dvh;max-height:38dvh}
+    #sinatok-rooms-panel .st-live-active .st-guest-grid{flex:1 1 auto;max-height:26dvh}
+    @media(min-width:700px){
+      #sinatok-rooms-panel [data-room-view="live"]:not([hidden]){display:flex;justify-content:center}
+      #sinatok-rooms-panel [data-room-view="live"] .st-live-card{width:min(100%,560px)}
+    }
+
+
   `;
   document.head.append(style);
 
