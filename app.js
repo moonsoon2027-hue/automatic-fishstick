@@ -50,6 +50,7 @@ async function openPublicProfile(client, userId) {
         <p data-public-username style="margin:0 0 8px;color:#aebdc7;" dir="ltr"></p>
         <p data-public-bio style="margin:8px 0 12px;color:#e1e8ec;overflow-wrap:anywhere;"></p>
         <button type="button" data-public-follow style="display:block;width:100%;min-height:44px;margin:0 0 14px;padding:10px;background:#20d9d2;color:#071519;border:0;border-radius:10px;font-weight:800;font-size:16px;">متابعة</button>
+        <button type="button" data-public-message hidden style="display:block;width:100%;min-height:44px;margin:0 0 14px;padding:10px;background:#102b36;color:#20e5df;border:1px solid #20e5df;border-radius:10px;font-weight:800;font-size:16px;">✉ مراسلة</button>
         <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;">
           <div style="background:rgba(255,255,255,.07);padding:10px 3px;border-radius:10px;"><b data-public-followers style="display:block;color:#20d9d2;font-size:19px;">0</b><small>المتابعون</small></div>
           <div style="background:rgba(255,255,255,.07);padding:10px 3px;border-radius:10px;"><b data-public-following style="display:block;color:#20d9d2;font-size:19px;">0</b><small>يتابع</small></div>
@@ -91,6 +92,18 @@ async function openPublicProfile(client, userId) {
     if (followingResult.error) throw followingResult.error;
     if (videosResult.error) throw videosResult.error;
     const profile = profileResult.data || {};
+    const messageButton = el("[data-public-message]");
+    messageButton.hidden = !authData?.user || authData.user.id === userId;
+    messageButton.onclick = () => {
+      if (typeof window.SinaTokOpenPrivateMessages === "function") {
+        window.SinaTokOpenPrivateMessages({
+          user_id: userId,
+          username: profile.username || "",
+          display_name: profile.display_name || profile.username || "مستخدم سيناتوك",
+          avatar_url: profile.avatar_url || ""
+        });
+      }
+    };
     el("[data-public-avatar]").src = profile.avatar_url || "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Ccircle cx='20' cy='20' r='20' fill='%23313f49'/%3E%3Ccircle cx='20' cy='15' r='7' fill='%23aab8c2'/%3E%3Cpath d='M7 37c1-8 6-12 13-12s12 4 13 12' fill='%23aab8c2'/%3E%3C/svg%3E";
     el("[data-public-name]").textContent = profile.display_name || profile.username || "مستخدم سيناتوك";
     appendAccountBadges(el("[data-public-name]"), badgesResult.data);
