@@ -213,6 +213,28 @@ export function setupRoomsUI(client) {
     @media(max-height:650px){.st-live-stage{flex-basis:30dvh}.st-guest-grid{max-height:23dvh}.st-live-self-controls{padding:4px}}
     @media(min-width:700px){.st-live-active[data-live-active]:not([hidden]){width:min(100vw,560px);left:50%;right:auto;transform:translateX(-50%);border-inline:1px solid rgba(32,229,223,.2)}}
 
+    /* SinaTok live room visual finish: keep all existing live actions intact */
+    .st-live-topbar{padding:2px 3px 7px;border-bottom:1px solid rgba(32,229,223,.16)}
+    .st-live-topbar strong{display:flex;align-items:center;gap:7px;font-size:15px;letter-spacing:.2px}
+    .st-live-topbar strong:before{content:"👑 S";display:inline-grid;place-items:center;min-width:36px;height:32px;padding:0 5px;border-radius:10px;background:linear-gradient(145deg,#ffe28a,#b98118);color:#171006;font-weight:1000;text-shadow:none;box-shadow:0 0 13px rgba(255,198,61,.24)}
+    .st-live-request-toggle{border-color:#20e5df!important;border-radius:22px!important;min-width:48px;box-shadow:0 0 12px rgba(32,229,223,.12)}
+    .st-live-gift-toggle{border-color:#f5ce62!important;background:linear-gradient(145deg,#382b12,#171b20)!important;color:#ffe28a!important;box-shadow:0 0 12px rgba(245,206,98,.12)}
+    .st-live-stage{border-radius:14px}
+    .st-live-tile{border:1px solid rgba(32,229,223,.45);box-shadow:0 0 10px rgba(32,229,223,.08)}
+    .st-guest-seat{border-style:solid;border-color:rgba(32,229,223,.32);background:linear-gradient(145deg,#172b39,#0b141d);color:#e7f4f7}
+    .st-guest-seat:has(.st-seat-request){border-style:dashed}
+    .st-live-gift-panel{border:1px solid rgba(255,211,91,.8);border-radius:18px;background:linear-gradient(145deg,#17232b,#080f15);box-shadow:0 0 0 1px rgba(255,211,91,.12),0 18px 60px #000}
+    .st-live-gift-panel h4{color:#ffdf83}
+    .st-live-gift-card{border-color:rgba(255,211,91,.2);background:linear-gradient(145deg,#17232b,#0b141b)}
+    .st-live-gift-card.selected{border-color:#ffd65f;background:#3a2b0d;box-shadow:0 0 12px rgba(255,214,95,.2)}
+    .st-live-gift-form button{background:linear-gradient(135deg,#ffe17b,#e9a928);color:#211600}
+    .st-live-end{background:linear-gradient(135deg,#ff4159,#b80e35);box-shadow:0 5px 18px rgba(225,25,62,.22);font-weight:900}
+    .st-live-self-controls{justify-content:center;border-color:rgba(32,229,223,.2);background:rgba(14,34,44,.92)}
+    .st-live-self-controls button{border-radius:20px}
+    .st-live-requests:not(:empty){border-color:rgba(32,229,223,.6);box-shadow:0 16px 55px rgba(0,0,0,.8),0 0 24px rgba(32,229,223,.12)}
+    @media(max-width:380px){.st-live-topbar strong{font-size:13px}.st-live-topbar button{padding-inline:8px}.st-live-gift-toggle{font-size:11px}}
+
+
   `;
   document.head.append(style);
 
