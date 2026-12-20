@@ -579,7 +579,14 @@ async function loadVideos(client) {
       ...uniqueVideos.map(video => createVideoCard(video, client))
     );
     const feed = document.getElementById("video-feed");
-    if (feed) feed.classList.toggle("has-uploaded-videos", uniqueVideos.length > 0);
+    if (feed) {
+      feed.classList.toggle("has-uploaded-videos", uniqueVideos.length > 0);
+      // لا تعرض المقاطع التعريفية الثابتة بجانب الفيديوهات الحقيقية؛
+      // عند عدم وجود منشورات فعلية تظل شاشة التعريف ظاهرة كما هي.
+      feed.querySelectorAll(":scope > .video").forEach(card => {
+        card.hidden = uniqueVideos.length > 0;
+      });
+    }
 
     if (failed.length) {
       const firstError = failed[0].error?.message || "خطأ غير معروف";
