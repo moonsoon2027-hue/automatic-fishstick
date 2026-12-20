@@ -132,7 +132,7 @@ async function openPublicProfile(client, userId) {
           let activeIndex = playableProfileVideos.findIndex(item => String(item.id) === String(video.id));
           if (activeIndex < 0) activeIndex = 0;
           const viewer = document.createElement("div");
-          viewer.style.cssText = "position:fixed;inset:0;z-index:10070;background:rgba(0,0,0,.98);display:flex;align-items:center;justify-content:center;padding:12px;direction:rtl;touch-action:pan-y;";
+          viewer.style.cssText = "position:fixed;inset:0;z-index:10070;background:rgba(0,0,0,.98);display:flex;align-items:center;justify-content:center;padding:12px;direction:rtl;touch-action:none;overscroll-behavior-y:contain;";
           const close = document.createElement("button");
           close.type = "button";
           close.textContent = "×";
@@ -160,16 +160,28 @@ async function openPublicProfile(client, userId) {
           const closeViewer = () => { fullPlayer.pause(); fullPlayer.removeAttribute("src"); viewer.remove(); };
           close.addEventListener("click", closeViewer);
           viewer.addEventListener("click", event => { if (event.target === viewer) closeViewer(); });
+          let touchGestureHandled = false;
           viewer.addEventListener("touchstart", event => {
             if (!event.touches?.length) return;
             touchStartY = event.touches[0].clientY;
             touchStartX = event.touches[0].clientX;
+            touchGestureHandled = false;
           }, { passive: true });
+          // امنع سحب الصفحة/تحديث المتصفح أثناء مشاهدة فيديو البروفايل.
+          viewer.addEventListener("touchmove", event => {
+            if (!event.touches?.length) return;
+            const deltaY = event.touches[0].clientY - touchStartY;
+            const deltaX = event.touches[0].clientX - touchStartX;
+            if (Math.abs(deltaY) > 8 && Math.abs(deltaY) > Math.abs(deltaX)) {
+              if (event.cancelable) event.preventDefault();
+            }
+          }, { passive: false });
           viewer.addEventListener("touchend", event => {
-            if (!event.changedTouches?.length) return;
+            if (!event.changedTouches?.length || touchGestureHandled) return;
             const deltaY = event.changedTouches[0].clientY - touchStartY;
             const deltaX = event.changedTouches[0].clientX - touchStartX;
             if (deltaY < -55 && Math.abs(deltaY) > Math.abs(deltaX)) {
+              touchGestureHandled = true;
               showVideoAt(activeIndex + 1);
             }
           }, { passive: true });
