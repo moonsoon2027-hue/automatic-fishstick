@@ -158,9 +158,9 @@ export function setupAdminUI(client) {
       btn.onclick = () => load(id);
       tabs.append(btn);
     });
-    const content = make("main", undefined, "max-width:760px;margin:0 auto;padding-bottom:40px;");
+    const content = make("main", undefined, "max-width:760px;margin:0 auto;padding-bottom:110px;");
     content.dataset.adminContent = "true";
-    const bottomActions = make("div", undefined, "position:sticky;bottom:0;z-index:4;max-width:760px;margin:16px auto 0;padding:10px 0 calc(10px + env(safe-area-inset-bottom));background:#09151d;border-top:1px solid #40545f;");
+    const bottomActions = make("div", undefined, "position:fixed;left:12px;right:12px;bottom:0;z-index:12002;max-width:736px;margin:0 auto;padding:10px 0 calc(10px + env(safe-area-inset-bottom));background:#09151d;border-top:1px solid #40545f;");
     const bottomBackBtn = make("button", "رجوع للتطبيق ←", "display:block;width:100%;min-height:52px;padding:13px 16px;border:2px solid #d5a83d;border-radius:12px;background:#30260d;color:#ffe29a;font-size:16px;font-weight:900;cursor:pointer;touch-action:manipulation;");
     bottomBackBtn.type = "button";
     bottomBackBtn.onclick = close;
