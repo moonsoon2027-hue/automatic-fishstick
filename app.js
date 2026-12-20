@@ -1876,7 +1876,7 @@ async function initializeSupabase() {
   // لا يمنع تشغيل الواجهة الأساسية.
   const [roomsModule, adminModule] = await Promise.allSettled([
     import("./rooms.js?v=rooms-boot-20261219-2"),
-    import("./admin.js?v=admin-boot-2")
+    import("./admin.js?v=admin-boot-3")
   ]);
   let roomsModuleError = null;
   if (roomsModule.status === "fulfilled") {
