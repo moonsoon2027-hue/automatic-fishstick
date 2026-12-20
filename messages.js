@@ -162,12 +162,21 @@
   }
 
   let returnToAccountAfterMessages = false;
+  let accountScreenPreviousDisplay = "";
+  let appBackButtonPreviousDisplay = "";
   window.SinaTokOpenPrivateMessages = async function(profile = null) {
     const accountScreen = document.getElementById("sinatok-screen-account");
+    const appBackButton = document.getElementById("sinatok-back-button");
     returnToAccountAfterMessages = !!accountScreen && getComputedStyle(accountScreen).display !== "none";
-    // أخفِ شاشة البروفايل من خلال تنقل التطبيق نفسه قبل فتح الرسائل.
-    if (returnToAccountAfterMessages && typeof window.__sinatokShowScreen === "function") {
-      window.__sinatokShowScreen("home");
+    if (returnToAccountAfterMessages) {
+      accountScreenPreviousDisplay = accountScreen.style.display;
+      // إخفاء شاشة البروفايل فعليًا حتى لو كان سجل التنقل غير متزامن.
+      accountScreen.style.display = "none";
+      if (typeof window.__sinatokShowScreen === "function") window.__sinatokShowScreen("home");
+    }
+    if (appBackButton) {
+      appBackButtonPreviousDisplay = appBackButton.style.display;
+      appBackButton.style.display = "none";
     }
     overlay.classList.add("open");
     await loadInbox();
@@ -190,10 +199,14 @@
   attachAccountMessagesButton();
   $("#sinatok-dm-close").addEventListener("click", () => {
     overlay.classList.remove("open");
-    if (returnToAccountAfterMessages && typeof window.__sinatokShowScreen === "function") {
-      returnToAccountAfterMessages = false;
-      window.__sinatokShowScreen("account");
+    const accountScreen = document.getElementById("sinatok-screen-account");
+    const appBackButton = document.getElementById("sinatok-back-button");
+    if (returnToAccountAfterMessages && accountScreen) {
+      if (typeof window.__sinatokShowScreen === "function") window.__sinatokShowScreen("account");
+      accountScreen.style.display = accountScreenPreviousDisplay || "block";
     }
+    if (appBackButton) appBackButton.style.display = appBackButtonPreviousDisplay || "none";
+    returnToAccountAfterMessages = false;
   });
   $("#sinatok-dm-back").addEventListener("click", async () => {
     $("#sinatok-dm-thread").classList.remove("active");
