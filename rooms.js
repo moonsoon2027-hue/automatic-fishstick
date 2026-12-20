@@ -184,6 +184,24 @@ export function setupRoomsUI(client) {
     .st-live-note { padding:12px;margin:14px 0;border:1px solid rgba(232,189,101,.25);border-radius:12px;background:rgba(232,189,101,.07);color:#e8d3a2;font-size:12px;line-height:1.8; }
     .st-live-card .st-live-disabled { width:100%;background:#26333c!important;color:#9ba8b5!important;border:1px solid #34434e!important;box-shadow:none!important; }
     @media(max-width:380px){ .st-rooms-head h2{font-size:18px}.st-rooms-mark{width:44px;height:44px;flex-basis:44px} }
+    /* One complete live screen: pre-live lobby and active broadcast share the same viewport */
+    #sinatok-screen-rooms.st-live-screen-mode{position:fixed;inset:0 0 82px;z-index:25;min-height:0;height:auto;overflow:hidden;padding:0!important;background:#07111a!important}
+    #sinatok-rooms-panel.st-live-screen-mode{height:100%;min-height:0;display:flex;flex-direction:column;margin:0;padding:0;overflow:hidden;direction:rtl}
+    #sinatok-rooms-panel.st-live-screen-mode>.st-rooms-head,
+    #sinatok-rooms-panel.st-live-screen-mode>.st-rooms-tabs{display:none!important}
+    #sinatok-rooms-panel.st-live-screen-mode>[data-room-view="live"]:not([hidden]){display:block!important;flex:1 1 auto;min-height:0;height:100%;overflow:hidden}
+    #sinatok-rooms-panel.st-live-screen-mode .st-live-card{height:100%;min-height:0;box-sizing:border-box;margin:0;padding:14px 12px calc(14px + env(safe-area-inset-bottom));border:0;border-radius:0;display:flex;flex-direction:column;gap:9px;overflow-y:auto;overscroll-behavior:contain;background:radial-gradient(circle at 50% 0%,#163342,#07111a 58%)}
+    #sinatok-rooms-panel.st-live-screen-mode .st-live-orb{width:58px;height:58px;flex:0 0 58px;margin:2px auto 4px}
+    #sinatok-rooms-panel.st-live-screen-mode .st-live-card>h3{text-align:center;margin:0;color:#fff}
+    #sinatok-rooms-panel.st-live-screen-mode .st-live-card>p{text-align:center;margin:0}
+    #sinatok-rooms-panel.st-live-screen-mode .st-live-start{display:grid;gap:8px;margin:4px 0}
+    #sinatok-rooms-panel.st-live-screen-mode .st-live-start input{width:100%;min-height:44px;box-sizing:border-box;padding:10px 12px;border:1px solid rgba(32,229,223,.3);border-radius:12px;background:#080f17;color:#fff}
+    #sinatok-rooms-panel.st-live-screen-mode .st-live-start button{min-height:46px;border:0;border-radius:12px;background:linear-gradient(135deg,#20e5df,#0c9e9d);color:#061416;font-weight:900}
+    #sinatok-rooms-panel.st-live-screen-mode .st-live-list-head{display:flex;align-items:center;justify-content:space-between;margin:8px 0 0}
+    #sinatok-rooms-panel.st-live-screen-mode .st-live-list{display:grid;gap:8px;padding-bottom:12px}
+    #sinatok-rooms-panel.st-live-screen-mode .st-live-active[data-live-active]:not([hidden]){position:relative;inset:auto;z-index:auto;width:100%;height:auto;min-height:100%;max-height:none;box-sizing:border-box;margin:0;padding:8px 0 calc(10px + env(safe-area-inset-bottom));border:0;border-radius:0;display:flex;flex-direction:column;overflow:visible;background:transparent}
+    #sinatok-rooms-panel.st-live-screen-mode .st-live-stage{flex-basis:34dvh}
+    @media(max-height:650px){#sinatok-rooms-panel.st-live-screen-mode .st-live-stage{flex-basis:29dvh}}
     /* Full-screen, single-view live room */
     .st-live-active[data-live-active]:not([hidden]){position:fixed;inset:0;z-index:99990;width:100vw;height:100dvh;max-height:100dvh;box-sizing:border-box;margin:0;padding:8px 10px calc(8px + env(safe-area-inset-bottom));border:0;border-radius:0;background:radial-gradient(circle at 50% 0%,#163342,#07111a 58%);display:flex;flex-direction:column;gap:7px;overflow:hidden;text-align:right}
     .st-live-topbar{flex:0 0 40px;display:flex;align-items:center;gap:8px;justify-content:space-between}
@@ -312,6 +330,9 @@ export function setupRoomsUI(client) {
   }
 
   function showTab(tab) {
+    const liveMode = tab === "live";
+    panel.classList.toggle("st-live-screen-mode", liveMode);
+    panel.closest("#sinatok-screen-rooms")?.classList.toggle("st-live-screen-mode", liveMode);
     panel.querySelectorAll("[data-room-tab]").forEach(button => {
       button.classList.toggle("active", button.dataset.roomTab === tab);
     });
