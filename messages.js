@@ -27,7 +27,7 @@
 
   const style = document.createElement("style");
   style.textContent = `
-    #sinatok-dm-overlay{position:fixed;inset:0;z-index:10030;display:none;direction:rtl;background:#070d14;color:#fff;font-family:Arial,Tahoma,sans-serif}
+    #sinatok-dm-overlay{position:fixed;inset:0;z-index:10060;display:none;direction:rtl;background:#070d14;color:#fff;font-family:Arial,Tahoma,sans-serif}
     #sinatok-dm-overlay.open{display:flex;flex-direction:column}
     #sinatok-dm-overlay #sinatok-dm-head{height:58px;min-height:58px;flex:0 0 58px;display:flex!important;visibility:visible!important;align-items:center;gap:10px;padding:8px 12px;background:#101d29;border-bottom:1px solid #20e5df55}
     #sinatok-dm-head strong{font-size:18px;color:#20e5df;flex:1}
