@@ -763,6 +763,13 @@ function setupAccountUI(client) {
   const registerButton = box.querySelector("#account-register");
   const loginButton = box.querySelector("#account-login");
   const logoutButton = box.querySelector("#account-logout");
+  const welcome = document.getElementById("sinatok-welcome");
+  const welcomeStart = document.getElementById("sinatok-welcome-start");
+  welcomeStart?.addEventListener("click", () => {
+    if (welcome) welcome.hidden = true;
+    window.__sinatokShowScreen?.("account");
+    email.focus();
+  });
   const profileDisplayName = box.querySelector("#profile-display-name");
   const profileUsername = box.querySelector("#profile-username");
   const profileAvatarFile = box.querySelector("#profile-avatar-file");
@@ -907,6 +914,8 @@ function setupAccountUI(client) {
     const isPermanentAccount = Boolean(user && !user.is_anonymous);
     form.hidden = isPermanentAccount;
     loggedIn.hidden = !isPermanentAccount;
+    const welcome = document.getElementById("sinatok-welcome");
+    if (welcome) welcome.hidden = isPermanentAccount;
     if (isPermanentAccount) {
       loadProfile(user);
     }
@@ -941,12 +950,15 @@ function setupAccountUI(client) {
   client.auth.onAuthStateChange((event, session) => {
     renderSession(session);
     if (event === "SIGNED_IN" && session?.user && !session.user.is_anonymous) {
+      window.__sinatokShowScreen?.("home");
       setMessage("تم تسجيل الدخول بنجاح.");
       loadVideos(client);
       loadWalletBalance(client);
       loadEarningsBalance(client);
       refreshSocialGiftUI(client);
     } else if (event === "SIGNED_OUT") {
+      window.__sinatokShowScreen?.("home");
+      if (welcome) welcome.hidden = false;
       setMessage("تم تسجيل الخروج.");
     }
   });
