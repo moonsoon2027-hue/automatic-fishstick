@@ -93,7 +93,7 @@ async function openPublicProfile(client, userId) {
     if (videosResult.error) throw videosResult.error;
     const profile = profileResult.data || {};
     const messageButton = el("[data-public-message]");
-    messageButton.hidden = !authData?.user || authData.user.id === userId;
+    messageButton.hidden = !!authData?.user && authData.user.id === userId;
     messageButton.onclick = () => {
       if (typeof window.SinaTokOpenPrivateMessages === "function") {
         window.SinaTokOpenPrivateMessages({
