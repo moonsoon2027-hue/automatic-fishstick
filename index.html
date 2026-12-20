@@ -182,6 +182,46 @@ header{
   box-shadow:0 0 10px rgba(32,229,223,.5);
 }
 
+/* HOME FEED — refined mobile presentation */
+.feed-heading{
+  padding:16px 15px 11px;
+  background:linear-gradient(180deg,rgba(17,34,46,.72),rgba(7,10,16,0));
+}
+.feed-heading h2{
+  font-size:19px;
+  font-weight:900;
+  letter-spacing:-.35px;
+}
+.live-label{
+  display:inline-flex;
+  align-items:center;
+  gap:6px;
+  border-color:rgba(232,189,101,.42);
+  background:linear-gradient(135deg,rgba(232,189,101,.13),rgba(232,189,101,.04));
+  box-shadow:inset 0 0 12px rgba(232,189,101,.04);
+}
+.feed-tabs{
+  gap:0;
+  justify-content:space-around;
+  padding:0 10px 12px;
+  background:linear-gradient(180deg,#0b121b,#090f17);
+}
+.feed-tabs span{
+  min-width:74px;
+  padding:7px 12px 8px;
+  border-radius:18px;
+  text-align:center;
+  transition:color .18s,background .18s;
+}
+.feed-tabs .active{
+  color:#071416;
+  background:linear-gradient(135deg,#55fff2,#16bfc0);
+  box-shadow:0 3px 12px rgba(32,229,223,.18);
+}
+.feed-tabs .active:after{display:none}
+#uploaded-videos:empty{display:none}
+.video[hidden]{display:none!important}
+
 /* VIDEO AREA - KEEP ORIGINAL SIZE */
 .video{
   height:calc(100dvh - 205px);
