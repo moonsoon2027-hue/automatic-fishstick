@@ -707,6 +707,39 @@ button:focus-visible{
     border-right:1px solid #202832;
   }
 }
+
+/* SINATOK — external welcome and sign-in entry */
+#sinatok-welcome{
+  position:fixed;inset:0;z-index:20000;display:flex;align-items:center;justify-content:center;
+  padding:28px 22px calc(28px + env(safe-area-inset-bottom));
+  overflow:auto;direction:rtl;text-align:center;color:#fff;
+  background:
+    radial-gradient(ellipse at 50% 22%,rgba(32,229,223,.19),transparent 42%),
+    radial-gradient(ellipse at 15% 88%,rgba(232,189,101,.10),transparent 38%),
+    linear-gradient(155deg,#07131d 0%,#080b12 54%,#101923 100%);
+}
+#sinatok-welcome[hidden]{display:none!important}
+#sinatok-welcome .welcome-inner{width:min(100%,430px);margin:auto}
+#sinatok-welcome .welcome-orbit{
+  width:142px;height:142px;margin:0 auto 26px;display:grid;place-items:center;
+  border:1px solid rgba(32,229,223,.55);border-radius:42px;transform:rotate(-7deg);
+  background:linear-gradient(145deg,rgba(32,229,223,.18),rgba(7,19,29,.9));
+  box-shadow:0 0 0 9px rgba(32,229,223,.035),0 0 48px rgba(32,229,223,.18),inset 0 1px 0 rgba(255,255,255,.12);
+}
+#sinatok-welcome .welcome-wordmark{transform:rotate(7deg);font-size:43px;font-weight:1000;letter-spacing:-3px;color:#fff;text-shadow:0 0 24px rgba(32,229,223,.3)}
+#sinatok-welcome .welcome-wordmark span{color:#20e5df}
+#sinatok-welcome .welcome-en{margin-top:7px;color:#9decea;font-size:11px;font-weight:800;letter-spacing:5px}
+#sinatok-welcome h1{margin:0 0 12px;font-size:27px;line-height:1.5;font-weight:900}
+#sinatok-welcome h1 span{color:#20e5df}
+#sinatok-welcome .welcome-copy{max-width:330px;margin:0 auto 30px;color:#b8c7d0;font-size:15px;line-height:2}
+#sinatok-welcome .welcome-start{
+  width:100%;min-height:56px;border:1px solid rgba(255,255,255,.24);border-radius:16px;
+  background:linear-gradient(110deg,#20e5df,#0c9caa);color:#061519;font-size:18px;font-weight:900;
+  box-shadow:0 10px 28px rgba(32,229,223,.2),inset 0 1px 0 rgba(255,255,255,.35);
+}
+#sinatok-welcome .welcome-start:active{transform:scale(.985)}
+#sinatok-welcome .welcome-foot{margin:24px 0 0;color:#81939f;font-size:11px;letter-spacing:1px}
+
 </style>
 </head>
 
@@ -803,6 +836,22 @@ button:focus-visible{
 
 </div>
 
+
+<div id="sinatok-welcome" role="dialog" aria-modal="true" aria-labelledby="sinatok-welcome-title">
+  <div class="welcome-inner">
+    <div class="welcome-orbit" aria-hidden="true">
+      <div>
+        <div class="welcome-wordmark">سينا<span>توك</span></div>
+        <div class="welcome-en">SINATOK</div>
+      </div>
+    </div>
+    <h1 id="sinatok-welcome-title">عالمك.. <span>إبداعك</span>.. صوتك</h1>
+    <p class="welcome-copy">اكتشف الفيديوهات، شارك لحظاتك، وتواصل مع مجتمع سيناتوك في مكان واحد.</p>
+    <button id="sinatok-welcome-start" class="welcome-start" type="button">ابدأ الآن <span aria-hidden="true">←</span></button>
+    <p class="welcome-foot">لحظاتك تستحق أن تُشارك</p>
+  </div>
+</div>
+
 <script src="./supabase-config.js"></script>
 
 <script>
@@ -834,7 +883,7 @@ if("serviceWorker" in navigator){
 }
 </script>
 
-<script type="module" src="./app.js?v=home-feed-20261220-1"></script>
+<script type="module" src="./app.js?v=welcome-entry-20261220-1"></script>
 
 </body>
 </html>
