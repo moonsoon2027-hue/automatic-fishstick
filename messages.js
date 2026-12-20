@@ -22,9 +22,21 @@
   const client = createClient(window.SINATOK_SUPABASE_URL, window.SINATOK_SUPABASE_PUBLISHABLE_KEY, {
     auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true }
   });
-  const { data: authData } = await client.auth.getUser();
-  if (!authData?.user) return;
-  const me = authData.user.id;
+  // انتظر استعادة جلسة Supabase؛ قد يبدأ هذا الملف قبل أن ينتهي التطبيق
+  // من استعادة تسجيل الدخول من التخزين المحلي.
+  let session = null;
+  let sessionError = null;
+  for (let attempt = 0; attempt < 100 && !session?.user; attempt++) {
+    const result = await client.auth.getSession();
+    session = result.data?.session || null;
+    sessionError = result.error || null;
+    if (!session?.user) await wait(150);
+  }
+  if (!session?.user) {
+    console.error("SinaTok private messages could not restore an authenticated session", sessionError);
+    return;
+  }
+  const me = session.user.id;
 
   const style = document.createElement("style");
   style.textContent = `
