@@ -1,6 +1,14 @@
 // SinaTok private messaging — independent from public rooms/live.
 (async function bootPrivateMessages() {
   const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
+  // اجعل دالة فتح الرسائل متاحة فور تحميل الملف، حتى لا تضيع ضغطة المستخدم
+  // إذا ضغط زر البروفايل قبل انتهاء تهيئة Supabase.
+  let openPrivateMessagesImpl = null;
+  openPrivateMessagesImpl = async function(profile = null) {
+    for (let attempt = 0; attempt < 100 && !openPrivateMessagesImpl; attempt++) await wait(100);
+    if (openPrivateMessagesImpl) return openPrivateMessagesImpl(profile);
+    alert("الرسائل لم تجهز بعد. تأكد من تسجيل الدخول ثم أعد المحاولة.");
+  };
   for (let i = 0; i < 80 && !window.SINATOK_SUPABASE_URL; i++) await wait(100);
   if (!window.SINATOK_SUPABASE_URL || !window.SINATOK_SUPABASE_PUBLISHABLE_KEY) return;
   let createClient;
