@@ -161,7 +161,14 @@
     }
   }
 
+  let returnToAccountAfterMessages = false;
   window.SinaTokOpenPrivateMessages = async function(profile = null) {
+    const accountScreen = document.getElementById("sinatok-screen-account");
+    returnToAccountAfterMessages = !!accountScreen && getComputedStyle(accountScreen).display !== "none";
+    // أخفِ شاشة البروفايل من خلال تنقل التطبيق نفسه قبل فتح الرسائل.
+    if (returnToAccountAfterMessages && typeof window.__sinatokShowScreen === "function") {
+      window.__sinatokShowScreen("home");
+    }
     overlay.classList.add("open");
     await loadInbox();
     if (profile?.user_id && profile.user_id !== me) await openThread(profile);
@@ -181,7 +188,13 @@
   const accountObserver = new MutationObserver(attachAccountMessagesButton);
   accountObserver.observe(document.body, { childList:true, subtree:true });
   attachAccountMessagesButton();
-  $("#sinatok-dm-close").addEventListener("click", () => overlay.classList.remove("open"));
+  $("#sinatok-dm-close").addEventListener("click", () => {
+    overlay.classList.remove("open");
+    if (returnToAccountAfterMessages && typeof window.__sinatokShowScreen === "function") {
+      returnToAccountAfterMessages = false;
+      window.__sinatokShowScreen("account");
+    }
+  });
   $("#sinatok-dm-back").addEventListener("click", async () => {
     $("#sinatok-dm-thread").classList.remove("active");
     $("#sinatok-dm-list").classList.remove("hidden");
