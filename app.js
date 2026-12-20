@@ -1,5 +1,6 @@
 let setupRoomsUI = null;
 let setupAdminUI = null;
+let setupDiscoverUI = null;
 const supabaseUrl = window.SINATOK_SUPABASE_URL;
 const publishableKey = window.SINATOK_SUPABASE_PUBLISHABLE_KEY;
 
@@ -1787,6 +1788,7 @@ async function refreshSocialGiftUI(client) {
       home: ["#upload-status", ".feed", ".notice"],
       wallet: ["#sinatok-wallet"],
       following: ["#sinatok-social-gifts"],
+      discover: ["#sinatok-discover-panel"],
       gifts: ["#sinatok-gift-panel"],
       earnings: ["#sinatok-earnings-panel"],
       account: ["#sinatok-account-panel"]
@@ -1816,6 +1818,7 @@ async function refreshSocialGiftUI(client) {
     { id: "home", label: "الرئيسية", icon: "⌂" },
     { id: "rooms", label: "الغرف", icon: "💬" },
     { id: "following", label: "المتابعة", icon: "♧" },
+    { id: "discover", label: "استكشاف", icon: "⌕" },
     { id: "gifts", label: "الهدايا", icon: "🎁" },
     { id: "account", label: "حسابي", icon: "♙" }
   ];
@@ -1829,6 +1832,7 @@ async function refreshSocialGiftUI(client) {
     ],
     wallet: [document.querySelector("#sinatok-wallet")],
     following: [document.querySelector("#sinatok-social-gifts")],
+    discover: [document.querySelector("#sinatok-discover-panel")],
     gifts: [document.querySelector("#sinatok-gift-panel")],
     earnings: [document.querySelector("#sinatok-earnings-panel")],
     account: [
@@ -1950,6 +1954,7 @@ async function refreshSocialGiftUI(client) {
   };
 
   makeDockButton("home", "⌂", "الرئيسية", () => showScreen("home"));
+  makeDockButton("discover", "⌕", "استكشاف", () => showScreen("discover"));
 
   const logoButton = document.createElement("button");
   logoButton.type = "button";
@@ -2100,6 +2105,13 @@ async function initializeSupabase() {
     }
   }
 
+  try {
+    const discoverModule = await import("./discover.js?v=discover-search-20261220-1");
+    setupDiscoverUI = discoverModule.setupDiscoverUI;
+  } catch (error) {
+    console.error("SinaTok discover module failed to load", error);
+  }
+
   const supabase = createClient(supabaseUrl, publishableKey, {
     auth: {
       persistSession: true,
@@ -2107,6 +2119,8 @@ async function initializeSupabase() {
       detectSessionInUrl: true
     }
   });
+
+  window.SinaTokOpenPublicProfile = userId => openPublicProfile(supabase, userId);
 
   // شغّل فيديو واحد فقط في نفس الوقت.
   document.addEventListener("play", (event) => {
@@ -2173,6 +2187,7 @@ async function initializeSupabase() {
   runOptionalSetup("account", setupAccountUI);
   runOptionalSetup("wallet", setupWalletUI);
   runOptionalSetup("social gifts", setupSocialGiftUI);
+  runOptionalSetup("discover", setupDiscoverUI);
   // حمّل لوحة الإدارة بعد تجهيز واجهة الغرف حتى لا توقف بدء البث.
   import("./admin.js?v=admin-boot-4")
     .then(module => {
