@@ -129,25 +129,56 @@ async function openPublicProfile(client, userId) {
         tile.append(preview, playMark);
         tile.setAttribute("aria-label", video.caption || "تشغيل فيديو");
         tile.addEventListener("click", () => {
+          let activeIndex = playableProfileVideos.findIndex(item => String(item.id) === String(video.id));
+          if (activeIndex < 0) activeIndex = 0;
           const viewer = document.createElement("div");
-          viewer.style.cssText = "position:fixed;inset:0;z-index:10070;background:rgba(0,0,0,.96);display:flex;align-items:center;justify-content:center;padding:16px;direction:rtl;";
+          viewer.style.cssText = "position:fixed;inset:0;z-index:10070;background:rgba(0,0,0,.98);display:flex;align-items:center;justify-content:center;padding:12px;direction:rtl;touch-action:pan-y;";
           const close = document.createElement("button");
           close.type = "button";
           close.textContent = "×";
           close.setAttribute("aria-label", "إغلاق الفيديو");
-          close.style.cssText = "position:absolute;top:14px;left:14px;z-index:2;width:42px;height:42px;border:0;border-radius:50%;background:#263740;color:#fff;font-size:28px;";
+          close.style.cssText = "position:absolute;top:14px;left:14px;z-index:3;width:42px;height:42px;border:0;border-radius:50%;background:#263740;color:#fff;font-size:28px;";
           const fullPlayer = document.createElement("video");
-          fullPlayer.src = video.signed_url;
           fullPlayer.controls = true;
           fullPlayer.autoplay = true;
           fullPlayer.playsInline = true;
-          fullPlayer.style.cssText = "width:100%;max-width:480px;max-height:85dvh;object-fit:contain;background:#000;border-radius:12px;";
-          const closeViewer = () => { fullPlayer.pause(); viewer.remove(); };
+          fullPlayer.style.cssText = "width:100%;max-width:480px;height:88dvh;max-height:88dvh;object-fit:contain;background:#000;border-radius:12px;";
+          const positionLabel = document.createElement("div");
+          positionLabel.style.cssText = "position:absolute;bottom:12px;right:0;left:0;text-align:center;color:#fff;font-size:12px;text-shadow:0 1px 4px #000;pointer-events:none;";
+          let touchStartY = 0;
+          let touchStartX = 0;
+          const showVideoAt = index => {
+            if (!playableProfileVideos.length) return;
+            activeIndex = (index + playableProfileVideos.length) % playableProfileVideos.length;
+            const selected = playableProfileVideos[activeIndex];
+            fullPlayer.pause();
+            fullPlayer.src = selected.signed_url;
+            fullPlayer.load();
+            fullPlayer.play().catch(() => {});
+            positionLabel.textContent = (activeIndex + 1).toLocaleString("ar-EG") + " / " + playableProfileVideos.length.toLocaleString("ar-EG") + (selected.caption ? " · " + selected.caption : "");
+          };
+          const closeViewer = () => { fullPlayer.pause(); fullPlayer.removeAttribute("src"); viewer.remove(); };
           close.addEventListener("click", closeViewer);
           viewer.addEventListener("click", event => { if (event.target === viewer) closeViewer(); });
-          viewer.append(close, fullPlayer);
+          viewer.addEventListener("touchstart", event => {
+            if (!event.touches?.length) return;
+            touchStartY = event.touches[0].clientY;
+            touchStartX = event.touches[0].clientX;
+          }, { passive: true });
+          viewer.addEventListener("touchend", event => {
+            if (!event.changedTouches?.length) return;
+            const deltaY = event.changedTouches[0].clientY - touchStartY;
+            const deltaX = event.changedTouches[0].clientX - touchStartX;
+            if (Math.abs(deltaY) > 55 && Math.abs(deltaY) > Math.abs(deltaX)) {
+              showVideoAt(activeIndex + (deltaY < 0 ? 1 : -1));
+            }
+          }, { passive: true });
+          viewer.addEventListener("wheel", event => {
+            if (Math.abs(event.deltaY) > 25) showVideoAt(activeIndex + (event.deltaY > 0 ? 1 : -1));
+          }, { passive: true });
+          viewer.append(close, fullPlayer, positionLabel);
           document.body.append(viewer);
-          fullPlayer.play().catch(() => {});
+          showVideoAt(activeIndex);
         });
         profileGrid.append(tile);
       });
