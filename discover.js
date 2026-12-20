@@ -23,6 +23,14 @@ export function setupDiscoverUI(client) {
       <button type="button" data-filter="videos" style="white-space:nowrap">الفيديوهات</button>
       <button type="button" data-filter="tags" style="white-space:nowrap">الهاشتاجات</button>
     </div>
+    <section data-discover-trending style="margin:4px 0 18px">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin:0 0 10px">
+        <h3 style="margin:0;color:#e8bd65;font-size:17px">🔥 الفيديوهات الرائجة</h3>
+        <small style="color:#9ba8b5">الأكثر تفاعلًا مؤخرًا</small>
+      </div>
+      <div data-discover-trending-list style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px"></div>
+      <p data-discover-trending-status role="status" style="color:#9ba8b5;font-size:12px;text-align:center;margin:8px 0"></p>
+    </section>
     <p data-discover-status role="status" aria-live="polite" style="min-height:24px;color:#9ba8b5;font-size:13px;text-align:center">اكتب كلمة للبحث عن الحسابات والفيديوهات والهاشتاجات.</p>
     <div data-discover-people hidden>
       <h3 style="font-size:16px;color:#20e5df">الأشخاص</h3>
@@ -51,7 +59,8 @@ export function setupDiscoverUI(client) {
   let searchToken = 0;
 
   const styleFilters = () => {
-    panel.querySelectorAll("[data-filter]").forEach(button => {
+    loadTrending();
+  panel.querySelectorAll("[data-filter]").forEach(button => {
       const active = button.dataset.filter === activeFilter;
       button.style.cssText = "white-space:nowrap;padding:9px 13px;border:1px solid " + (active ? "#20e5df" : "rgba(32,229,223,.2)") + ";border-radius:20px;background:" + (active ? "rgba(32,229,223,.17)" : "#101923") + ";color:" + (active ? "#65fff5" : "#b8c7d0") + ";font-weight:800";
     });
@@ -104,7 +113,7 @@ export function setupDiscoverUI(client) {
     return item;
   }
 
-  async function renderVideo(video, profile) {
+  async function renderVideo(video, profile, metrics = null) {
     const tile = document.createElement("button");
     tile.type = "button";
     tile.style.cssText = "position:relative;display:block;width:100%;aspect-ratio:3/4;padding:0;overflow:hidden;border:1px solid rgba(32,217,210,.28);border-radius:12px;background:#101923;color:#fff;text-align:right";
@@ -119,6 +128,12 @@ export function setupDiscoverUI(client) {
     const caption = document.createElement("span");
     caption.textContent = video.caption || "فيديو على سيناتوك";
     caption.style.cssText = "position:absolute;right:7px;left:7px;bottom:8px;font-size:11px;line-height:1.5;text-shadow:0 1px 4px #000;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical";
+    if (metrics) {
+      const stats = document.createElement("span");
+      stats.textContent = "♥ " + Number(metrics.likes || 0).toLocaleString("ar-EG") + "  ·  💬 " + Number(metrics.comments || 0).toLocaleString("ar-EG");
+      stats.style.cssText = "position:absolute;top:7px;right:7px;z-index:1;padding:5px 7px;border-radius:9px;background:rgba(0,0,0,.62);color:#fff;font-size:10px";
+      tile.append(stats);
+    }
     tile.append(player, shade, caption);
     tile.addEventListener("click", () => {
       const viewer = document.createElement("div");
@@ -144,6 +159,63 @@ export function setupDiscoverUI(client) {
       full.play().catch(() => {});
     });
     return tile;
+  }
+
+  async function loadTrending() {
+    const list = $("[data-discover-trending-list]");
+    const message = $("[data-discover-trending-status]");
+    list.replaceChildren();
+    message.textContent = "جارٍ تحميل الفيديوهات الرائجة...";
+    try {
+      const postsResult = await client.from("video_posts")
+        .select("id,user_id,storage_path,caption,created_at")
+        .order("created_at", { ascending: false })
+        .limit(60);
+      if (postsResult.error) throw postsResult.error;
+      const posts = postsResult.data || [];
+      if (!posts.length) {
+        message.textContent = "لا توجد فيديوهات منشورة حتى الآن.";
+        return;
+      }
+      const ids = posts.map(post => post.id);
+      const [likesResult, commentsResult] = await Promise.all([
+        client.from("video_likes").select("video_id").in("video_id", ids).limit(2000),
+        client.from("video_comments").select("video_id").in("video_id", ids).limit(2000)
+      ]);
+      if (likesResult.error) throw likesResult.error;
+      if (commentsResult.error) throw commentsResult.error;
+      const likes = new Map();
+      const comments = new Map();
+      (likesResult.data || []).forEach(row => likes.set(row.video_id, (likes.get(row.video_id) || 0) + 1));
+      (commentsResult.data || []).forEach(row => comments.set(row.video_id, (comments.get(row.video_id) || 0) + 1));
+      const now = Date.now();
+      const ranked = posts.map(post => {
+        const likeCount = likes.get(post.id) || 0;
+        const commentCount = comments.get(post.id) || 0;
+        const ageHours = Math.max(1, (now - new Date(post.created_at).getTime()) / 3600000);
+        const score = (likeCount * 2 + commentCount * 3 + 1) / Math.pow(ageHours + 2, 0.45);
+        return { ...post, metrics: { likes: likeCount, comments: commentCount }, score };
+      }).sort((a, b) => b.score - a.score).slice(0, 12);
+      const ownerIds = [...new Set(ranked.map(post => post.user_id))];
+      const profilesResult = await client.from("user_profiles")
+        .select("user_id,username,display_name,avatar_url").in("user_id", ownerIds);
+      if (profilesResult.error) throw profilesResult.error;
+      const profiles = new Map((profilesResult.data || []).map(profile => [profile.user_id, profile]));
+      const prepared = await Promise.all(ranked.map(async post => {
+        const signed = await client.storage.from("videos").createSignedUrl(post.storage_path, 3600);
+        return signed.error || !signed.data?.signedUrl ? null : { ...post, signed_url: signed.data.signedUrl };
+      }));
+      const playable = prepared.filter(Boolean);
+      for (const post of playable) {
+        list.append(await renderVideo(post, profiles.get(post.user_id), post.metrics));
+      }
+      message.textContent = playable.length
+        ? "مرتبة حسب التفاعل وحداثة النشر."
+        : "لا توجد فيديوهات قابلة للتشغيل حاليًا.";
+    } catch (error) {
+      console.error("تعذر تحميل الفيديوهات الرائجة:", error);
+      message.textContent = "تعذر تحميل الرائج حاليًا.";
+    }
   }
 
   async function search() {
