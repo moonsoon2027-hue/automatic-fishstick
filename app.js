@@ -169,12 +169,12 @@ async function openPublicProfile(client, userId) {
             if (!event.changedTouches?.length) return;
             const deltaY = event.changedTouches[0].clientY - touchStartY;
             const deltaX = event.changedTouches[0].clientX - touchStartX;
-            if (Math.abs(deltaY) > 55 && Math.abs(deltaY) > Math.abs(deltaX)) {
-              showVideoAt(activeIndex + (deltaY < 0 ? 1 : -1));
+            if (deltaY < -55 && Math.abs(deltaY) > Math.abs(deltaX)) {
+              showVideoAt(activeIndex + 1);
             }
           }, { passive: true });
           viewer.addEventListener("wheel", event => {
-            if (Math.abs(event.deltaY) > 25) showVideoAt(activeIndex + (event.deltaY > 0 ? 1 : -1));
+            if (event.deltaY < -25) showVideoAt(activeIndex + 1);
           }, { passive: true });
           viewer.append(close, fullPlayer, positionLabel);
           document.body.append(viewer);
