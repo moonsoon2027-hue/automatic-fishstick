@@ -167,8 +167,14 @@ async function openPublicProfile(client, userId) {
           nextVideo.setAttribute("aria-label", "تشغيل الفيديو التالي");
           nextVideo.style.cssText = "position:absolute;right:14px;bottom:58px;z-index:4;border:1px solid #20d9d2;border-radius:22px;padding:10px 15px;background:#071519e8;color:#fff;font-size:14px;";
           nextVideo.addEventListener("click", () => showVideoAt(activeIndex + 1));
+          const previousVideo = document.createElement("button");
+          previousVideo.type = "button";
+          previousVideo.textContent = "⌄ الفيديو السابق";
+          previousVideo.setAttribute("aria-label", "تشغيل الفيديو السابق");
+          previousVideo.style.cssText = "position:absolute;left:14px;bottom:58px;z-index:4;border:1px solid #d6ad55;border-radius:22px;padding:10px 15px;background:#071519e8;color:#fff;font-size:14px;";
+          previousVideo.addEventListener("click", () => showVideoAt(activeIndex - 1));
           viewer.addEventListener("pointerdown", event => {
-            if (event.target === close || event.target === nextVideo || event.button !== 0) return;
+            if (event.target === close || event.target === nextVideo || event.target === previousVideo || event.button !== 0) return;
             activePointerId = event.pointerId;
             pointerStartY = event.clientY;
             pointerStartX = event.clientX;
@@ -178,13 +184,15 @@ async function openPublicProfile(client, userId) {
             const deltaY = event.clientY - pointerStartY;
             const deltaX = event.clientX - pointerStartX;
             activePointerId = null;
-            if (deltaY < -45 && Math.abs(deltaY) > Math.abs(deltaX)) showVideoAt(activeIndex + 1);
+            if (Math.abs(deltaY) > 45 && Math.abs(deltaY) > Math.abs(deltaX)) {
+              showVideoAt(activeIndex + (deltaY < 0 ? 1 : -1));
+            }
           }, true);
           viewer.addEventListener("pointercancel", () => { activePointerId = null; }, true);
           viewer.addEventListener("wheel", event => {
             if (event.deltaY < -25) showVideoAt(activeIndex + 1);
           }, { passive: true });
-          viewer.append(close, fullPlayer, nextVideo, positionLabel);
+          viewer.append(close, fullPlayer, previousVideo, nextVideo, positionLabel);
           document.body.append(viewer);
           showVideoAt(activeIndex);
         });
