@@ -21,9 +21,9 @@
   style.textContent = `
     #sinatok-dm-overlay{position:fixed;inset:0;z-index:10030;display:none;direction:rtl;background:#070d14;color:#fff;font-family:Arial,Tahoma,sans-serif}
     #sinatok-dm-overlay.open{display:flex;flex-direction:column}
-    #sinatok-dm-head{height:58px;flex:0 0 58px;display:flex;align-items:center;gap:10px;padding:8px 12px;background:#101d29;border-bottom:1px solid #20e5df55}
+    #sinatok-dm-overlay #sinatok-dm-head{height:58px;min-height:58px;flex:0 0 58px;display:flex!important;visibility:visible!important;align-items:center;gap:10px;padding:8px 12px;background:#101d29;border-bottom:1px solid #20e5df55}
     #sinatok-dm-head strong{font-size:18px;color:#20e5df;flex:1}
-    #sinatok-dm-close{width:38px;height:38px;border:0;border-radius:50%;background:#243845;color:#fff;font-size:24px}
+    #sinatok-dm-close{display:inline-flex!important;align-items:center;justify-content:center;min-width:76px;height:38px;padding:0 12px;border:0;border-radius:10px;background:#243845;color:#fff;font-size:14px;font-weight:800}
     #sinatok-dm-main{display:flex;flex:1;min-height:0;overflow:hidden}
     #sinatok-dm-list{width:100%;overflow:auto;padding:10px}
     #sinatok-dm-thread{display:none;flex:1;min-width:0;flex-direction:column}
@@ -53,7 +53,7 @@
   overlay.id = "sinatok-dm-overlay";
   overlay.setAttribute("aria-label", "الرسائل الخاصة");
   overlay.innerHTML = `
-    <header id="sinatok-dm-head"><strong>✉ رسائل سيناتوك</strong><button id="sinatok-dm-close" type="button" aria-label="إغلاق">×</button></header>
+    <header id="sinatok-dm-head"><strong>✉ رسائل سيناتوك</strong><button id="sinatok-dm-close" type="button" aria-label="رجوع للتطبيق">رجوع للتطبيق</button></header>
     <div id="sinatok-dm-status" role="status">الرسائل الخاصة</div>
     <div id="sinatok-dm-main">
       <div id="sinatok-dm-list">
