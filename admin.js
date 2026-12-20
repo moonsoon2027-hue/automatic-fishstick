@@ -142,9 +142,16 @@ export function setupAdminUI(client) {
     overlay = make("div", undefined, "position:fixed;inset:0;z-index:12000;background:#09151d;color:#fff;direction:rtl;padding:12px;overflow:auto;font-family:inherit;");
     const header = make("header", undefined, "display:flex;align-items:center;justify-content:space-between;gap:10px;max-width:760px;margin:0 auto 14px;");
     header.append(make("h2", "👑 إدارة سيناتوك", "margin:8px 0;font-size:21px;"));
+    const headerActions = make("div", undefined, "display:flex;align-items:center;gap:7px;flex:0 0 auto;");
+    const backBtn = make("button", "رجوع ←", "padding:9px 13px;border:1px solid #d5a83d;border-radius:9px;background:#30260d;color:#ffe29a;font-weight:800;");
+    backBtn.type = "button";
+    backBtn.setAttribute("aria-label", "الرجوع إلى التطبيق");
+    backBtn.onclick = close;
     const closeBtn = make("button", "إغلاق", "padding:9px 13px;border:0;border-radius:9px;background:#30414b;color:#fff;");
+    closeBtn.type = "button";
     closeBtn.onclick = close;
-    header.append(closeBtn);
+    headerActions.append(backBtn, closeBtn);
+    header.append(headerActions);
     const tabs = make("div", undefined, "display:flex;gap:7px;overflow:auto;max-width:760px;margin:0 auto 12px;");
     [["overview","نظرة عامة"],["users","المستخدمون"],["streams","البثوث"],["withdrawals","طلبات السحب"]].forEach(([id,label]) => {
       const btn = make("button", label, "flex:0 0 auto;padding:10px 12px;border:1px solid #40545f;border-radius:9px;background:#1c2b34;color:#fff;");
