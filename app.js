@@ -145,8 +145,9 @@ async function openPublicProfile(client, userId) {
           fullPlayer.style.cssText = "width:100%;max-width:480px;height:88dvh;max-height:88dvh;object-fit:contain;background:#000;border-radius:12px;";
           const positionLabel = document.createElement("div");
           positionLabel.style.cssText = "position:absolute;bottom:12px;right:0;left:0;text-align:center;color:#fff;font-size:12px;text-shadow:0 1px 4px #000;pointer-events:none;";
-          let touchStartY = 0;
-          let touchStartX = 0;
+          let pointerStartY = 0;
+          let pointerStartX = 0;
+          let activePointerId = null;
           const showVideoAt = index => {
             if (!playableProfileVideos.length) return;
             activeIndex = (index + playableProfileVideos.length) % playableProfileVideos.length;
@@ -160,44 +161,30 @@ async function openPublicProfile(client, userId) {
           const closeViewer = () => { fullPlayer.pause(); fullPlayer.removeAttribute("src"); viewer.remove(); };
           close.addEventListener("click", closeViewer);
           viewer.addEventListener("click", event => { if (event.target === viewer) closeViewer(); });
-          let touchGestureHandled = false;
-          const startVideoSwipe = event => {
-            const point = event.touches?.[0] || event;
-            if (typeof point.clientY !== "number") return;
-            touchStartY = point.clientY;
-            touchStartX = point.clientX;
-            touchGestureHandled = false;
-          };
-          const moveVideoSwipe = event => {
-            const point = event.touches?.[0];
-            if (!point) return;
-            const deltaY = point.clientY - touchStartY;
-            const deltaX = point.clientX - touchStartX;
-            if (Math.abs(deltaY) > 8 && Math.abs(deltaY) > Math.abs(deltaX) && event.cancelable) {
-              event.preventDefault();
-            }
-          };
-          const endVideoSwipe = event => {
-            const point = event.changedTouches?.[0] || event;
-            if (typeof point.clientY !== "number" || touchGestureHandled) return;
-            const deltaY = point.clientY - touchStartY;
-            const deltaX = point.clientX - touchStartX;
-            if (deltaY < -45 && Math.abs(deltaY) > Math.abs(deltaX)) {
-              touchGestureHandled = true;
-              showVideoAt(activeIndex + 1);
-            }
-          };
-          // التقط اللمس في مرحلة capture حتى لو استحوذت عناصر تحكم الفيديو عليه.
-          [viewer, fullPlayer].forEach(target => {
-            target.addEventListener("touchstart", startVideoSwipe, { passive: true, capture: true });
-            target.addEventListener("touchmove", moveVideoSwipe, { passive: false, capture: true });
-            target.addEventListener("touchend", endVideoSwipe, { passive: true, capture: true });
-            target.addEventListener("touchcancel", () => { touchGestureHandled = true; }, { passive: true, capture: true });
-          });
+          const nextVideo = document.createElement("button");
+          nextVideo.type = "button";
+          nextVideo.textContent = "الفيديو التالي ⌃";
+          nextVideo.setAttribute("aria-label", "تشغيل الفيديو التالي");
+          nextVideo.style.cssText = "position:absolute;right:14px;bottom:58px;z-index:4;border:1px solid #20d9d2;border-radius:22px;padding:10px 15px;background:#071519e8;color:#fff;font-size:14px;";
+          nextVideo.addEventListener("click", () => showVideoAt(activeIndex + 1));
+          viewer.addEventListener("pointerdown", event => {
+            if (event.target === close || event.target === nextVideo || event.button !== 0) return;
+            activePointerId = event.pointerId;
+            pointerStartY = event.clientY;
+            pointerStartX = event.clientX;
+          }, true);
+          viewer.addEventListener("pointerup", event => {
+            if (activePointerId === null || event.pointerId !== activePointerId) return;
+            const deltaY = event.clientY - pointerStartY;
+            const deltaX = event.clientX - pointerStartX;
+            activePointerId = null;
+            if (deltaY < -45 && Math.abs(deltaY) > Math.abs(deltaX)) showVideoAt(activeIndex + 1);
+          }, true);
+          viewer.addEventListener("pointercancel", () => { activePointerId = null; }, true);
           viewer.addEventListener("wheel", event => {
             if (event.deltaY < -25) showVideoAt(activeIndex + 1);
           }, { passive: true });
-          viewer.append(close, fullPlayer, positionLabel);
+          viewer.append(close, fullPlayer, nextVideo, positionLabel);
           document.body.append(viewer);
           showVideoAt(activeIndex);
         });
