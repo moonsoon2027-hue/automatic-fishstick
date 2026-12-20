@@ -54,6 +54,7 @@ export function setupRoomsUI(client) {
         </form>
         <p class="st-room-status" role="status" data-live-status></p>
         <section class="st-live-active" data-live-active hidden>
+          <div class="st-live-topbar"><strong>🔴 SinaTok LIVE</strong><button type="button" class="st-live-request-toggle" data-live-requests-toggle hidden>👥 <span data-live-request-count>0</span></button><button type="button" class="st-live-gift-toggle" data-live-gift-toggle>🎁 الهدايا</button></div>
           <div class="st-live-stage" data-live-stage></div>
           <div class="st-guest-grid" data-live-guest-grid aria-label="مقاعد الضيوف الستة"></div>
           <div class="st-live-self-controls" data-live-self-controls hidden><strong>تحكمك الشخصي</strong><button type="button" data-self-camera>إيقاف الكاميرا</button><button type="button" data-self-mic>كتم الميكروفون</button></div>
@@ -183,6 +184,35 @@ export function setupRoomsUI(client) {
     .st-live-note { padding:12px;margin:14px 0;border:1px solid rgba(232,189,101,.25);border-radius:12px;background:rgba(232,189,101,.07);color:#e8d3a2;font-size:12px;line-height:1.8; }
     .st-live-card .st-live-disabled { width:100%;background:#26333c!important;color:#9ba8b5!important;border:1px solid #34434e!important;box-shadow:none!important; }
     @media(max-width:380px){ .st-rooms-head h2{font-size:18px}.st-rooms-mark{width:44px;height:44px;flex-basis:44px} }
+    /* Full-screen, single-view live room */
+    .st-live-active[data-live-active]:not([hidden]){position:fixed;inset:0;z-index:99990;width:100vw;height:100dvh;max-height:100dvh;box-sizing:border-box;margin:0;padding:8px 10px calc(8px + env(safe-area-inset-bottom));border:0;border-radius:0;background:radial-gradient(circle at 50% 0%,#163342,#07111a 58%);display:flex;flex-direction:column;gap:7px;overflow:hidden;text-align:right}
+    .st-live-topbar{flex:0 0 40px;display:flex;align-items:center;gap:8px;justify-content:space-between}
+    .st-live-topbar strong{color:#fff;font-size:14px}
+    .st-live-topbar button{min-height:34px;padding:5px 11px;border:1px solid rgba(32,229,223,.35);border-radius:10px;background:#142b37;color:#fff;font-weight:900}
+    .st-live-request-toggle{position:relative}
+    .st-live-request-toggle span{display:inline-grid;place-items:center;min-width:19px;height:19px;margin-right:3px;border-radius:20px;background:#e23c54;color:#fff;font-size:11px}
+    .st-live-stage{flex:0 0 34dvh;min-height:150px;max-height:38dvh;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;margin:0;overflow:hidden}
+    .st-live-tile{height:100%;min-height:0;border-radius:12px}
+    .st-live-tile[data-local-track="true"]{grid-column:1/-1;height:100%;min-height:0}
+    .st-guest-grid{flex:1 1 auto;min-height:112px;max-height:25dvh;grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr));gap:5px;margin:0;overflow:hidden}
+    .st-guest-seat{min-height:0;height:100%;padding:3px 2px;gap:2px;font-size:10px}
+    .st-guest-seat .st-seat-avatar{width:27px;height:27px}
+    .st-guest-seat b{font-size:13px}
+    .st-live-self-controls{flex:0 0 auto;margin:0;padding:6px;gap:5px}
+    .st-live-self-controls strong{display:none}
+    .st-live-self-controls button{min-height:30px;padding:5px 8px}
+    .st-live-role,.st-live-active>[data-live-request-seat],.st-live-active>[data-live-check-seat],.st-live-active>[data-live-refresh-requests],.st-live-moderator-panel{display:none!important}
+    .st-live-requests{display:none}
+    .st-live-requests:not(:empty){position:fixed;z-index:100002;inset:50% auto auto 50%;transform:translate(-50%,-50%);width:min(92vw,420px);max-height:65dvh;overflow:auto;padding:12px;border:1px solid rgba(32,229,223,.45);border-radius:15px;background:#0b1721;box-shadow:0 12px 50px #000}
+    .st-live-requests.st-requests-open{display:grid}
+    .st-live-gift-panel{position:fixed;z-index:100003;inset:50% auto auto 50%;transform:translate(-50%,-50%);width:min(92vw,430px);max-height:78dvh;overflow:auto;margin:0;padding:12px;box-shadow:0 12px 50px #000}
+    .st-live-gift-panel[hidden]{display:none!important}
+    .st-live-end,.st-live-leave{flex:0 0 auto;min-height:38px;margin:0;width:100%}
+    .st-live-active>[data-live-end],.st-live-active>[data-live-leave]{margin-top:auto}
+    .st-live-status-spacer{display:none}
+    @media(max-height:650px){.st-live-stage{flex-basis:30dvh}.st-guest-grid{max-height:23dvh}.st-live-self-controls{padding:4px}}
+    @media(min-width:700px){.st-live-active[data-live-active]:not([hidden]){width:min(100vw,560px);left:50%;right:auto;transform:translateX(-50%);border-inline:1px solid rgba(32,229,223,.2)}}
+
   `;
   document.head.append(style);
 
@@ -576,7 +606,8 @@ export function setupRoomsUI(client) {
       giftPanel = document.createElement("section");
       giftPanel.className = "st-live-gift-panel";
       giftPanel.dataset.liveGiftPanel = "true";
-      giftPanel.innerHTML = '<h4>🎁 صندوق الهدايا</h4><div class="st-test-coin-control" data-test-coin-control hidden><span data-test-coin-label>كوينز تجربة مفتوحة</span><button type="button" data-test-coin-toggle>إيقاف التجربة</button></div><p class="st-live-gift-target" data-live-gift-target>اضغط على مربع الضيف أو صورته لاختيار المستلم</p><div class="st-live-gift-catalog" data-live-gift-catalog><p class="st-live-gift-message">جارٍ تحميل الهدايا...</p></div><form class="st-live-gift-form" data-live-gift-form><input data-live-gift-quantity type="number" min="1" max="1000" step="1" value="1" aria-label="الكمية" required><button type="submit" data-live-gift-send disabled>اختار المستلم والهدية</button></form><p class="st-live-gift-message" data-live-gift-message role="status"></p>';
+      giftPanel.hidden = true;
+      giftPanel.innerHTML = '<h4>🎁 صندوق الهدايا <button type="button" data-live-gift-close style="float:left;background:#253b43;color:#fff;border:0;border-radius:8px;padding:5px 9px">إغلاق ✕</button></h4><div class="st-test-coin-control" data-test-coin-control hidden><span data-test-coin-label>كوينز تجربة مفتوحة</span><button type="button" data-test-coin-toggle>إيقاف التجربة</button></div><p class="st-live-gift-target" data-live-gift-target>اضغط على مربع الضيف أو صورته لاختيار المستلم</p><div class="st-live-gift-catalog" data-live-gift-catalog><p class="st-live-gift-message">جارٍ تحميل الهدايا...</p></div><form class="st-live-gift-form" data-live-gift-form><input data-live-gift-quantity type="number" min="1" max="1000" step="1" value="1" aria-label="الكمية" required><button type="submit" data-live-gift-send disabled>اختار المستلم والهدية</button></form><p class="st-live-gift-message" data-live-gift-message role="status"></p>';
       const guestGrid = el("[data-live-guest-grid]");
       if (guestGrid) guestGrid.insertAdjacentElement("afterend", giftPanel);
     }
@@ -668,6 +699,7 @@ export function setupRoomsUI(client) {
           console.warn("تعذر بث حركة الهدية لباقي المشاهدين:", broadcastError);
         }
         await refreshLiveGiftScores(roomId);
+        giftPanel.hidden = true;
       } catch (error) {
         message.textContent = "تعذر إرسال الهدية: " + (error.message || "خطأ غير معروف");
       } finally {
@@ -1106,6 +1138,10 @@ export function setupRoomsUI(client) {
     try {
       const data = await liveRequest({ action: "guest_requests", roomId: liveRoomId });
       box.replaceChildren();
+      const requestToggle = el("[data-live-requests-toggle]");
+      const requestCount = el("[data-live-request-count]");
+      if (requestToggle) requestToggle.hidden = liveRoomRole !== "host";
+      if (requestCount) requestCount.textContent = String(data.requests?.length || 0);
       if (!data.requests?.length) {
         box.textContent = "لا توجد طلبات انضمام حاليًا.";
         return;
@@ -1302,7 +1338,9 @@ export function setupRoomsUI(client) {
     refreshSelfControlLabels();
     el("[data-live-request-seat]").disabled = false;
     el("[data-live-check-seat]").hidden = true;
-    el("[data-live-refresh-requests]").hidden = data.role !== "host";
+    el("[data-live-refresh-requests]").hidden = true;
+    el("[data-live-requests-toggle]").hidden = data.role !== "host";
+    el("[data-live-requests]").classList.remove("st-requests-open");
     el("[data-live-moderator-panel]").hidden = data.role !== "host";
     renderGuestSeats();
     loadLiveParticipantNames(liveRoom);
@@ -1454,6 +1492,20 @@ export function setupRoomsUI(client) {
     }
   });
 
+  el("[data-live-gift-toggle]").addEventListener("click", () => {
+    const giftPanel = el("[data-live-gift-panel]");
+    if (giftPanel) giftPanel.hidden = !giftPanel.hidden;
+  });
+  panel.addEventListener("click", event => {
+    if (event.target.closest("[data-live-gift-close]")) {
+      const giftPanel = el("[data-live-gift-panel]");
+      if (giftPanel) giftPanel.hidden = true;
+    }
+  });
+  el("[data-live-requests-toggle]").addEventListener("click", () => {
+    const requests = el("[data-live-requests]");
+    if (requests) requests.classList.toggle("st-requests-open");
+  });
   el("[data-live-request-seat]").addEventListener("click", requestGuestSeat);
   el("[data-live-check-seat]").addEventListener("click", () => checkGuestSeat(false));
   el("[data-live-refresh-requests]").addEventListener("click", refreshGuestRequests);
