@@ -161,30 +161,39 @@ async function openPublicProfile(client, userId) {
           close.addEventListener("click", closeViewer);
           viewer.addEventListener("click", event => { if (event.target === viewer) closeViewer(); });
           let touchGestureHandled = false;
-          viewer.addEventListener("touchstart", event => {
-            if (!event.touches?.length) return;
-            touchStartY = event.touches[0].clientY;
-            touchStartX = event.touches[0].clientX;
+          const startVideoSwipe = event => {
+            const point = event.touches?.[0] || event;
+            if (typeof point.clientY !== "number") return;
+            touchStartY = point.clientY;
+            touchStartX = point.clientX;
             touchGestureHandled = false;
-          }, { passive: true });
-          // امنع سحب الصفحة/تحديث المتصفح أثناء مشاهدة فيديو البروفايل.
-          viewer.addEventListener("touchmove", event => {
-            if (!event.touches?.length) return;
-            const deltaY = event.touches[0].clientY - touchStartY;
-            const deltaX = event.touches[0].clientX - touchStartX;
-            if (Math.abs(deltaY) > 8 && Math.abs(deltaY) > Math.abs(deltaX)) {
-              if (event.cancelable) event.preventDefault();
+          };
+          const moveVideoSwipe = event => {
+            const point = event.touches?.[0];
+            if (!point) return;
+            const deltaY = point.clientY - touchStartY;
+            const deltaX = point.clientX - touchStartX;
+            if (Math.abs(deltaY) > 8 && Math.abs(deltaY) > Math.abs(deltaX) && event.cancelable) {
+              event.preventDefault();
             }
-          }, { passive: false });
-          viewer.addEventListener("touchend", event => {
-            if (!event.changedTouches?.length || touchGestureHandled) return;
-            const deltaY = event.changedTouches[0].clientY - touchStartY;
-            const deltaX = event.changedTouches[0].clientX - touchStartX;
-            if (deltaY < -55 && Math.abs(deltaY) > Math.abs(deltaX)) {
+          };
+          const endVideoSwipe = event => {
+            const point = event.changedTouches?.[0] || event;
+            if (typeof point.clientY !== "number" || touchGestureHandled) return;
+            const deltaY = point.clientY - touchStartY;
+            const deltaX = point.clientX - touchStartX;
+            if (deltaY < -45 && Math.abs(deltaY) > Math.abs(deltaX)) {
               touchGestureHandled = true;
               showVideoAt(activeIndex + 1);
             }
-          }, { passive: true });
+          };
+          // التقط اللمس في مرحلة capture حتى لو استحوذت عناصر تحكم الفيديو عليه.
+          [viewer, fullPlayer].forEach(target => {
+            target.addEventListener("touchstart", startVideoSwipe, { passive: true, capture: true });
+            target.addEventListener("touchmove", moveVideoSwipe, { passive: false, capture: true });
+            target.addEventListener("touchend", endVideoSwipe, { passive: true, capture: true });
+            target.addEventListener("touchcancel", () => { touchGestureHandled = true; }, { passive: true, capture: true });
+          });
           viewer.addEventListener("wheel", event => {
             if (event.deltaY < -25) showVideoAt(activeIndex + 1);
           }, { passive: true });
