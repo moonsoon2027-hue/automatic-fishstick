@@ -175,13 +175,14 @@
   window.SinaTokOpenPrivateMessages = async function(profile = null) {
     const accountScreen = document.getElementById("sinatok-screen-account");
     const appBackButton = document.getElementById("sinatok-back-button");
+    const publicProfile = document.getElementById("sinatok-public-profile");
+    // أغلق طبقة البروفايل العام فور الضغط على «مراسلة».
+    if (publicProfile) publicProfile.remove();
     returnToAccountAfterMessages = !!accountScreen && getComputedStyle(accountScreen).display !== "none";
-    if (returnToAccountAfterMessages) {
-      accountScreenPreviousDisplay = accountScreen.style.display;
-      // إخفاء شاشة البروفايل فعليًا حتى لو كان سجل التنقل غير متزامن.
-      accountScreen.style.display = "none";
-      if (typeof window.__sinatokShowScreen === "function") window.__sinatokShowScreen("home");
-    }
+    if (returnToAccountAfterMessages) accountScreenPreviousDisplay = accountScreen.style.display;
+    // انتقل من شاشة البروفايل إلى الشاشة الرئيسية أولاً، ثم اعرض صفحة الرسائل.
+    if (typeof window.__sinatokShowScreen === "function") window.__sinatokShowScreen("home");
+    if (accountScreen) accountScreen.style.display = "none";
     if (appBackButton) {
       appBackButtonPreviousDisplay = appBackButton.style.display;
       appBackButton.style.display = "none";
