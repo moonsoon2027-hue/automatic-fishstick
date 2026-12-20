@@ -19,7 +19,6 @@
 
   const style = document.createElement("style");
   style.textContent = `
-    #sinatok-dm-launch{position:fixed;top:10px;left:10px;z-index:10020;border:1px solid #20e5df;border-radius:24px;padding:9px 13px;background:#102431ed;color:#fff;font-weight:800;box-shadow:0 4px 16px #0008}
     #sinatok-dm-overlay{position:fixed;inset:0;z-index:10030;display:none;direction:rtl;background:#070d14;color:#fff;font-family:Arial,Tahoma,sans-serif}
     #sinatok-dm-overlay.open{display:flex;flex-direction:column}
     #sinatok-dm-head{height:58px;flex:0 0 58px;display:flex;align-items:center;gap:10px;padding:8px 12px;background:#101d29;border-bottom:1px solid #20e5df55}
@@ -50,10 +49,6 @@
   `;
   document.head.append(style);
 
-  const launch = document.createElement("button");
-  launch.id = "sinatok-dm-launch";
-  launch.type = "button";
-  launch.textContent = "✉ الرسائل";
   const overlay = document.createElement("section");
   overlay.id = "sinatok-dm-overlay";
   overlay.setAttribute("aria-label", "الرسائل الخاصة");
@@ -72,7 +67,7 @@
         <form id="sinatok-dm-form"><input id="sinatok-dm-input" maxlength="2000" autocomplete="off" placeholder="اكتب رسالتك..." aria-label="نص الرسالة"><button id="sinatok-dm-send" type="submit">إرسال</button></form>
       </div>
     </div>`;
-  document.body.append(launch, overlay);
+  document.body.append(overlay);
   const $ = selector => overlay.querySelector(selector);
   let recipient = null;
   let recipientName = "";
@@ -166,10 +161,26 @@
     }
   }
 
-  launch.addEventListener("click", async () => {
+  window.SinaTokOpenPrivateMessages = async function(profile = null) {
     overlay.classList.add("open");
     await loadInbox();
-  });
+    if (profile?.user_id && profile.user_id !== me) await openThread(profile);
+  };
+
+  function attachAccountMessagesButton() {
+    const summary = document.querySelector("#profile-summary");
+    if (!summary || summary.querySelector("[data-sinatok-account-messages]")) return;
+    const button = document.createElement("button");
+    button.type = "button";
+    button.dataset.sinatokAccountMessages = "true";
+    button.textContent = "✉ الرسائل الخاصة";
+    button.style.cssText = "display:block;width:100%;min-height:48px;margin:10px 0 4px;padding:12px;border:1px solid #20e5df;border-radius:12px;background:#102b36;color:#20e5df;font-size:16px;font-weight:900;";
+    button.addEventListener("click", () => window.SinaTokOpenPrivateMessages());
+    summary.append(button);
+  }
+  const accountObserver = new MutationObserver(attachAccountMessagesButton);
+  accountObserver.observe(document.body, { childList:true, subtree:true });
+  attachAccountMessagesButton();
   $("#sinatok-dm-close").addEventListener("click", () => overlay.classList.remove("open"));
   $("#sinatok-dm-back").addEventListener("click", async () => {
     $("#sinatok-dm-thread").classList.remove("active");
