@@ -140,14 +140,14 @@ export function setupAdminUI(client) {
   function open() {
     if (overlay) return;
     overlay = make("div", undefined, "position:fixed;inset:0;z-index:12000;background:#09151d;color:#fff;direction:rtl;padding:12px;overflow:auto;font-family:inherit;");
-    const header = make("header", undefined, "display:flex;align-items:center;justify-content:space-between;gap:10px;max-width:760px;margin:0 auto 14px;");
+    const header = make("header", undefined, "display:flex;flex-direction:column;align-items:stretch;gap:8px;max-width:760px;margin:0 auto 14px;padding:8px 0;position:sticky;top:0;z-index:3;background:#09151d;");
     header.append(make("h2", "👑 إدارة سيناتوك", "margin:8px 0;font-size:21px;"));
-    const headerActions = make("div", undefined, "display:flex;align-items:center;gap:7px;flex:0 0 auto;");
-    const backBtn = make("button", "رجوع ←", "padding:9px 13px;border:1px solid #d5a83d;border-radius:9px;background:#30260d;color:#ffe29a;font-weight:800;");
+    const headerActions = make("div", undefined, "display:flex;align-items:stretch;gap:8px;width:100%;");
+    const backBtn = make("button", "رجوع للتطبيق ←", "flex:1;min-height:46px;padding:11px 14px;border:2px solid #d5a83d;border-radius:10px;background:#30260d;color:#ffe29a;font-size:15px;font-weight:900;cursor:pointer;touch-action:manipulation;");
     backBtn.type = "button";
     backBtn.setAttribute("aria-label", "الرجوع إلى التطبيق");
     backBtn.onclick = close;
-    const closeBtn = make("button", "إغلاق", "padding:9px 13px;border:0;border-radius:9px;background:#30414b;color:#fff;");
+    const closeBtn = make("button", "إغلاق", "flex:0 0 auto;min-height:46px;padding:11px 16px;border:0;border-radius:10px;background:#30414b;color:#fff;font-size:14px;font-weight:700;cursor:pointer;touch-action:manipulation;");
     closeBtn.type = "button";
     closeBtn.onclick = close;
     headerActions.append(backBtn, closeBtn);
