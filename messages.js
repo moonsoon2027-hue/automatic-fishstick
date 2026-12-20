@@ -4,10 +4,11 @@
   // اجعل دالة فتح الرسائل متاحة فور تحميل الملف، حتى لا تضيع ضغطة المستخدم
   // إذا ضغط زر البروفايل قبل انتهاء تهيئة Supabase.
   let openPrivateMessagesImpl = null;
-  openPrivateMessagesImpl = async function(profile = null) {
-    for (let attempt = 0; attempt < 100 && !openPrivateMessagesImpl; attempt++) await wait(100);
-    if (openPrivateMessagesImpl) return openPrivateMessagesImpl(profile);
-    alert("الرسائل لم تجهز بعد. تأكد من تسجيل الدخول ثم أعد المحاولة.");
+  window.SinaTokOpenPrivateMessages = async function(profile = null) {
+    if (typeof openPrivateMessagesImpl === "function") {
+      return openPrivateMessagesImpl(profile);
+    }
+    alert("الرسائل ما زالت تُجهّز. انتظر لحظة ثم اضغط مرة أخرى.");
   };
   for (let i = 0; i < 80 && !window.SINATOK_SUPABASE_URL; i++) await wait(100);
   if (!window.SINATOK_SUPABASE_URL || !window.SINATOK_SUPABASE_PUBLISHABLE_KEY) return;
@@ -172,7 +173,7 @@
   let returnToAccountAfterMessages = false;
   let accountScreenPreviousDisplay = "";
   let appBackButtonPreviousDisplay = "";
-  window.SinaTokOpenPrivateMessages = async function(profile = null) {
+  openPrivateMessagesImpl = async function(profile = null) {
     const accountScreen = document.getElementById("sinatok-screen-account");
     const appBackButton = document.getElementById("sinatok-back-button");
     const publicProfile = document.getElementById("sinatok-public-profile");
