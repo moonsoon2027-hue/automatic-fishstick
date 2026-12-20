@@ -55,6 +55,8 @@ async function openPublicProfile(client, userId) {
           <div style="background:rgba(255,255,255,.07);padding:10px 3px;border-radius:10px;"><b data-public-following style="display:block;color:#20d9d2;font-size:19px;">0</b><small>يتابع</small></div>
           <div style="background:rgba(255,255,255,.07);padding:10px 3px;border-radius:10px;"><b data-public-likes style="display:block;color:#20d9d2;font-size:19px;">0</b><small>الإعجابات</small></div>
         </div>
+        <h4 style="margin:18px 0 10px;text-align:right;color:#20d9d2;">فيديوهات الحساب</h4>
+        <div data-public-videos style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;text-align:initial;"></div>
         <p data-public-status role="status" style="color:#aebdc7;margin:14px 0 0;"></p>
       </section>`;
     overlay.addEventListener("click", event => {
@@ -80,7 +82,7 @@ async function openPublicProfile(client, userId) {
       client.from("account_badges").select("is_verified,is_vip,is_lifetime").eq("user_id", userId).maybeSingle(),
       client.from("user_follows").select("follower_id", {count:"exact",head:true}).eq("following_id", userId),
       client.from("user_follows").select("following_id", {count:"exact",head:true}).eq("follower_id", userId),
-      client.from("video_posts").select("id").eq("user_id", userId)
+      client.from("video_posts").select("id,storage_path,caption,created_at").eq("user_id", userId).order("created_at", { ascending: false }).limit(60)
     ]);
     if (authError) throw authError;
     if (profileResult.error) throw profileResult.error;
@@ -94,7 +96,68 @@ async function openPublicProfile(client, userId) {
     appendAccountBadges(el("[data-public-name]"), badgesResult.data);
     el("[data-public-username]").textContent = profile.username ? "@" + profile.username : "";
     el("[data-public-bio]").textContent = profile.bio || "";
-    const videoIds = (videosResult.data || []).map(video => video.id);
+    const profileVideos = videosResult.data || [];
+    const videoIds = profileVideos.map(video => video.id);
+    const profileGrid = el("[data-public-videos]");
+    profileGrid.replaceChildren();
+    if (!profileVideos.length) {
+      const empty = document.createElement("p");
+      empty.textContent = "لا توجد فيديوهات منشورة حتى الآن.";
+      empty.style.cssText = "grid-column:1/-1;color:#aebdc7;padding:14px 4px;text-align:center;";
+      profileGrid.append(empty);
+    } else {
+      const playableProfileVideos = await Promise.all(profileVideos.map(async video => {
+        const { data: signedData, error: signedError } = await client.storage
+          .from("videos").createSignedUrl(video.storage_path, 60 * 60);
+        return signedError || !signedData?.signedUrl
+          ? null
+          : { ...video, signed_url: signedData.signedUrl };
+      }));
+      playableProfileVideos.filter(Boolean).forEach(video => {
+        const tile = document.createElement("button");
+        tile.type = "button";
+        tile.style.cssText = "position:relative;display:block;width:100%;aspect-ratio:3/4;padding:0;overflow:hidden;border:1px solid rgba(32,217,210,.35);border-radius:8px;background:#0a1117;color:white;";
+        const preview = document.createElement("video");
+        preview.src = video.signed_url;
+        preview.muted = true;
+        preview.playsInline = true;
+        preview.preload = "metadata";
+        preview.style.cssText = "width:100%;height:100%;object-fit:cover;display:block;";
+        const playMark = document.createElement("span");
+        playMark.textContent = "▶";
+        playMark.style.cssText = "position:absolute;inset:auto 7px 7px auto;background:#071519cc;border-radius:20px;padding:3px 8px;font-size:13px;";
+        tile.append(preview, playMark);
+        tile.setAttribute("aria-label", video.caption || "تشغيل فيديو");
+        tile.addEventListener("click", () => {
+          const viewer = document.createElement("div");
+          viewer.style.cssText = "position:fixed;inset:0;z-index:10070;background:rgba(0,0,0,.96);display:flex;align-items:center;justify-content:center;padding:16px;direction:rtl;";
+          const close = document.createElement("button");
+          close.type = "button";
+          close.textContent = "×";
+          close.setAttribute("aria-label", "إغلاق الفيديو");
+          close.style.cssText = "position:absolute;top:14px;left:14px;z-index:2;width:42px;height:42px;border:0;border-radius:50%;background:#263740;color:#fff;font-size:28px;";
+          const fullPlayer = document.createElement("video");
+          fullPlayer.src = video.signed_url;
+          fullPlayer.controls = true;
+          fullPlayer.autoplay = true;
+          fullPlayer.playsInline = true;
+          fullPlayer.style.cssText = "width:100%;max-width:480px;max-height:85dvh;object-fit:contain;background:#000;border-radius:12px;";
+          const closeViewer = () => { fullPlayer.pause(); viewer.remove(); };
+          close.addEventListener("click", closeViewer);
+          viewer.addEventListener("click", event => { if (event.target === viewer) closeViewer(); });
+          viewer.append(close, fullPlayer);
+          document.body.append(viewer);
+          fullPlayer.play().catch(() => {});
+        });
+        profileGrid.append(tile);
+      });
+      if (!profileGrid.children.length) {
+        const failed = document.createElement("p");
+        failed.textContent = "تعذر تجهيز فيديوهات هذا الحساب للمشاهدة.";
+        failed.style.cssText = "grid-column:1/-1;color:#aebdc7;padding:14px 4px;text-align:center;";
+        profileGrid.append(failed);
+      }
+    }
     let likesCount = 0;
     if (videoIds.length) {
       const likesResult = await client.from("video_likes").select("id",{count:"exact",head:true}).in("video_id",videoIds);
