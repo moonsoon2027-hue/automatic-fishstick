@@ -2106,7 +2106,7 @@ async function initializeSupabase() {
   }
 
   try {
-    const discoverModule = await import("./discover.js?v=discover-search-20261220-1");
+    const discoverModule = await import("./discover.js?v=discover-trending-20261220-2");
     setupDiscoverUI = discoverModule.setupDiscoverUI;
   } catch (error) {
     console.error("SinaTok discover module failed to load", error);
