@@ -766,9 +766,7 @@ button:focus-visible{
   background:linear-gradient(145deg,rgba(32,229,223,.22),rgba(3,10,20,.94));
   box-shadow:0 0 0 8px rgba(32,229,223,.045),0 0 42px rgba(0,190,255,.3),inset 0 1px 0 rgba(255,255,255,.2);
 }
-#sinatok-welcome .welcome-wordmark{transform:rotate(7deg);font-size:39px;font-weight:1000;letter-spacing:-3px;color:#fff;text-shadow:0 0 24px rgba(32,229,223,.5)}
-#sinatok-welcome .welcome-wordmark span{color:#20e5df}
-#sinatok-welcome .welcome-en{margin-top:5px;color:#ffd36c;font-size:10px;font-weight:900;letter-spacing:5px}
+#sinatok-welcome .welcome-logo{width:104px;height:104px;object-fit:contain;display:block;transform:rotate(7deg);border-radius:24px;filter:drop-shadow(0 0 16px rgba(32,229,223,.35))}
 #sinatok-welcome .welcome-founder{display:inline-block;margin:4px auto 16px;padding:8px 20px;border:1px solid #e6b84f;border-radius:14px;background:linear-gradient(110deg,rgba(12,18,28,.95),rgba(61,43,12,.72));box-shadow:0 0 22px rgba(240,181,49,.14);color:#fff;font-size:14px;font-weight:800}
 #sinatok-welcome .welcome-founder strong{display:block;margin-top:3px;color:#ffd15c;font-size:20px}
 #sinatok-welcome h1{margin:0 0 9px;font-size:27px;line-height:1.45;font-weight:1000;color:#ffd15c;text-shadow:0 2px 18px rgba(255,190,45,.22)}
@@ -949,10 +947,7 @@ button:focus-visible{
 <div id="sinatok-welcome" role="dialog" aria-modal="true" aria-labelledby="sinatok-welcome-title">
   <div class="welcome-inner">
     <div class="welcome-orbit" aria-hidden="true">
-      <div>
-        <div class="welcome-wordmark">سينا<span>توك</span></div>
-        <div class="welcome-en">SINATOK</div>
-      </div>
+      <img class="welcome-logo" src="./icon.svg" alt="" width="104" height="104">
     </div>
     <div class="welcome-founder">مؤسس سيناتوك<strong>محمد سالم</strong></div>
     <h1 id="sinatok-welcome-title">منصة تواصل وترفيه <span>بمستوى عالمي</span></h1>
