@@ -332,7 +332,7 @@ export function setupRoomsUI(client) {
   function showTab(tab) {
     const liveMode = tab === "live";
     panel.classList.toggle("st-live-screen-mode", liveMode);
-    const screen = panel.closest("#sinatok-screen-rooms");
+    const screen = document.getElementById("sinatok-screen-rooms") || panel.closest("#sinatok-screen-rooms");
     screen?.classList.toggle("st-live-screen-mode", liveMode);
 
     // Apply the live viewport to the actual navigation screen. Its inline
@@ -345,7 +345,7 @@ export function setupRoomsUI(client) {
           margin: "0", overflow: "hidden", zIndex: "10030",
           boxSizing: "border-box", background: "#07111a"
         });
-        if (nav) nav.hidden = true;
+        if (nav) { nav.hidden = true; nav.style.setProperty("display", "none", "important"); }
         const back = document.getElementById("sinatok-back-button");
         if (back) back.hidden = true;
       } else {
@@ -355,7 +355,7 @@ export function setupRoomsUI(client) {
           margin: "", overflow: "auto", zIndex: "", boxSizing: "border-box",
           background: ""
         });
-        if (nav) nav.hidden = false;
+        if (nav) { nav.hidden = false; nav.style.removeProperty("display"); }
         const back = document.getElementById("sinatok-back-button");
         if (back) back.hidden = false;
       }
