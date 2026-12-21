@@ -127,6 +127,7 @@ export function setupRoomsUI(client) {
     .st-live-room small { display:block;color:#aebdc7;margin-top:3px; }
     .st-live-active { margin-top:16px;padding:10px;border:1px solid rgba(32,229,223,.25);border-radius:14px;background:#08131b; }
     .st-live-stage { display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;min-height:0; }
+    .st-live-stage>video { grid-column:1/-1;width:100%;height:auto;min-height:0;aspect-ratio:16/9;object-fit:contain!important;background:#05090d;border-radius:10px; }
     .st-live-tile { position:relative;min-height:105px;height:105px;overflow:hidden;border-radius:10px;background:#172532; }
     .st-live-tile[data-local-track="true"] { grid-column:1/-1;order:-1;height:145px;min-height:145px; }
     .st-live-tile video { width:100%;height:100%;min-height:0;object-fit:cover; }
@@ -165,12 +166,14 @@ export function setupRoomsUI(client) {
     .st-guest-seat { min-height:58px;padding:5px 3px;border:1px dashed rgba(32,229,223,.4);border-radius:11px;background:linear-gradient(145deg,#142633,#0b141d);color:#9ba8b5;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;font-size:11px; }
     /* Guest camera stays fully inside its assigned seat; labels remain visible above the video. */
     .st-guest-seat{position:relative;overflow:hidden;isolation:isolate}
-    .st-guest-seat video{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;min-height:0!important;object-fit:contain!important;border-radius:8px;background:#05090d;z-index:1}
-    .st-guest-seat:has(video):after{content:"";position:absolute;inset:55% 0 0;z-index:2;pointer-events:none;background:linear-gradient(transparent,rgba(0,0,0,.78))}
+    .st-guest-seat:has(.st-seat-controls){min-height:116px;padding-top:31px;box-sizing:border-box}
+    .st-guest-seat video{position:absolute!important;inset:31px 0 0!important;width:100%!important;height:calc(100% - 31px)!important;min-height:0!important;object-fit:contain!important;border-radius:8px;background:#05090d;z-index:1}
+    .st-guest-seat:has(video):after{content:"";position:absolute;inset:65% 0 0;z-index:2;pointer-events:none;background:linear-gradient(transparent,rgba(0,0,0,.78))}
     .st-guest-seat b{position:absolute;right:5px;bottom:5px;z-index:3;min-width:18px;padding:2px 5px;border-radius:6px;background:rgba(0,0,0,.72);font-size:12px}
     .st-guest-seat>span:not(.st-seat-status){position:absolute;left:5px;right:28px;bottom:5px;z-index:3;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:left;color:#fff;font-size:10px;text-shadow:0 1px 3px #000}
     .st-guest-seat .st-seat-avatar{position:relative;z-index:2}
-    .st-guest-seat .st-seat-controls{position:absolute;left:3px;top:3px;z-index:4}
+    .st-guest-seat .st-seat-controls{position:absolute;left:3px;right:3px;top:3px;z-index:4;display:flex;flex-wrap:nowrap;justify-content:center;gap:3px;margin:0;padding:2px;border-radius:7px;background:rgba(4,12,19,.94)}
+    .st-guest-seat .st-seat-controls .st-live-track-control{min-height:24px;padding:3px 5px;font-size:9px;line-height:1.1;white-space:nowrap}
 
     .st-guest-seat b { color:#20e5df;font-size:17px; }
     .st-guest-seat .st-seat-avatar { width:34px;height:34px;border-radius:50%;object-fit:cover;background:#263641;border:1px solid rgba(32,229,223,.45); }
@@ -950,7 +953,7 @@ export function setupRoomsUI(client) {
     media.muted = true;
     media.defaultMuted = true;
     media.controls = false;
-    media.style.cssText = "display:block;width:100%;height:100%;min-height:70px;object-fit:cover;background:#080f17;border-radius:8px;";
+    media.style.cssText = isLocalPublisher ? "display:block;grid-column:1/-1;width:100%;height:auto;min-height:0;aspect-ratio:16/9;object-fit:contain;background:#05090d;border-radius:10px;" : "display:block;width:100%;height:100%;min-height:70px;object-fit:contain;background:#080f17;border-radius:8px;";
     if (trackSid) media.dataset.trackSid = trackSid;
     if (participant?.identity) media.dataset.participantId = String(participant.identity);
     const existingVideo = target.querySelector("video");
