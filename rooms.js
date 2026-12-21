@@ -375,6 +375,14 @@ export function setupRoomsUI(client) {
     }
 
 
+    /* Final overrides: keep live broadcast fully inside one viewport on mobile */
+    #sinatok-rooms-panel [data-room-view="live"]:not([hidden]){overflow:hidden!important;height:100dvh!important;max-height:100dvh!important}
+    #sinatok-rooms-panel [data-room-view="live"] .st-live-card{height:100%!important;min-height:0!important;max-height:100%!important;overflow:hidden!important}
+    #sinatok-rooms-panel .st-live-active[data-live-active]:not([hidden]){height:auto!important;min-height:0!important;max-height:calc(100dvh - 55px)!important;overflow:hidden!important}
+    #sinatok-rooms-panel .st-live-list-head,#sinatok-rooms-panel [data-live-list]{display:none!important}
+    #sinatok-rooms-panel .st-live-comments:not([hidden]){display:flex!important;flex-direction:column}
+    #sinatok-rooms-panel .st-live-tools{z-index:100100!important}
+
   `;
   document.head.append(style);
 
