@@ -57,6 +57,14 @@ export function setupRoomsUI(client) {
           <div class="st-live-topbar"><strong>🔴 SinaTok LIVE</strong><button type="button" class="st-live-share" data-live-share>📤 مشاركة البث</button><button type="button" class="st-live-request-toggle" data-live-requests-toggle hidden>👥 <span data-live-request-count>0</span></button><button type="button" class="st-live-gift-toggle" data-live-gift-toggle>🎁 الهدايا</button></div>
           <div class="st-live-stage" data-live-stage></div>
           <div class="st-guest-grid" data-live-guest-grid aria-label="مقاعد الضيوف الستة"></div>
+          <section class="st-live-comments" data-live-comments-panel hidden aria-label="تعليقات البث المباشر">
+            <div class="st-live-comments-head"><strong>💬 تعليقات البث</strong><span>مباشر</span></div>
+            <div class="st-live-comments-list" data-live-comments aria-live="polite"><p class="st-live-comments-empty">ابدأ أول تعليق في البث.</p></div>
+            <form class="st-live-comment-form" data-live-comment-form>
+              <input name="comment" maxlength="240" autocomplete="off" placeholder="اكتب تعليقك..." aria-label="اكتب تعليقك" required>
+              <button type="submit">إرسال</button>
+            </form>
+          </section>
           <section class="st-live-admin-panel" data-live-admin-panel hidden>
             <h4>🛡️ لوحة إدارة الضيوف</h4>
             <select data-live-admin-target aria-label="اختار الضيف"><option value="">اختار ضيفًا للإدارة</option></select>
@@ -131,6 +139,21 @@ export function setupRoomsUI(client) {
     .st-live-room span { min-width:0;flex:1; }
     .st-live-room small { display:block;color:#aebdc7;margin-top:3px; }
     .st-live-active { margin-top:16px;padding:10px;border:1px solid rgba(32,229,223,.25);border-radius:14px;background:#08131b; }
+    .st-live-comments{margin:10px 0;padding:10px;border:1px solid rgba(32,229,223,.24);border-radius:13px;background:#0d1923;text-align:right}
+    .st-live-comments[hidden]{display:none!important}
+    .st-live-comments-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;color:#20e5df;font-size:13px}
+    .st-live-comments-head span{padding:3px 7px;border-radius:20px;background:#173b35;color:#8fffc0;font-size:10px}
+    .st-live-comments-list{height:170px;min-height:120px;overflow:auto;display:flex;flex-direction:column;gap:7px;padding:5px 2px}
+    .st-live-comment{max-width:94%;padding:7px 9px;border-radius:10px;background:#192b37;color:#fff;overflow-wrap:anywhere}
+    .st-live-comment.mine{align-self:flex-end;background:#075e62}
+    .st-live-comment b{display:block;margin-bottom:3px;color:#20e5df;font-size:10px}
+    .st-live-comment p{margin:0;font-size:12px;line-height:1.55;white-space:pre-wrap}
+    .st-live-comment time{display:block;margin-top:3px;color:#aab9c3;font-size:9px}
+    .st-live-comments-empty{margin:4px;color:#91a2ad;font-size:11px}
+    .st-live-comment-form{display:flex;gap:7px;margin-top:8px}
+    .st-live-comment-form input{flex:1;min-width:0;height:40px;padding:8px 10px;border:1px solid rgba(32,229,223,.25);border-radius:9px;background:#07131d;color:#fff;font-size:13px}
+    .st-live-comment-form button{min-width:64px;padding:7px 10px;border:0;border-radius:9px;background:#20e5df;color:#061416;font-weight:900}
+    .st-live-comment-form button:disabled{opacity:.55}
     .st-live-stage { display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;min-height:0; }
     .st-live-stage>video { grid-column:1/-1;width:100%;height:min(56vw,240px)!important;min-height:150px;aspect-ratio:16/9;object-fit:cover!important;background:#05090d;border-radius:10px; }
     .st-live-tile { position:relative;min-height:105px;height:105px;overflow:hidden;border-radius:10px;background:#172532; }
@@ -168,7 +191,7 @@ export function setupRoomsUI(client) {
     .st-live-tile[data-participant-id] { cursor:pointer; }
     .st-live-tile.gift-target-selected { outline:2px solid #20c978;outline-offset:-2px; }
     .st-guest-grid { display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:8px 0; }
-    .st-guest-seat { min-height:58px;padding:5px 3px;border:1px dashed rgba(32,229,223,.4);border-radius:11px;background:linear-gradient(145deg,#142633,#0b141d);color:#9ba8b5;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;font-size:11px; }
+    .st-guest-seat { min-height:112px;padding:5px 3px;border:1px dashed rgba(32,229,223,.4);border-radius:11px;background:linear-gradient(145deg,#142633,#0b141d);color:#9ba8b5;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;font-size:11px; }
     /* Guest camera stays fully inside its assigned seat; labels remain visible above the video. */
     .st-guest-seat{position:relative;overflow:hidden;isolation:isolate}
     .st-guest-seat:has(.st-seat-controls){min-height:116px;padding-top:31px;box-sizing:border-box}
@@ -888,6 +911,8 @@ export function setupRoomsUI(client) {
   function clearLiveStage() {
     const stage = el("[data-live-stage]");
     if (stage) stage.replaceChildren();
+    el("[data-live-comments]")?.replaceChildren();
+    if (el("[data-live-comments-panel]")) el("[data-live-comments-panel]").hidden = true;
     clearLiveGiftPanel();
   }
 
@@ -1224,6 +1249,7 @@ export function setupRoomsUI(client) {
           action.disabled = true;
           try {
             await liveRequest({ action: isModerator ? "remove_moderator" : "assign_moderator", roomId: liveRoomId, moderatorUserId: userId });
+            await sendLiveSignal({ type:"sinatok-live-moderator", targetUserId:userId, enabled:!isModerator }, userId).catch(() => {});
             await refreshModeratorPanel();
             liveStatus(isModerator ? "تم إلغاء صلاحية المشرف." : "تم تعيين مشرف البث.");
           } catch (error) {
@@ -1290,9 +1316,11 @@ export function setupRoomsUI(client) {
         approve.addEventListener("click", async () => {
           approve.disabled = true;
           try {
-            await liveRequest({ action: "approve_guest", roomId: liveRoomId, guestUserId: request.userId });
+            const approval = await liveRequest({ action: "approve_guest", roomId: liveRoomId, guestUserId: request.userId });
+            await sendLiveSignal({ type:"sinatok-live-guest-approved", targetUserId:request.userId, seatNumber:approval.seatNumber || request.seatNumber }, request.userId).catch(() => {});
             row.remove();
-            liveStatus("تم قبول الطلب. اطلب من الضيف تحديث حالة المقعد للانضمام.");
+            renderGuestSeats();
+            liveStatus("تم قبول الطلب، وسيظهر الضيف تلقائيًا على مقعده.");
           } catch (error) {
             liveStatus(error.message || "تعذر قبول الضيف.", true);
             approve.disabled = false;
@@ -1379,6 +1407,36 @@ export function setupRoomsUI(client) {
     }
   }
 
+  function appendLiveComment(message, participant = null, own = false) {
+    const box = el("[data-live-comments]");
+    if (!box) return;
+    const content = String(message?.content || "").trim().slice(0, 240);
+    if (!content) return;
+    box.querySelector(".st-live-comments-empty")?.remove();
+    const item = document.createElement("article");
+    item.className = "st-live-comment" + (own ? " mine" : "");
+    const author = document.createElement("b");
+    author.textContent = own ? "أنا" : liveParticipantName(participant);
+    const body = document.createElement("p");
+    body.textContent = content;
+    const time = document.createElement("time");
+    time.textContent = new Date(Number(message.sentAt) || Date.now()).toLocaleTimeString("ar-EG", { hour:"2-digit", minute:"2-digit" });
+    item.append(author, body, time);
+    box.append(item);
+    while (box.children.length > 100) box.firstElementChild?.remove();
+    box.scrollTop = box.scrollHeight;
+  }
+
+  async function sendLiveSignal(message, targetUserId = null) {
+    if (!liveRoom?.localParticipant?.publishData) return false;
+    const payload = new TextEncoder().encode(JSON.stringify(message));
+    await liveRoom.localParticipant.publishData(payload, {
+      reliable: true,
+      ...(targetUserId ? { destinationIdentities: [targetUserId] } : {})
+    });
+    return true;
+  }
+
   async function connectLiveRoom(data) {
     if (!liveKitClient) liveKitClient = await import("https://esm.sh/livekit-client@2.25.0");
     const { Room, RoomEvent } = liveKitClient;
@@ -1393,6 +1451,22 @@ export function setupRoomsUI(client) {
         try {
           const message = JSON.parse(new TextDecoder().decode(payload));
           if (message?.type === "sinatok-live-gift") showLiveGiftEffect(message);
+          if (message?.type === "sinatok-live-comment") appendLiveComment(message, participant, false);
+          if (message?.type === "sinatok-live-guest-approved" &&
+              message.targetUserId === room.localParticipant.identity && liveRoomRole === "viewer") {
+            checkGuestSeat(true);
+          }
+          if (message?.type === "sinatok-live-moderator" &&
+              message.targetUserId === room.localParticipant.identity) {
+            liveIsModerator = !!message.enabled;
+            const adminPanel = el("[data-live-admin-panel]");
+            if (adminPanel) adminPanel.hidden = !(liveRoomRole === "host" || liveIsModerator);
+            const roleLabel = el("[data-live-role]");
+            if (roleLabel) roleLabel.textContent = liveIsModerator
+              ? (liveRoomRole === "guest" ? "أنت ضيف ومشرف في البث" : "أنت مشرف البث")
+              : (liveRoomRole === "guest" ? "أنت ضيف في البث" : "أنت تشاهد البث");
+            refreshLiveAdminPanel();
+          }
         } catch (error) {
           console.warn("تعذر عرض حركة الهدية:", error);
         }
@@ -1462,6 +1536,8 @@ export function setupRoomsUI(client) {
       });
     });
     el("[data-live-active]").hidden = false;
+    el("[data-live-comments-panel]").hidden = false;
+    el("[data-live-comments]").replaceChildren();
     el("[data-live-end]").hidden = data.role !== "host";
     el("[data-live-leave]").hidden = data.role === "host";
     el("[data-live-role]").textContent = data.role === "host" ? "أنت صاحب البث" : data.role === "guest" ? (liveIsModerator ? "أنت ضيف ومشرف في البث" : "أنت ضيف في البث") : data.role === "moderator" ? "أنت مشرف البث" : "أنت تشاهد البث";
@@ -1671,6 +1747,31 @@ export function setupRoomsUI(client) {
   el("[data-live-check-seat]").addEventListener("click", () => checkGuestSeat(false));
   el("[data-live-refresh-requests]").addEventListener("click", refreshGuestRequests);
   el("[data-live-refresh]").addEventListener("click", loadLiveRooms);
+  el("[data-live-comment-form]").addEventListener("submit", async event => {
+    event.preventDefault();
+    const form = event.currentTarget;
+    const input = form.elements.comment;
+    const button = form.querySelector("button[type='submit']");
+    const content = String(input.value || "").trim().slice(0, 240);
+    if (!content || !liveRoom?.localParticipant) return;
+    button.disabled = true;
+    try {
+      const message = {
+        type:"sinatok-live-comment",
+        content,
+        sentAt:Date.now(),
+        senderId:liveRoom.localParticipant.identity
+      };
+      await sendLiveSignal(message);
+      appendLiveComment(message, liveRoom.localParticipant, true);
+      input.value = "";
+    } catch (error) {
+      liveStatus("تعذر إرسال التعليق: " + (error.message || "حاول مرة أخرى."), true);
+    } finally {
+      button.disabled = false;
+      input.focus();
+    }
+  });
 
   client.auth.onAuthStateChange((_event, session) => {
     if (!session?.user) {
