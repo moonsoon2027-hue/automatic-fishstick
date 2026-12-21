@@ -1965,6 +1965,15 @@ async function refreshSocialGiftUI(client) {
 
   makeDockButton("home", "⌂", "الرئيسية", () => showScreen("home"));
   makeDockButton("discover", "⌕", "استكشاف", () => showScreen("discover"));
+  makeDockButton("rooms", "🔴", "اللايفات", () => {
+    showScreen("rooms");
+    window.__sinatokPendingRoomTab = "live";
+    const liveTab = document.querySelector('#sinatok-rooms-panel [data-room-tab="live"]');
+    if (liveTab) {
+      liveTab.click();
+      window.__sinatokPendingRoomTab = null;
+    }
+  });
 
   const logoButton = document.createElement("button");
   logoButton.type = "button";
