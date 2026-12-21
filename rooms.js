@@ -950,6 +950,38 @@ export function setupRoomsUI(client) {
       #sinatok-rooms-panel .st-live-active .st-live-bottom-actions>button{padding:0 5px!important;min-width:28px!important}
     }
 
+
+    /* Messages float above the dock instead of resizing/pushing the live stage. */
+    #sinatok-rooms-panel .st-live-active{
+      position:fixed!important;
+      isolation:isolate!important;
+    }
+    #sinatok-rooms-panel .st-live-active [data-live-comments-panel]:not([hidden]){
+      position:absolute!important;
+      left:8px!important;right:8px!important;bottom:58px!important;top:auto!important;
+      z-index:100240!important;
+      width:auto!important;max-width:none!important;
+      max-height: min(180px, 27dvh)!important;
+      flex:0 0 auto!important;
+      margin:0!important;padding:7px!important;
+      background:rgba(5,15,23,.97)!important;
+      border:1px solid rgba(32,229,223,.45)!important;
+      border-radius:13px!important;
+      box-shadow:0 5px 20px rgba(0,0,0,.55)!important;
+      overflow:hidden!important;
+    }
+    #sinatok-rooms-panel .st-live-active [data-live-comments-panel]:not([hidden]) [data-live-comments]{
+      max-height:70px!important;overflow-y:auto!important;min-height:0!important;
+    }
+    #sinatok-rooms-panel .st-live-active [data-live-comment-form]:not([hidden]){
+      position:relative!important;left:auto!important;right:auto!important;bottom:auto!important;
+      flex:0 0 40px!important;height:40px!important;min-height:40px!important;
+      margin:0!important;
+    }
+    #sinatok-rooms-panel .st-live-active [data-live-comment-form]:not([hidden]) input{
+      min-width:0!important;height:38px!important;min-height:38px!important;
+    }
+
   `;
   document.head.append(style);
 
@@ -2534,11 +2566,9 @@ export function setupRoomsUI(client) {
     const opening = !!comments?.hidden;
     if (comments) comments.hidden = !opening;
     if (form) form.hidden = !opening;
-    if (opening) {
-      const input = form?.elements?.comment;
-      input?.focus();
-      comments?.scrollIntoView?.({ behavior: "smooth", block: "nearest" });
-    }
+    // Keep the live layout and bottom controls stable. The viewer taps the
+    // composer explicitly when ready to type; never force the Android keyboard
+    // or scroll the live stage when merely opening Messages.
   });
   el("[data-live-gift-toggle]").addEventListener("click", () => {
     const giftPanel = el("[data-live-gift-panel]");
