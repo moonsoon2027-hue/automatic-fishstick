@@ -62,7 +62,7 @@ export function setupRoomsUI(client) {
             <div class="st-live-comments-list" data-live-comments aria-live="polite"><p class="st-live-comments-empty">ابدأ أول رسالة في البث.</p></div>
             <form class="st-live-comment-form st-live-comment-form-inline" data-live-comment-form hidden><input name="comment" maxlength="240" autocomplete="off" placeholder="اكتب رسالتك في اللايف..." aria-label="اكتب رسالتك في اللايف" required><button type="submit">إرسال</button></form>
           </section>
-          <div class="st-live-bottom-actions" aria-label="أدوات البث"><div class="st-live-self-controls st-live-self-controls-bottom" data-live-self-controls hidden><button type="button" data-self-camera aria-label="تشغيل الكاميرا" title="تشغيل الكاميرا">📷</button><button type="button" data-self-mic aria-label="فتح الميكروفون" title="فتح الميكروفون">🎙️</button></div><button type="button" class="st-live-request-toggle" data-live-requests-toggle hidden aria-label="طلبات الضيوف" title="طلبات الضيوف">👥 <span data-live-request-count>0</span></button><button type="button" class="st-live-gift-toggle" data-live-gift-toggle aria-label="الهدايا" title="الهدايا">🎁</button><button type="button" class="st-live-message-toggle" data-live-message-toggle aria-label="الرسائل" title="الرسائل">💬</button>
+          <div class="st-live-bottom-actions" aria-label="أدوات البث"><div class="st-live-self-controls st-live-self-controls-bottom" data-live-self-controls hidden><button type="button" data-self-camera aria-label="تشغيل الكاميرا" title="تشغيل الكاميرا">📷</button><button type="button" data-self-mic aria-label="فتح الميكروفون" title="فتح الميكروفون">🎙️</button></div><button type="button" class="st-live-request-toggle" data-live-requests-toggle hidden aria-label="طلبات الضيوف" title="طلبات الضيوف">👥 <span data-live-request-count>0</span></button><button type="button" class="st-live-admin-toggle" data-live-admin-toggle hidden aria-label="إدارة الضيوف" title="إدارة الضيوف">🛡️</button><button type="button" class="st-live-gift-toggle" data-live-gift-toggle aria-label="الهدايا" title="الهدايا">🎁</button><button type="button" class="st-live-message-toggle" data-live-message-toggle aria-label="الرسائل" title="الرسائل">💬</button>
           </div>
           <div class="st-live-tools" data-live-tools hidden>
             <section class="st-live-admin-panel" data-live-admin-panel hidden><h4>🛡️ إدارة الضيوف</h4><select data-live-admin-target aria-label="اختار الضيف"><option value="">اختار ضيفًا للإدارة</option></select><div class="st-live-admin-actions" data-live-admin-actions></div></section>
@@ -768,6 +768,30 @@ export function setupRoomsUI(client) {
     }
 
 
+    /* Keep live controls docked while the Android keyboard is open. */
+    #sinatok-rooms-panel .st-live-active .st-live-bottom-actions{
+      position:sticky!important;bottom:0!important;z-index:100!important;
+      flex:0 0 auto!important;min-height:42px!important;
+      background:rgba(7,18,27,.98)!important;
+      padding-bottom:env(safe-area-inset-bottom,0px)!important;
+    }
+    #sinatok-rooms-panel .st-live-active .st-live-bottom-actions .st-live-self-controls-bottom{
+      width:auto!important;flex:0 0 auto!important;min-height:32px!important;height:32px!important;
+    }
+    #sinatok-rooms-panel .st-live-active .st-live-bottom-actions .st-live-admin-toggle{
+      flex:0 0 32px!important;width:32px!important;min-width:32px!important;
+      height:32px!important;min-height:32px!important;padding:0!important;
+      border-radius:50%!important;font-size:15px!important;
+      border:1px solid rgba(32,229,223,.45)!important;background:#142b37!important;
+    }
+    #sinatok-rooms-panel .st-live-active [data-live-admin-panel]:not([hidden]){
+      position:fixed!important;z-index:100005!important;
+      left:5vw!important;right:5vw!important;bottom:calc(58px + env(safe-area-inset-bottom,0px))!important;
+      max-height:45dvh!important;overflow:auto!important;
+      padding:10px!important;border:1px solid rgba(32,229,223,.45)!important;
+      border-radius:13px!important;background:#0b1721!important;
+      box-shadow:0 12px 38px rgba(0,0,0,.75)!important;
+    }
     /* Camera and microphone controls sit directly between chat composer and gift row. */
     #sinatok-rooms-panel .st-live-self-controls-bottom{
       order:0!important;display:flex!important;flex:0 0 28px!important;
@@ -2047,6 +2071,8 @@ export function setupRoomsUI(client) {
             liveIsModerator = !!message.enabled;
             const adminPanel = el("[data-live-admin-panel]");
             if (adminPanel) adminPanel.hidden = !(liveRoomRole === "host" || liveIsModerator);
+            const adminToggle = el("[data-live-admin-toggle]");
+            if (adminToggle) adminToggle.hidden = !(liveRoomRole === "host" || liveIsModerator);
             const roleLabel = el("[data-live-role]");
             if (roleLabel) roleLabel.textContent = liveIsModerator
               ? (liveRoomRole === "guest" ? "أنت ضيف ومشرف في البث" : "أنت مشرف البث")
@@ -2147,6 +2173,7 @@ export function setupRoomsUI(client) {
     el("[data-live-requests]").classList.remove("st-requests-open");
     el("[data-live-moderator-panel]").hidden = data.role !== "host";
     el("[data-live-admin-panel]").hidden = !(data.role === "host" || liveIsModerator);
+    el("[data-live-admin-toggle]").hidden = !(data.role === "host" || liveIsModerator);
     renderGuestSeats();
     refreshLiveAdminPanel();
     loadLiveParticipantNames(liveRoom);
@@ -2165,6 +2192,15 @@ export function setupRoomsUI(client) {
     const opening = tools.hidden;
     tools.hidden = !opening;
     event.currentTarget.setAttribute("aria-expanded", String(opening));
+  });
+  el("[data-live-admin-toggle]").addEventListener("click", () => {
+    const tools = el("[data-live-tools]");
+    const admin = el("[data-live-admin-panel]");
+    if (!tools || !admin) return;
+    const opening = tools.hidden || admin.hidden;
+    tools.hidden = !opening;
+    admin.hidden = !opening;
+    if (opening) admin.scrollIntoView?.({ behavior: "smooth", block: "nearest" });
   });
   el("[data-live-requests-toggle]").addEventListener("click", async () => {
     const box = el("[data-live-requests]");
