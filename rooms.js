@@ -54,7 +54,7 @@ export function setupRoomsUI(client) {
         </form>
         <p class="st-room-status" role="status" data-live-status></p>
         <section class="st-live-active" data-live-active hidden>
-          <div class="st-live-topbar"><strong>🔴 SinaTok LIVE</strong><div class="st-live-quick-actions"><button type="button" class="st-live-share" data-live-share aria-label="مشاركة البث">↗</button><button type="button" class="st-live-request-toggle" data-live-requests-toggle hidden>👥 <span data-live-request-count>0</span></button><button type="button" class="st-live-gift-toggle" data-live-gift-toggle>🎁</button><button type="button" class="st-live-tools-toggle" data-live-tools-toggle aria-expanded="false">⋯</button></div></div>
+          <div class="st-live-topbar"><strong>🔴 SinaTok LIVE</strong><div class="st-live-quick-actions"><button type="button" class="st-live-share" data-live-share aria-label="مشاركة البث">↗</button><button type="button" class="st-live-request-toggle" data-live-requests-toggle hidden>👥 <span data-live-request-count>0</span></button><button type="button" class="st-live-gift-toggle" data-live-gift-toggle>🎁</button><button type="button" class="st-live-tools-toggle" data-live-tools-toggle aria-expanded="false">⋯</button><button type="button" class="st-live-end st-live-end-top" data-live-end hidden>إنهاء البث</button></div></div>
           <div class="st-live-stage st-live-dual-stage" data-live-stage><div class="st-live-main-slot" data-live-host-stage><span class="st-live-slot-label">المضيف</span></div><div class="st-live-main-slot st-live-featured-slot" data-live-featured-guest><span class="st-live-slot-label">الضيف الرئيسي</span></div></div>
           <div class="st-guest-grid" data-live-guest-grid aria-label="مقاعد الضيوف الستة"></div>
           <section class="st-live-comments" data-live-comments-panel aria-label="تعليقات البث المباشر">
@@ -71,7 +71,7 @@ export function setupRoomsUI(client) {
             <button type="button" class="st-live-seat-action" data-live-refresh-requests hidden>تحديث الطلبات ↻</button>
             <div class="st-live-requests" data-live-requests hidden></div>
             <p class="st-live-role" data-live-role></p>
-            <button type="button" class="st-live-end" data-live-end hidden>إنهاء البث</button>
+            
             <button type="button" class="st-live-leave" data-live-leave>مغادرة البث</button>
           </div>
         </section>
@@ -452,6 +452,46 @@ export function setupRoomsUI(client) {
       #sinatok-rooms-panel .st-live-active .st-guest-grid{flex-basis:20dvh!important;height:20dvh!important;max-height:20dvh!important;min-height:110px!important}
     }
 
+
+
+    /* Final mobile composition: fully visible seats, chat anchored at the bottom. */
+    #sinatok-rooms-panel .st-live-active[data-live-active]:not([hidden]){
+      padding-top:calc(env(safe-area-inset-top) + 42px)!important;
+      padding-bottom:calc(env(safe-area-inset-bottom) + 8px)!important;
+      gap:5px!important;
+    }
+    #sinatok-rooms-panel .st-live-active .st-live-stage.st-live-dual-stage{
+      flex:0 0 25dvh!important;height:25dvh!important;max-height:25dvh!important;min-height:132px!important;
+      margin:0!important;overflow:hidden!important;
+    }
+    #sinatok-rooms-panel .st-live-main-slot{height:100%!important;min-height:0!important;overflow:hidden!important}
+    #sinatok-rooms-panel .st-live-slot-label{top:8px!important;right:8px!important;display:block!important}
+    #sinatok-rooms-panel .st-live-active .st-guest-grid{
+      flex:0 0 23dvh!important;height:23dvh!important;max-height:23dvh!important;min-height:120px!important;
+      margin:0!important;
+    }
+    #sinatok-rooms-panel .st-live-comments{
+      flex:1 1 0!important;min-height:115px!important;max-height:none!important;
+      margin:auto 0 0!important;padding:4px 2px 0!important;
+      display:flex!important;flex-direction:column!important;justify-content:flex-end!important;
+      border:0!important;border-radius:0!important;background:transparent!important;
+    }
+    #sinatok-rooms-panel .st-live-comments-list{
+      flex:1 1 auto!important;min-height:0!important;max-height:none!important;height:auto!important;
+      overflow-y:auto!important;justify-content:flex-end!important;
+    }
+    #sinatok-rooms-panel .st-live-comment-form{flex:0 0 42px!important;margin-top:5px!important}
+    #sinatok-rooms-panel .st-live-end-top{
+      min-height:32px!important;padding:4px 9px!important;border-radius:18px!important;
+      background:#c92f43!important;border:1px solid #ff7885!important;color:#fff!important;
+      font-size:11px!important;white-space:nowrap!important;
+    }
+    #sinatok-rooms-panel .st-live-end-top[hidden]{display:none!important}
+    @media(max-height:700px){
+      #sinatok-rooms-panel .st-live-active[data-live-active]:not([hidden]){padding-top:calc(env(safe-area-inset-top) + 34px)!important}
+      #sinatok-rooms-panel .st-live-active .st-live-stage.st-live-dual-stage{flex-basis:23dvh!important;height:23dvh!important;max-height:23dvh!important;min-height:118px!important}
+      #sinatok-rooms-panel .st-live-active .st-guest-grid{flex-basis:21dvh!important;height:21dvh!important;max-height:21dvh!important;min-height:108px!important}
+    }
 
     /* Refine the live viewport: keep the top of both featured seats fully visible. */
     #sinatok-rooms-panel .st-live-active[data-live-active]:not([hidden]){
