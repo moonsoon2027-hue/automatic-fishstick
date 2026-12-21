@@ -264,6 +264,9 @@ export function setupRoomsUI(client) {
     .st-live-self-controls{flex:0 0 auto;margin:0;padding:6px;gap:5px}
     .st-live-self-controls strong{display:none}
     .st-live-self-controls button{min-height:30px;padding:5px 8px}
+    .st-live-self-controls-bottom{display:flex;flex:0 0 auto;justify-content:center;align-items:center;gap:6px;width:100%;margin:2px 0 4px;padding:2px 6px;border:0;background:transparent;}
+    .st-live-self-controls-bottom button{flex:0 0 auto;width:auto;min-width:0;min-height:24px;padding:3px 8px;border-radius:16px;font-size:10px;line-height:1.1;white-space:nowrap;}
+
     .st-live-role,.st-live-active>[data-live-request-seat],.st-live-active>[data-live-check-seat],.st-live-active>[data-live-refresh-requests],.st-live-moderator-panel{display:none!important}
     .st-live-requests{display:none}
     .st-live-requests:not(:empty){position:fixed;z-index:100002;inset:50% auto auto 50%;transform:translate(-50%,-50%);width:min(92vw,420px);max-height:65dvh;overflow:auto;padding:12px;border:1px solid rgba(32,229,223,.45);border-radius:15px;background:#0b1721;box-shadow:0 12px 50px #000}
