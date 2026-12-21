@@ -785,6 +785,29 @@ export function setupRoomsUI(client) {
       flex:0 1 auto!important;min-width:30px!important;padding:4px 7px!important;
     }
 
+    /* When the chat input owns focus, pin controls to the resized Android viewport. */
+    #sinatok-rooms-panel .st-live-active.st-live-keyboard-open .st-live-bottom-actions{
+      position:fixed!important;left:8px!important;right:8px!important;
+      bottom:5px!important;top:auto!important;z-index:100200!important;
+      display:flex!important;flex-wrap:nowrap!important;align-items:center!important;
+      justify-content:space-around!important;width:auto!important;height:46px!important;
+      min-height:46px!important;margin:0!important;padding:5px!important;
+      overflow:visible!important;visibility:visible!important;opacity:1!important;
+      background:rgba(5,15,23,.99)!important;border:1px solid rgba(32,229,223,.55)!important;
+      border-radius:14px!important;box-shadow:0 5px 24px rgba(0,0,0,.75)!important;
+    }
+    #sinatok-rooms-panel .st-live-active.st-live-keyboard-open .st-live-bottom-actions>*{
+      visibility:visible!important;opacity:1!important;
+    }
+    #sinatok-rooms-panel .st-live-active.st-live-keyboard-open .st-live-bottom-actions .st-live-self-controls-bottom:not([hidden]){
+      display:flex!important;flex:0 0 auto!important;width:auto!important;height:32px!important;min-height:32px!important;
+    }
+    #sinatok-rooms-panel .st-live-active.st-live-keyboard-open .st-live-bottom-actions button{
+      display:inline-flex!important;visibility:visible!important;opacity:1!important;
+      flex:0 1 auto!important;min-width:30px!important;height:34px!important;min-height:34px!important;
+      align-items:center!important;justify-content:center!important;padding:4px 7px!important;
+    }
+
     /* Keep live controls docked while the Android keyboard is open. */
     #sinatok-rooms-panel .st-live-active .st-live-bottom-actions{
       position:sticky!important;bottom:0!important;z-index:100!important;
@@ -876,11 +899,16 @@ export function setupRoomsUI(client) {
       ? Math.max(0, window.innerHeight - viewport.height - viewport.offsetTop)
       : 0;
     active.style.setProperty("--sinatok-keyboard-inset", `${Math.round(keyboardInset)}px`);
-    active.classList.toggle("st-live-keyboard-open", keyboardInset > 110);
+    // Do not infer keyboard state from viewport height: Android WebView may resize
+    // innerHeight and visualViewport together, producing a zero inset.
+    const composerFocused = document.activeElement?.matches?.('[data-live-comment-form] input[name="comment"]');
+    active.classList.toggle("st-live-keyboard-open", !!composerFocused);
   };
   window.addEventListener("resize", syncLiveKeyboardDock, { passive: true });
   window.visualViewport?.addEventListener("resize", syncLiveKeyboardDock, { passive: true });
   window.visualViewport?.addEventListener("scroll", syncLiveKeyboardDock, { passive: true });
+  document.addEventListener("focusin", syncLiveKeyboardDock, true);
+  document.addEventListener("focusout", () => requestAnimationFrame(syncLiveKeyboardDock), true);
 
   let activeRoom = null;
   let activeChannel = null;
