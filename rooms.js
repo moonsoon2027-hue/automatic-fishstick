@@ -609,6 +609,12 @@ export function setupRoomsUI(client) {
     }
     #sinatok-rooms-panel .st-live-comment-form input{height:42px!important;border-radius:24px!important}
     #sinatok-rooms-panel .st-live-comment-form button{height:42px!important;border-radius:24px!important}
+    #sinatok-rooms-panel .st-live-comment-form button[type="submit"]{
+      display:inline-flex!important;visibility:visible!important;opacity:1!important;
+      min-width:76px!important;align-items:center!important;justify-content:center!important;
+      background:#20e5df!important;color:#061416!important;font-size:15px!important;
+      font-weight:900!important;z-index:5!important;
+    }
     #sinatok-rooms-panel .st-live-end-top{background:#c92f43!important;color:#fff!important;border-color:#ff7885!important}
     @media(max-height:700px){
       #sinatok-rooms-panel .st-live-stage.st-live-dual-stage{flex-basis:22dvh!important;height:22dvh!important;max-height:22dvh!important;min-height:108px!important}
@@ -702,6 +708,7 @@ export function setupRoomsUI(client) {
     });
     if (tab === "chat") loadRooms();
     if (tab === "live") loadLiveRooms();
+    if (tab === "live" && liveRoom && localCameraOn) window.setTimeout(() => resumeLiveCameraIfNeeded(), 350);
     if (tab === "live" && activeRoom) closeRoom();
   }
 
@@ -897,6 +904,7 @@ export function setupRoomsUI(client) {
   let liveIsModerator = false;
   let localCameraOn = false;
   let localMicrophoneOn = false;
+  let liveMediaResumePromise = null;
   let liveKitClient = null;
   let liveGiftScoreTimer = null;
   let liveGiftScoreRoomId = null;
@@ -1299,6 +1307,39 @@ export function setupRoomsUI(client) {
     media.addEventListener("loadedmetadata", tryPlay, { once: true });
     media.addEventListener("canplay", tryPlay, { once: true });
     tryPlay();
+  }
+
+  async function resumeLiveCameraIfNeeded() {
+    if (!liveRoom || !localCameraOn || liveMediaResumePromise) return;
+    const room = liveRoom;
+    const publication = [...room.localParticipant.videoTrackPublications.values()]
+      .find(item => item.track && !item.isMuted);
+    const track = publication?.track;
+    if (!track) {
+      liveStatus("الكاميرا تحتاج إعادة تشغيل من زر الكاميرا.", true);
+      return;
+    }
+    liveMediaResumePromise = (async () => {
+      try {
+        if (track.mediaStreamTrack?.readyState === "ended" && typeof track.restartTrack === "function") {
+          await track.restartTrack();
+        }
+        if (liveRoom !== room || !localCameraOn) return;
+        attachLiveTrack(track, room.localParticipant, true);
+        const video = el("[data-live-host-stage] video");
+        if (video) {
+          video.muted = true;
+          video.playsInline = true;
+          await video.play?.().catch(() => {});
+        }
+      } catch (error) {
+        console.warn("تعذر استعادة كاميرا البث بعد الرجوع:", error);
+        liveStatus("الصورة متوقفة؛ اضغط تشغيل الكاميرا مرة واحدة لاستعادتها.", true);
+      } finally {
+        liveMediaResumePromise = null;
+      }
+    })();
+    return liveMediaResumePromise;
   }
 
   function attachLiveAudio(track, participant) {
@@ -2098,6 +2139,13 @@ export function setupRoomsUI(client) {
     }
   });
 
+  document.addEventListener("visibilitychange", () => {
+    if (!document.hidden && liveRoom && localCameraOn) window.setTimeout(() => resumeLiveCameraIfNeeded(), 400);
+  });
+  window.addEventListener("pageshow", () => {
+    if (liveRoom && localCameraOn) window.setTimeout(() => resumeLiveCameraIfNeeded(), 400);
+  });
+
   el("[data-live-message-toggle]").addEventListener("click", () => {
     const input = el("[data-live-comment-form]")?.elements?.comment;
     input?.focus();
@@ -2131,7 +2179,8 @@ export function setupRoomsUI(client) {
         sentAt:Date.now(),
         senderId:liveRoom.localParticipant.identity
       };
-      await sendLiveSignal(message);
+      const sent = await sendLiveSignal(message);
+      if (!sent) throw new Error("اتصال البث غير جاهز لإرسال الرسائل.");
       appendLiveComment(message, liveRoom.localParticipant, true);
       input.value = "";
     } catch (error) {
