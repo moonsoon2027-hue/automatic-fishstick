@@ -54,7 +54,7 @@ export function setupRoomsUI(client) {
         </form>
         <p class="st-room-status" role="status" data-live-status></p>
         <section class="st-live-active" data-live-active hidden>
-          <div class="st-live-topbar"><strong>🔴 SinaTok LIVE</strong><button type="button" class="st-live-request-toggle" data-live-requests-toggle hidden>👥 <span data-live-request-count>0</span></button><button type="button" class="st-live-gift-toggle" data-live-gift-toggle>🎁 الهدايا</button></div>
+          <div class="st-live-topbar"><strong>🔴 SinaTok LIVE</strong><button type="button" class="st-live-share" data-live-share>📤 مشاركة البث</button><button type="button" class="st-live-request-toggle" data-live-requests-toggle hidden>👥 <span data-live-request-count>0</span></button><button type="button" class="st-live-gift-toggle" data-live-gift-toggle>🎁 الهدايا</button></div>
           <div class="st-live-stage" data-live-stage></div>
           <div class="st-guest-grid" data-live-guest-grid aria-label="مقاعد الضيوف الستة"></div>
           <div class="st-live-self-controls" data-live-self-controls hidden><strong>تحكمك الشخصي</strong><button type="button" data-self-camera>إيقاف الكاميرا</button><button type="button" data-self-mic>كتم الميكروفون</button></div>
@@ -246,7 +246,7 @@ export function setupRoomsUI(client) {
     .st-live-gift-card{border-color:rgba(255,211,91,.2);background:linear-gradient(145deg,#17232b,#0b141b)}
     .st-live-gift-card.selected{border-color:#ffd65f;background:#3a2b0d;box-shadow:0 0 12px rgba(255,214,95,.2)}
     .st-live-gift-form button{background:linear-gradient(135deg,#ffe17b,#e9a928);color:#211600}
-    .st-live-end{background:linear-gradient(135deg,#ff4159,#b80e35);box-shadow:0 5px 18px rgba(225,25,62,.22);font-weight:900}
+    .st-live-share{background:linear-gradient(135deg,#20e5df,#087e91);color:#061416;border:0;border-radius:9px;padding:7px 10px;font-weight:900;font-size:12px}\n    .st-live-end{background:linear-gradient(135deg,#ff4159,#b80e35);box-shadow:0 5px 18px rgba(225,25,62,.22);font-weight:900}
     .st-live-self-controls{justify-content:center;border-color:rgba(32,229,223,.2);background:rgba(14,34,44,.92)}
     .st-live-self-controls button{border-radius:20px}
     .st-live-requests:not(:empty){border-color:rgba(32,229,223,.6);box-shadow:0 16px 55px rgba(0,0,0,.8),0 0 24px rgba(32,229,223,.12)}
@@ -1560,6 +1560,33 @@ export function setupRoomsUI(client) {
       button.disabled = false;
     }
     if (startedSuccessfully) await loadLiveRooms();
+  });
+
+  el("[data-live-share]").addEventListener("click", async () => {
+    if (!liveRoomId || !liveRoom) {
+      liveStatus("ابدأ البث أو ادخل إليه أولاً حتى تتمكن من مشاركته.", true);
+      return;
+    }
+    const title = el('[data-live-start-form] input[name="title"]')?.value.trim() || "بث مباشر على SinaTok";
+    const shareUrl = "https://sinatok.com/";
+    const shareData = {
+      title: "🔴 " + title + " | SinaTok LIVE",
+      text: "تعال شاهد البث المباشر الآن على سيناتوك: " + title + "\nافتح سيناتوك ثم ادخل إلى قسم البث المباشر.",
+      url: shareUrl
+    };
+    try {
+      if (navigator.share) {
+        await navigator.share(shareData);
+        liveStatus("تم فتح قائمة مشاركة البث.");
+      } else if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(shareData.text + "\n" + shareUrl);
+        liveStatus("تم نسخ رابط سيناتوك ورسالة دعوة البث. شاركها مع أصدقائك.");
+      } else {
+        window.prompt("انسخ رسالة دعوة البث:", shareData.text + "\n" + shareUrl);
+      }
+    } catch (error) {
+      if (error?.name !== "AbortError") liveStatus("تعذرت المشاركة من الجهاز. حاول مرة أخرى.", true);
+    }
   });
 
   el("[data-live-end]").addEventListener("click", async () => {
