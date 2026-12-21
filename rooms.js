@@ -57,16 +57,17 @@ export function setupRoomsUI(client) {
           <div class="st-live-topbar"><strong>🔴 SinaTok LIVE</strong><div class="st-live-quick-actions"><button type="button" class="st-live-share" data-live-share aria-label="مشاركة البث">↗</button><button type="button" class="st-live-tools-toggle" data-live-tools-toggle aria-expanded="false">⋯</button><button type="button" class="st-live-end st-live-end-top" data-live-end hidden>إنهاء البث</button></div></div>
           <div class="st-live-stage st-live-dual-stage" data-live-stage><div class="st-live-main-slot" data-live-host-stage><span class="st-live-slot-label">المضيف</span></div><div class="st-live-main-slot st-live-featured-slot" data-live-featured-guest><span class="st-live-slot-label">الضيف الرئيسي</span></div></div>
           <div class="st-guest-grid" data-live-guest-grid aria-label="مقاعد الضيوف الستة"></div>
-          <div class="st-live-bottom-actions" aria-label="أدوات البث"><button type="button" class="st-live-request-toggle" data-live-requests-toggle hidden>👥 طلبات الصعود <span data-live-request-count>0</span></button><button type="button" class="st-live-gift-toggle" data-live-gift-toggle>🎁 الهدايا</button><button type="button" class="st-live-message-toggle" data-live-message-toggle>💬 الرسائل</button>
-          </div>
           <section class="st-live-comments" data-live-comments-panel aria-label="تعليقات البث المباشر" hidden>
             <div class="st-live-comments-head"><strong>💬 رسائل البث</strong></div>
             <div class="st-live-comments-list" data-live-comments aria-live="polite"><p class="st-live-comments-empty">ابدأ أول رسالة في البث.</p></div>
             <form class="st-live-comment-form st-live-comment-form-inline" data-live-comment-form hidden><input name="comment" maxlength="240" autocomplete="off" placeholder="اكتب رسالتك في اللايف..." aria-label="اكتب رسالتك في اللايف" required><button type="submit">إرسال</button></form>
           </section>
+          <div class="st-live-self-controls st-live-self-controls-bottom" data-live-self-controls hidden><button type="button" data-self-camera>إيقاف الكاميرا</button><button type="button" data-self-mic>كتم الميكروفون</button></div>
+          <div class="st-live-bottom-actions" aria-label="أدوات البث"><button type="button" class="st-live-request-toggle" data-live-requests-toggle hidden>👥 طلبات الصعود <span data-live-request-count>0</span></button><button type="button" class="st-live-gift-toggle" data-live-gift-toggle>🎁 الهدايا</button><button type="button" class="st-live-message-toggle" data-live-message-toggle>💬 الرسائل</button>
+          </div>
           <div class="st-live-tools" data-live-tools hidden>
             <section class="st-live-admin-panel" data-live-admin-panel hidden><h4>🛡️ إدارة الضيوف</h4><select data-live-admin-target aria-label="اختار الضيف"><option value="">اختار ضيفًا للإدارة</option></select><div class="st-live-admin-actions" data-live-admin-actions></div></section>
-            <div class="st-live-self-controls" data-live-self-controls hidden><strong>تحكمي</strong><button type="button" data-self-camera>إيقاف الكاميرا</button><button type="button" data-self-mic>كتم الميكروفون</button></div>
+
             <section class="st-live-moderator-panel" data-live-moderator-panel hidden><h4>إدارة المشرفين</h4><div data-live-moderator-list></div></section>
             <button type="button" class="st-live-seat-action" data-live-request-seat hidden>＋ اطلب الانضمام كضيف</button>
             <button type="button" class="st-live-seat-action" data-live-check-seat hidden>تحديث حالة المقعد</button>
@@ -753,6 +754,20 @@ export function setupRoomsUI(client) {
     }
 
 
+    /* Camera and microphone controls sit directly between chat composer and gift row. */
+    #sinatok-rooms-panel .st-live-self-controls-bottom{
+      order:9!important;display:flex!important;flex:0 0 36px!important;
+      width:100%!important;min-height:36px!important;height:36px!important;
+      margin:2px 0!important;padding:0!important;gap:8px!important;
+      align-items:center!important;justify-content:center!important;
+      border:0!important;background:transparent!important;
+    }
+    #sinatok-rooms-panel .st-live-self-controls-bottom[hidden]{display:none!important}
+    #sinatok-rooms-panel .st-live-self-controls-bottom button{
+      flex:0 1 120px!important;min-width:92px!important;height:34px!important;
+      min-height:34px!important;padding:5px 10px!important;border-radius:18px!important;
+      white-space:nowrap!important;
+    }
     /* Message composer: strictly hidden until the live Messages button is tapped. */
     #sinatok-rooms-panel .st-live-active [data-live-comments-panel][hidden],
     #sinatok-rooms-panel .st-live-active [data-live-comment-form][hidden]{
