@@ -453,6 +453,69 @@ export function setupRoomsUI(client) {
     }
 
 
+    /* Refine the live viewport: keep the top of both featured seats fully visible. */
+    #sinatok-rooms-panel .st-live-active[data-live-active]:not([hidden]){
+      padding-top:calc(env(safe-area-inset-top) + 28px)!important;
+      gap:6px!important;
+    }
+    #sinatok-rooms-panel .st-live-active .st-live-stage.st-live-dual-stage{
+      flex-basis:25dvh!important;height:25dvh!important;max-height:25dvh!important;min-height:132px!important;
+      margin-top:2px!important;overflow:visible!important;
+    }
+    #sinatok-rooms-panel .st-live-main-slot{overflow:hidden!important}
+    #sinatok-rooms-panel .st-live-slot-label{
+      top:8px!important;right:8px!important;display:block!important;
+      padding:5px 9px!important;font-size:11px!important;
+    }
+    #sinatok-rooms-panel .st-live-active .st-guest-grid{
+      flex-basis:22dvh!important;height:22dvh!important;max-height:22dvh!important;min-height:120px!important;
+      margin:4px 0 0!important;
+    }
+    /* TikTok-like floating chat: no large framed panel, messages sit directly on the live canvas. */
+    #sinatok-rooms-panel .st-live-comments{
+      flex:1 1 auto!important;min-height:90px!important;max-height:25dvh!important;
+      display:flex!important;flex-direction:column!important;justify-content:flex-end!important;
+      margin:2px 0 0!important;padding:4px 2px!important;border:0!important;border-radius:0!important;
+      background:transparent!important;box-shadow:none!important;overflow:hidden!important;
+    }
+    #sinatok-rooms-panel .st-live-comments-head{display:none!important}
+    #sinatok-rooms-panel .st-live-comments-list{
+      flex:1 1 auto!important;width:min(82%,420px)!important;height:auto!important;
+      min-height:0!important;max-height:none!important;overflow-y:auto!important;
+      display:flex!important;flex-direction:column!important;justify-content:flex-end!important;
+      gap:5px!important;padding:4px 2px!important;
+      mask-image:linear-gradient(to bottom,transparent 0%,#000 12%)!important;
+    }
+    #sinatok-rooms-panel .st-live-comment{
+      align-self:flex-start!important;max-width:100%!important;width:fit-content!important;
+      display:block!important;margin:2px 0!important;padding:6px 10px!important;
+      border:0!important;border-radius:15px!important;background:rgba(20,25,30,.68)!important;
+      color:#fff!important;text-shadow:0 1px 2px #000!important;
+    }
+    #sinatok-rooms-panel .st-live-comment.mine{align-self:flex-end!important;background:rgba(0,135,130,.72)!important}
+    #sinatok-rooms-panel .st-live-comment b{display:inline!important;margin:0 0 0 5px!important;color:#55eee5!important;font-size:11px!important}
+    #sinatok-rooms-panel .st-live-comment p{display:inline!important;font-size:12px!important;line-height:1.4!important}
+    #sinatok-rooms-panel .st-live-comment time{display:none!important}
+    #sinatok-rooms-panel .st-live-comments-empty{display:none!important}
+    #sinatok-rooms-panel .st-live-comment-form{
+      flex:0 0 42px!important;display:flex!important;gap:7px!important;
+      margin:5px 0 0!important;padding:0!important;align-items:center!important;
+    }
+    #sinatok-rooms-panel .st-live-comment-form input{
+      height:40px!important;min-height:40px!important;border:1px solid rgba(255,255,255,.22)!important;
+      border-radius:22px!important;background:rgba(35,39,45,.82)!important;color:#fff!important;
+      padding:7px 14px!important;
+    }
+    #sinatok-rooms-panel .st-live-comment-form button{
+      min-height:40px!important;border-radius:22px!important;padding:6px 16px!important;
+    }
+    @media(max-height:650px){
+      #sinatok-rooms-panel .st-live-active[data-live-active]:not([hidden]){padding-top:calc(env(safe-area-inset-top) + 22px)!important}
+      #sinatok-rooms-panel .st-live-active .st-live-stage.st-live-dual-stage{flex-basis:23dvh!important;height:23dvh!important;max-height:23dvh!important;min-height:118px!important}
+      #sinatok-rooms-panel .st-live-active .st-guest-grid{flex-basis:20dvh!important;height:20dvh!important;max-height:20dvh!important;min-height:106px!important}
+    }
+
+
   `;
   document.head.append(style);
 
