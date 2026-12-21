@@ -1086,6 +1086,14 @@ export function setupRoomsUI(client) {
       }
       grid.append(seat);
     }
+    // إعادة إرفاق الفيديو بعد كل إعادة رسم حتى لا يختفي عند تحديث الأسماء أو حالة الصوت.
+    guests.forEach(participant => {
+      participant.trackPublications?.forEach(publication => {
+        if (String(publication.kind).toLowerCase() === "video" && publication.isSubscribed && publication.track) {
+          attachLiveTrack(publication.track, participant, participant === room?.localParticipant);
+        }
+      });
+    });
   }
 
   function refreshSelfControlLabels() {
