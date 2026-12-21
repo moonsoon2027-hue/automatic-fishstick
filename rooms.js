@@ -1326,7 +1326,7 @@ export function setupRoomsUI(client) {
         }
         if (liveRoom !== room || !localCameraOn) return;
         attachLiveTrack(track, room.localParticipant, true);
-        const video = el("[data-live-host-stage] video");
+        const video = [...(el("[data-live-active]")?.querySelectorAll("video[data-participant-id]") || [])].find(node => node.dataset.participantId === String(room.localParticipant.identity));
         if (video) {
           video.muted = true;
           video.playsInline = true;
