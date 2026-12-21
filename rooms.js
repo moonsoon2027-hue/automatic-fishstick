@@ -910,67 +910,49 @@ export function setupRoomsUI(client) {
   }
 
   function attachLiveTrack(track, participant, local = false) {
-    const stage = el("[data-live-stage]");
-    if (!stage || !track) return;
-    // Only video tracks create visible participant tiles; audio is handled separately by LiveKit.
+    if (!track) return;
+    // لا نعرض إلا فيديو المضيف على المسرح؛ فيديو الضيف يذهب إلى مقعده المحدد فقط.
     if (track.kind && String(track.kind).toLowerCase() !== "video") return;
-    const trackSid = track.sid || "";
     const isLocalPublisher = Boolean(local ||
       (liveRoom?.localParticipant && participant?.identity &&
        participant.identity === liveRoom.localParticipant.identity));
-    [...stage.querySelectorAll(".st-live-tile")].forEach(existing => {
-      const sameParticipant = participant?.identity &&
-        existing.dataset.participantId === String(participant.identity);
-      if ((isLocalPublisher && existing.dataset.localTrack === "true") ||
-          (!isLocalPublisher && sameParticipant) ||
-          (trackSid && existing.dataset.trackSid === trackSid)) existing.remove();
+    let target = null;
+    if (isLocalPublisher) {
+      target = el("[data-live-stage]");
+    } else {
+      let seatNumber = null;
+      try { seatNumber = Number(JSON.parse(participant?.metadata || "{}").seatNumber); } catch { /* invalid metadata */ }
+      if (!Number.isInteger(seatNumber) || seatNumber < 1 || seatNumber > 6) return;
+      target = el("[data-live-guest-grid]")?.querySelector('[data-seat-number="' + seatNumber + '"]');
+      if (!target || target.dataset.participantId !== String(participant.identity)) return;
+    }
+    if (!target) return;
+    const trackSid = track.sid || "";
+    [...target.querySelectorAll("video")].forEach(existing => {
+      if (existing.dataset.trackSid === trackSid || existing.dataset.participantId === String(participant?.identity || "")) {
+        existing.remove();
+      }
     });
-    const tile = document.createElement("div");
-    tile.className = "st-live-tile";
-    if (isLocalPublisher) tile.dataset.localTrack = "true";
-    if (participant?.identity) tile.dataset.participantId = String(participant.identity);
-    if (trackSid) tile.dataset.trackSid = trackSid;
     const media = track.attach();
     media.autoplay = true;
-    if (media.tagName === "VIDEO") {
-      media.playsInline = true;
-      media.setAttribute("playsinline", "");
-      media.setAttribute("webkit-playsinline", "");
-      // Keep video elements muted so mobile browsers allow remote video autoplay.
-      // Audio is delivered by its own LiveKit audio track.
-      media.muted = true;
-      media.defaultMuted = true;
-      media.controls = false;
-      media.style.cssText = "display:block;width:100%;height:100%;object-fit:cover;background:#080f17;";
-    }
-    tile.append(media);
-    const name = document.createElement("small");
-    name.textContent = isLocalPublisher ? "صاحب البث" : liveParticipantName(participant);
-    tile.append(name);
-    if (!isLocalPublisher && participant?.identity) {
-      tile.addEventListener("click", () => selectLiveGiftRecipient(participant.identity, liveParticipantName(participant)));
-    }
-    if (media.tagName === "VIDEO") {
-      const score = document.createElement("small");
-      score.className = "st-live-gift-score";
-      score.hidden = true;
-      score.textContent = "🪙 0";
-      tile.append(score);
-    }
-    if (isLocalPublisher) stage.prepend(tile);
-    else stage.append(tile);
+    media.playsInline = true;
+    media.setAttribute("playsinline", "");
+    media.setAttribute("webkit-playsinline", "");
+    media.muted = true;
+    media.defaultMuted = true;
+    media.controls = false;
+    media.style.cssText = "display:block;width:100%;height:100%;min-height:70px;object-fit:cover;background:#080f17;border-radius:8px;";
+    if (trackSid) media.dataset.trackSid = trackSid;
+    if (participant?.identity) media.dataset.participantId = String(participant.identity);
+    const existingVideo = target.querySelector("video");
+    if (existingVideo) existingVideo.remove();
+    target.prepend(media);
     const tryPlay = () => {
-      const playResult = media.play?.();
-      if (playResult && typeof playResult.catch === "function") {
-        playResult.catch(() => {
-          // Retry when the browser has received enough media data to start playback.
-        });
-      }
+      const result = media.play?.();
+      if (result && typeof result.catch === "function") result.catch(() => {});
     };
-    if (media.tagName === "VIDEO") {
-      media.addEventListener("loadedmetadata", tryPlay, { once: true });
-      media.addEventListener("canplay", tryPlay, { once: true });
-    }
+    media.addEventListener("loadedmetadata", tryPlay, { once: true });
+    media.addEventListener("canplay", tryPlay, { once: true });
     tryPlay();
   }
 
@@ -978,7 +960,7 @@ export function setupRoomsUI(client) {
     const grid = el("[data-live-guest-grid]");
     if (!grid) return;
     grid.replaceChildren();
-    const guests = room ? [...room.remoteParticipants.values()].filter(participant => participant.permissions?.canPublish === true || (() => { try { const seat = Number(JSON.parse(participant.metadata || "{}").seatNumber); return Number.isInteger(seat) && seat >= 1 && seat <= 6; } catch { return false; } })()) : [];
+    const guests = room ? [...room.remoteParticipants.values()].filter(participant => { try { const seat = Number(JSON.parse(participant.metadata || "{}").seatNumber); return Number.isInteger(seat) && seat >= 1 && seat <= 6; } catch { return false; } }) : [];
     // A guest's own participant is local, so include it in the seat grid on that device too.
     if (room?.localParticipant && liveRoomRole === "guest") {
       try {
@@ -990,26 +972,25 @@ export function setupRoomsUI(client) {
       } catch { /* local participant may not have seat metadata */ }
     }
     const assignedGuests = new Map();
-    const unassignedGuests = [];
     guests.forEach(participant => {
       let seatNumber = null;
       try { seatNumber = Number(JSON.parse(participant.metadata || "{}").seatNumber); } catch { /* older guests may not have seat metadata */ }
       if (Number.isInteger(seatNumber) && seatNumber >= 1 && seatNumber <= 6 && !assignedGuests.has(seatNumber)) {
         assignedGuests.set(seatNumber, participant);
-      } else {
-        unassignedGuests.push(participant);
       }
     });
     const canControl = liveRoomRole === "host" || liveIsModerator;
     for (let i = 1; i <= 6; i++) {
-      const participant = assignedGuests.get(i) || unassignedGuests.shift() || null;
+      const participant = assignedGuests.get(i) || null;
       const seat = document.createElement("div");
       seat.className = "st-guest-seat";
+      seat.dataset.seatNumber = String(i);
       const number = document.createElement("b");
       number.textContent = String(i);
       const label = document.createElement("span");
       label.textContent = participant ? liveParticipantName(participant) : "مقعد شاغر";
       if (participant) {
+        seat.dataset.participantId = String(participant.identity);
         const avatarUrl = liveParticipantAvatar(participant);
         if (avatarUrl) {
           const avatar = document.createElement("img");
@@ -1391,8 +1372,8 @@ export function setupRoomsUI(client) {
       });
     }
     room.on(RoomEvent.TrackSubscribed, (track, _publication, participant) => {
-      attachLiveTrack(track, participant, false);
       renderGuestSeats(room);
+      attachLiveTrack(track, participant, false);
       refreshLiveGiftRecipients();
     });
     room.on(RoomEvent.ParticipantConnected, () => { renderGuestSeats(room); loadLiveParticipantNames(room); refreshLiveGiftRecipients(); if (liveRoomRole === "host") refreshModeratorPanel(); });
@@ -1446,6 +1427,7 @@ export function setupRoomsUI(client) {
       localCameraOn = false;
       liveStatus("البث متصل. اضغط «تشغيل الكاميرا» لبدء ظهور صورتك للمشاهدين.");
     }
+    renderGuestSeats(room);
     room.remoteParticipants.forEach(participant => {
       participant.trackPublications.forEach(publication => {
         if (publication.isSubscribed && publication.track) attachLiveTrack(publication.track, participant, false);
