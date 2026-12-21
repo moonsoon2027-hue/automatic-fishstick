@@ -54,11 +54,11 @@ export function setupRoomsUI(client) {
         </form>
         <p class="st-room-status" role="status" data-live-status></p>
         <section class="st-live-active" data-live-active hidden>
-          <div class="st-live-topbar"><strong>🔴 SinaTok LIVE</strong><div class="st-live-quick-actions"><button type="button" class="st-live-share" data-live-share aria-label="مشاركة البث">↗</button><button type="button" class="st-live-comment-toggle" data-live-comment-toggle aria-label="التعليقات">💬</button><button type="button" class="st-live-request-toggle" data-live-requests-toggle hidden>👥 <span data-live-request-count>0</span></button><button type="button" class="st-live-gift-toggle" data-live-gift-toggle>🎁</button><button type="button" class="st-live-tools-toggle" data-live-tools-toggle aria-expanded="false">⋯</button></div></div>
+          <div class="st-live-topbar"><strong>🔴 SinaTok LIVE</strong><div class="st-live-quick-actions"><button type="button" class="st-live-share" data-live-share aria-label="مشاركة البث">↗</button><button type="button" class="st-live-request-toggle" data-live-requests-toggle hidden>👥 <span data-live-request-count>0</span></button><button type="button" class="st-live-gift-toggle" data-live-gift-toggle>🎁</button><button type="button" class="st-live-tools-toggle" data-live-tools-toggle aria-expanded="false">⋯</button></div></div>
           <div class="st-live-stage" data-live-stage></div>
           <div class="st-guest-grid" data-live-guest-grid aria-label="مقاعد الضيوف الستة"></div>
-          <section class="st-live-comments" data-live-comments-panel hidden aria-label="تعليقات البث المباشر">
-            <div class="st-live-comments-head"><strong>💬 التعليقات</strong><button type="button" data-live-comment-close aria-label="إغلاق التعليقات">✕</button></div>
+          <section class="st-live-comments" data-live-comments-panel aria-label="تعليقات البث المباشر">
+            <div class="st-live-comments-head"><strong>💬 تعليقات البث</strong></div>
             <div class="st-live-comments-list" data-live-comments aria-live="polite"><p class="st-live-comments-empty">ابدأ أول تعليق في البث.</p></div>
             <form class="st-live-comment-form" data-live-comment-form><input name="comment" maxlength="240" autocomplete="off" placeholder="اكتب تعليقك..." aria-label="اكتب تعليقك" required><button type="submit">إرسال</button></form>
           </section>
@@ -308,15 +308,15 @@ export function setupRoomsUI(client) {
     #sinatok-rooms-panel .st-live-stage>video{height:23dvh!important;max-height:23dvh!important;min-height:90px!important}
     #sinatok-rooms-panel .st-live-tile[data-local-track="true"]{height:23dvh!important;min-height:90px!important}
     #sinatok-rooms-panel .st-guest-grid{flex:0 0 auto!important;max-height:24dvh!important;overflow:hidden!important}
-    #sinatok-rooms-panel .st-live-comments{position:absolute;z-index:100;left:8px;right:8px;bottom:55px;margin:0!important;padding:7px!important;border-radius:12px;box-shadow:0 12px 35px #000;background:#0b1822}
-    #sinatok-rooms-panel .st-live-comments-list{height:90px;min-height:55px;max-height:90px;padding:3px!important}
+    #sinatok-rooms-panel .st-live-comments{position:relative!important;z-index:1;inset:auto!important;left:auto!important;right:auto!important;bottom:auto!important;transform:none!important;flex:0 0 auto;width:100%;max-height:112px;margin:2px 0 0!important;padding:6px!important;border:1px solid rgba(32,229,223,.2);border-radius:12px;box-shadow:none;background:rgba(11,24,34,.92);overflow:hidden}
+    #sinatok-rooms-panel .st-live-comments-list{height:54px;min-height:42px;max-height:54px;padding:3px!important;overflow-y:auto}
     #sinatok-rooms-panel .st-live-comments-head{margin:0 0 4px}
     #sinatok-rooms-panel .st-live-comments-head button{background:transparent;color:#fff;border:0;padding:3px 8px}
     #sinatok-rooms-panel .st-live-comment-form{margin-top:5px}
     #sinatok-rooms-panel .st-live-comment-form input{height:34px}
     #sinatok-rooms-panel .st-live-comment-form button{min-height:34px}
     #sinatok-rooms-panel .st-live-tools{position:absolute;z-index:110;left:8px;right:8px;bottom:52px;max-height:48dvh;overflow:auto;padding:9px;border:1px solid rgba(32,229,223,.35);border-radius:13px;background:#091722;box-shadow:0 14px 40px #000;text-align:right}
-    #sinatok-rooms-panel .st-live-tools[hidden],#sinatok-rooms-panel .st-live-comments[hidden]{display:none!important}
+    #sinatok-rooms-panel .st-live-tools[hidden]{display:none!important}
     #sinatok-rooms-panel .st-live-requests:not([hidden]){display:block;max-height:24dvh;overflow:auto}
     #sinatok-rooms-panel .st-live-requests[hidden]{display:none!important}
     #sinatok-rooms-panel .st-live-tools>*{margin:5px 0!important}
@@ -406,6 +406,21 @@ export function setupRoomsUI(client) {
       #sinatok-rooms-panel .st-live-active .st-live-tile[data-local-track="true"]{height:35dvh!important;max-height:36dvh!important;min-height:145px!important}
       #sinatok-rooms-panel .st-live-active .st-guest-grid{flex-basis:26dvh!important;max-height:26dvh!important;min-height:145px!important}
     }
+
+    /* Inline live chat: video and seats above, comments and composer below. */
+    #sinatok-rooms-panel .st-live-active .st-live-stage{flex-basis:29dvh!important;max-height:30dvh!important;min-height:135px!important}
+    #sinatok-rooms-panel .st-live-active .st-live-stage>video,#sinatok-rooms-panel .st-live-active .st-live-tile[data-local-track="true"]{height:29dvh!important;max-height:30dvh!important;min-height:135px!important}
+    #sinatok-rooms-panel .st-live-active .st-guest-grid{flex-basis:20dvh!important;max-height:20dvh!important;min-height:105px!important}
+    #sinatok-rooms-panel .st-live-comments{position:relative!important;inset:auto!important;left:auto!important;right:auto!important;bottom:auto!important;transform:none!important;flex:0 0 auto!important;width:100%;max-height:112px;margin:2px 0 0!important;padding:6px!important;border:1px solid rgba(32,229,223,.22);border-radius:12px;background:rgba(11,24,34,.94);overflow:hidden}
+    #sinatok-rooms-panel .st-live-comments-head{display:flex;justify-content:flex-start;align-items:center;margin:0 0 3px;color:#20e5df;font-size:11px}
+    #sinatok-rooms-panel .st-live-comments-list{height:48px;min-height:38px;max-height:48px;padding:3px!important;overflow-y:auto}
+    #sinatok-rooms-panel .st-live-comment{display:flex;align-items:baseline;gap:5px;margin:2px 0;font-size:11px;text-align:right}
+    #sinatok-rooms-panel .st-live-comment p{margin:0;overflow-wrap:anywhere}
+    #sinatok-rooms-panel .st-live-comment time{font-size:9px;opacity:.55}
+    #sinatok-rooms-panel .st-live-comment-form{display:flex;gap:5px;margin-top:4px!important}
+    #sinatok-rooms-panel .st-live-comment-form input{flex:1;min-width:0;height:30px;min-height:30px;padding:4px 9px;border-radius:18px}
+    #sinatok-rooms-panel .st-live-comment-form button{min-height:30px;padding:4px 12px;border-radius:18px}
+
 
   `;
   document.head.append(style);
@@ -1684,15 +1699,7 @@ export function setupRoomsUI(client) {
     liveStatus(data.role === "host" ? "البث بدأ. لديك ٦ مقاعد للضيوف." : data.role === "guest" ? "انضممت كضيف. يمكنك التحكم في الكاميرا والميكروفون." : data.role === "moderator" ? "انضممت كمشرف. يمكنك إدارة صوت وكاميرا الضيوف." : "تم الاتصال بالبث المباشر.");
   }
 
-  // Compact floating controls: comments and secondary live tools open only on demand.
-  el("[data-live-comment-toggle]").addEventListener("click", () => {
-    const comments = el("[data-live-comments-panel]");
-    const tools = el("[data-live-tools]");
-    if (tools) tools.hidden = true;
-    comments.hidden = !comments.hidden;
-    if (!comments.hidden) el('[data-live-comment-form] input[name="comment"]')?.focus();
-  });
-  el("[data-live-comment-close]").addEventListener("click", () => { el("[data-live-comments-panel]").hidden = true; });
+  // Comments stay visible below the broadcast; they are public live chat, not private messages.
   el("[data-live-tools-toggle]").addEventListener("click", event => {
     const tools = el("[data-live-tools]");
     const opening = tools.hidden;
