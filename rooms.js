@@ -759,17 +759,17 @@ export function setupRoomsUI(client) {
 
     /* Camera and microphone controls sit directly between chat composer and gift row. */
     #sinatok-rooms-panel .st-live-self-controls-bottom{
-      order:9!important;display:flex!important;flex:0 0 36px!important;
-      width:100%!important;min-height:36px!important;height:36px!important;
-      margin:2px 0!important;padding:0!important;gap:8px!important;
+      order:0!important;display:flex!important;flex:0 0 28px!important;
+      width:100%!important;min-height:28px!important;height:28px!important;
+      margin:1px 0!important;padding:0!important;gap:6px!important;
       align-items:center!important;justify-content:center!important;
       border:0!important;background:transparent!important;
     }
     #sinatok-rooms-panel .st-live-self-controls-bottom[hidden]{display:none!important}
     #sinatok-rooms-panel .st-live-self-controls-bottom button{
-      flex:0 1 120px!important;min-width:92px!important;height:34px!important;
-      min-height:34px!important;padding:5px 10px!important;border-radius:18px!important;
-      white-space:nowrap!important;
+      flex:0 0 auto!important;min-width:0!important;width:auto!important;height:25px!important;
+      min-height:25px!important;padding:3px 8px!important;border-radius:14px!important;
+      font-size:10px!important;line-height:1!important;white-space:nowrap!important;
     }
     /* Message composer: strictly hidden until the live Messages button is tapped. */
     #sinatok-rooms-panel .st-live-active [data-live-comments-panel][hidden],
