@@ -62,7 +62,7 @@ export function setupRoomsUI(client) {
             <select data-live-admin-target aria-label="اختار الضيف"><option value="">اختار ضيفًا للإدارة</option></select>
             <div class="st-live-admin-actions" data-live-admin-actions></div>
           </section>
-          <div class="st-live-self-controls data-live-self-controls hidden><strong>تحكمك الشخصي</strong><button type="button" data-self-camera>إيقاف الكاميرا</button><button type="button" data-self-mic>كتم الميكروفون</button></div>
+          <div class="st-live-self-controls" data-live-self-controls hidden><strong>تحكمك الشخصي</strong><button type="button" data-self-camera>إيقاف الكاميرا</button><button type="button" data-self-mic>كتم الميكروفون</button></div>
           <section class="st-live-moderator-panel" data-live-moderator-panel hidden><h4>إدارة مشرفي البث</h4><div data-live-moderator-list></div></section>
           <button type="button" class="st-live-seat-action" data-live-request-seat hidden>＋ اطلب الانضمام كضيف</button>
           <button type="button" class="st-live-seat-action" data-live-check-seat hidden>تحديث حالة المقعد</button>
