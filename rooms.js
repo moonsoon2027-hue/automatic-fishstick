@@ -768,6 +768,23 @@ export function setupRoomsUI(client) {
     }
 
 
+    /* Android keyboard fallback: float the entire live action dock above the visual keyboard. */
+    #sinatok-rooms-panel .st-live-active.st-live-keyboard-open .st-live-bottom-actions{
+      position:fixed!important;left:8px!important;right:8px!important;
+      bottom:calc(var(--sinatok-keyboard-inset,0px) + 5px)!important;
+      width:auto!important;z-index:100200!important;flex-wrap:nowrap!important;
+      min-height:44px!important;padding:5px!important;
+      background:rgba(5,15,23,.98)!important;border:1px solid rgba(32,229,223,.45)!important;
+      border-radius:14px!important;box-shadow:0 5px 24px rgba(0,0,0,.65)!important;
+    }
+    #sinatok-rooms-panel .st-live-active.st-live-keyboard-open .st-live-bottom-actions .st-live-self-controls-bottom{
+      display:flex!important;visibility:visible!important;opacity:1!important;
+      flex:0 0 auto!important;width:auto!important;height:32px!important;min-height:32px!important;
+    }
+    #sinatok-rooms-panel .st-live-active.st-live-keyboard-open .st-live-bottom-actions button{
+      flex:0 1 auto!important;min-width:30px!important;padding:4px 7px!important;
+    }
+
     /* Keep live controls docked while the Android keyboard is open. */
     #sinatok-rooms-panel .st-live-active .st-live-bottom-actions{
       position:sticky!important;bottom:0!important;z-index:100!important;
@@ -848,6 +865,23 @@ export function setupRoomsUI(client) {
   document.head.append(style);
 
   const el = selector => panel.querySelector(selector);
+
+  // Android WebView may leave sticky children behind the on-screen keyboard.
+  // Track the visual viewport and pin the live action dock above the keyboard.
+  const syncLiveKeyboardDock = () => {
+    const active = el("[data-live-active]");
+    if (!active) return;
+    const viewport = window.visualViewport;
+    const keyboardInset = viewport
+      ? Math.max(0, window.innerHeight - viewport.height - viewport.offsetTop)
+      : 0;
+    active.style.setProperty("--sinatok-keyboard-inset", `${Math.round(keyboardInset)}px`);
+    active.classList.toggle("st-live-keyboard-open", keyboardInset > 110);
+  };
+  window.addEventListener("resize", syncLiveKeyboardDock, { passive: true });
+  window.visualViewport?.addEventListener("resize", syncLiveKeyboardDock, { passive: true });
+  window.visualViewport?.addEventListener("scroll", syncLiveKeyboardDock, { passive: true });
+
   let activeRoom = null;
   let activeChannel = null;
   let currentUser = null;
