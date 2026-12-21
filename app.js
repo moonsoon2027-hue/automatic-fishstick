@@ -1936,10 +1936,20 @@ async function refreshSocialGiftUI(client) {
   };
 
   backButton.addEventListener("click", goBack);
-  window.addEventListener("popstate", () => {
-    if (navigationStack.length > 1) navigationStack.pop();
-    const previous = navigationStack[navigationStack.length - 1] || "home";
-    renderScreen(previous);
+  window.addEventListener("popstate", event => {
+    // Keep Android/browser Back synchronized with the actual screen stored in history.
+    const target = event.state?.[navigationKey];
+    if (target && screens[target]) {
+      const existingIndex = navigationStack.lastIndexOf(target);
+      if (existingIndex >= 0) navigationStack.splice(existingIndex + 1);
+      else navigationStack.splice(0, navigationStack.length, target);
+      renderScreen(target);
+      return;
+    }
+    // If another component changed browser history, return safely to the app home
+    // instead of hiding the dock or leaving a stale screen selected.
+    navigationStack.splice(0, navigationStack.length, "home");
+    renderScreen("home");
   });
 
   const makeDockButton = (id, icon, label, onClick) => {
