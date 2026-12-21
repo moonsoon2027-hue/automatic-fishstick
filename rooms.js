@@ -752,6 +752,45 @@ export function setupRoomsUI(client) {
       }
     }
 
+
+    /* Message composer: strictly hidden until the live Messages button is tapped. */
+    #sinatok-rooms-panel .st-live-active [data-live-comments-panel][hidden],
+    #sinatok-rooms-panel .st-live-active [data-live-comment-form][hidden]{
+      display:none!important;
+      visibility:hidden!important;
+    }
+    #sinatok-rooms-panel .st-live-active [data-live-comments-panel]:not([hidden]){
+      display:flex!important;visibility:visible!important;opacity:1!important;
+      flex-direction:column!important;gap:7px!important;
+      width:100%!important;min-width:0!important;
+      height:auto!important;min-height:0!important;max-height:180px!important;
+      margin:8px 0 0!important;padding:8px!important;
+      overflow:hidden!important;box-sizing:border-box!important;
+    }
+    #sinatok-rooms-panel .st-live-active [data-live-comments]{
+      display:flex!important;flex-direction:column!important;
+      flex:0 1 auto!important;width:100%!important;
+      height:auto!important;min-height:0!important;max-height:90px!important;
+      overflow-y:auto!important;
+    }
+    #sinatok-rooms-panel .st-live-active [data-live-comment-form]:not([hidden]){
+      display:flex!important;visibility:visible!important;opacity:1!important;
+      position:relative!important;inset:auto!important;transform:none!important;
+      flex:0 0 44px!important;flex-direction:row!important;align-items:center!important;
+      width:100%!important;min-width:0!important;height:44px!important;min-height:44px!important;
+      margin:0!important;padding:0!important;gap:7px!important;overflow:visible!important;
+      box-sizing:border-box!important;
+    }
+    #sinatok-rooms-panel .st-live-active [data-live-comment-form] input{
+      display:block!important;flex:1 1 0!important;width:1px!important;min-width:0!important;
+      height:42px!important;min-height:42px!important;margin:0!important;
+      box-sizing:border-box!important;
+    }
+    #sinatok-rooms-panel .st-live-active [data-live-comment-form] button[type="submit"]{
+      display:inline-flex!important;flex:0 0 68px!important;width:68px!important;min-width:68px!important;
+      height:42px!important;min-height:42px!important;margin:0!important;
+      align-items:center!important;justify-content:center!important;
+    }
   `;
   document.head.append(style);
 
