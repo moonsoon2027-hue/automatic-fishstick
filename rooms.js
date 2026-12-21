@@ -58,11 +58,11 @@ export function setupRoomsUI(client) {
           <div class="st-live-stage st-live-dual-stage" data-live-stage><div class="st-live-main-slot" data-live-host-stage><span class="st-live-slot-label">المضيف</span></div><div class="st-live-main-slot st-live-featured-slot" data-live-featured-guest><span class="st-live-slot-label">الضيف الرئيسي</span></div></div>
           <div class="st-guest-grid" data-live-guest-grid aria-label="مقاعد الضيوف الستة"></div>
           <div class="st-live-bottom-actions" aria-label="أدوات البث"><button type="button" class="st-live-request-toggle" data-live-requests-toggle hidden>👥 طلبات الصعود <span data-live-request-count>0</span></button><button type="button" class="st-live-gift-toggle" data-live-gift-toggle>🎁 الهدايا</button><button type="button" class="st-live-message-toggle" data-live-message-toggle>💬 الرسائل</button>
-            <form class="st-live-comment-form st-live-comment-form-inline" data-live-comment-form><input name="comment" maxlength="240" autocomplete="off" placeholder="اكتب رسالتك في اللايف..." aria-label="اكتب رسالتك في اللايف" required><button type="submit">إرسال</button></form>
           </div>
-          <section class="st-live-comments" data-live-comments-panel aria-label="تعليقات البث المباشر">
+          <section class="st-live-comments" data-live-comments-panel aria-label="تعليقات البث المباشر" hidden>
             <div class="st-live-comments-head"><strong>💬 رسائل البث</strong></div>
             <div class="st-live-comments-list" data-live-comments aria-live="polite"><p class="st-live-comments-empty">ابدأ أول رسالة في البث.</p></div>
+            <form class="st-live-comment-form st-live-comment-form-inline" data-live-comment-form hidden><input name="comment" maxlength="240" autocomplete="off" placeholder="اكتب رسالتك في اللايف..." aria-label="اكتب رسالتك في اللايف" required><button type="submit">إرسال</button></form>
           </section>
           <div class="st-live-tools" data-live-tools hidden>
             <section class="st-live-admin-panel" data-live-admin-panel hidden><h4>🛡️ إدارة الضيوف</h4><select data-live-admin-target aria-label="اختار الضيف"><option value="">اختار ضيفًا للإدارة</option></select><div class="st-live-admin-actions" data-live-admin-actions></div></section>
@@ -640,7 +640,31 @@ export function setupRoomsUI(client) {
 
 
 
-    /* Put the live message composer directly below the live action buttons. */
+    /* The composer is hidden until the viewer taps Messages; keep it below the comment stream. */
+    #sinatok-rooms-panel .st-live-comments[hidden],
+    #sinatok-rooms-panel .st-live-comment-form[hidden]{display:none!important}
+    #sinatok-rooms-panel .st-live-comments:not([hidden]){
+      display:flex!important;flex-direction:column!important;gap:8px!important;
+      width:100%!important;box-sizing:border-box!important;margin:8px 0!important;
+    }
+    #sinatok-rooms-panel .st-live-comments-list{height:auto!important;min-height:0!important;max-height:145px!important}
+    #sinatok-rooms-panel .st-live-comment-form-inline:not([hidden]){
+      display:flex!important;visibility:visible!important;opacity:1!important;
+      position:relative!important;inset:auto!important;transform:none!important;
+      width:100%!important;min-width:0!important;height:44px!important;min-height:44px!important;
+      margin:0!important;padding:0!important;gap:7px!important;overflow:visible!important;
+      box-sizing:border-box!important;
+    }
+    #sinatok-rooms-panel .st-live-comment-form-inline input{
+      display:block!important;flex:1 1 auto!important;width:1px!important;min-width:0!important;
+      height:42px!important;min-height:42px!important;box-sizing:border-box!important;
+    }
+    #sinatok-rooms-panel .st-live-comment-form-inline button[type="submit"]{
+      flex:0 0 68px!important;width:68px!important;min-width:68px!important;
+      height:42px!important;min-height:42px!important;margin:0!important;
+    }
+    /* Legacy side-by-side composer overrides are intentionally superseded. */
+    
     #sinatok-rooms-panel .st-live-active .st-live-bottom-actions{
       display:flex!important;flex-wrap:wrap!important;align-items:center!important;
       height:auto!important;min-height:0!important;overflow:visible!important;
@@ -2029,16 +2053,8 @@ export function setupRoomsUI(client) {
     el("[data-live-active]").hidden = false;
     const liveCommentsPanel = el("[data-live-comments-panel]");
     const liveCommentForm = el("[data-live-comment-form]");
-    if (liveCommentsPanel) {
-      liveCommentsPanel.hidden = false;
-      liveCommentsPanel.style.setProperty("display", "flex", "important");
-      liveCommentsPanel.style.setProperty("visibility", "visible", "important");
-    }
-    if (liveCommentForm) {
-      liveCommentForm.hidden = false;
-      liveCommentForm.style.setProperty("display", "flex", "important");
-      liveCommentForm.style.setProperty("visibility", "visible", "important");
-    }
+    if (liveCommentsPanel) liveCommentsPanel.hidden = true;
+    if (liveCommentForm) liveCommentForm.hidden = true;
     el("[data-live-comments]").replaceChildren();
     el("[data-live-end]").hidden = data.role !== "host";
     el("[data-live-leave]").hidden = data.role === "host";
@@ -2273,18 +2289,14 @@ export function setupRoomsUI(client) {
   el("[data-live-message-toggle]").addEventListener("click", () => {
     const comments = el("[data-live-comments-panel]");
     const form = el("[data-live-comment-form]");
-    if (comments) {
-      comments.hidden = false;
-      comments.style.setProperty("display", "flex", "important");
-      comments.style.setProperty("visibility", "visible", "important");
+    const opening = !!comments?.hidden;
+    if (comments) comments.hidden = !opening;
+    if (form) form.hidden = !opening;
+    if (opening) {
+      const input = form?.elements?.comment;
+      input?.focus();
+      comments?.scrollIntoView?.({ behavior: "smooth", block: "nearest" });
     }
-    if (form) {
-      form.style.setProperty("display", "flex", "important");
-      form.style.setProperty("visibility", "visible", "important");
-    }
-    const input = form?.elements?.comment;
-    input?.focus();
-    comments?.scrollIntoView?.({ behavior: "smooth", block: "nearest" });
   });
   el("[data-live-gift-toggle]").addEventListener("click", () => {
     const giftPanel = el("[data-live-gift-panel]");
