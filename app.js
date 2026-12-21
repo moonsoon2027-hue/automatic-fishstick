@@ -322,7 +322,7 @@ document.addEventListener("pointerdown", () => {
   if (playResult && typeof playResult.catch === "function") playResult.catch(() => {});
   const card = visiblePlayer.closest(".video");
   const soundButton = card?.querySelector("button[aria-label=\"تشغيل أو كتم صوت الفيديو\"]");
-  if (soundButton) soundButton.textContent = "🔇";
+  if (soundButton) soundButton.textContent = "🔊";
 }, { capture: true, passive: true });
 
 // مساحة تمرير رأسية مستقلة تعرض فيديوًا واحدًا في كل مرة.
@@ -430,13 +430,13 @@ function createVideoCard(video, client) {
 
   const soundButton = document.createElement("button");
   soundButton.type = "button";
-  soundButton.textContent = "🔇";
+  soundButton.textContent = "🔊";
   soundButton.setAttribute("aria-label", "تشغيل أو كتم صوت الفيديو");
   soundButton.style.cssText = "position:absolute;top:12px;left:12px;z-index:8;width:38px;height:38px;padding:0;border:1px solid #20d9d2;border-radius:50%;background:#071416;color:white;font-size:16px;cursor:pointer;";
   soundButton.addEventListener("click", () => {
     player.muted = !player.muted;
     if (player.paused) player.play().catch(() => {});
-    soundButton.textContent = player.muted ? "🔊" : "🔇";
+    soundButton.textContent = player.muted ? "🔇" : "🔊";
   });
 
   const details = document.createElement("div");
