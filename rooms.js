@@ -1704,7 +1704,6 @@ export function setupRoomsUI(client) {
     const tools = el("[data-live-tools]");
     const opening = tools.hidden;
     tools.hidden = !opening;
-    el("[data-live-comments-panel]").hidden = true;
     event.currentTarget.setAttribute("aria-expanded", String(opening));
   });
   el("[data-live-requests-toggle]").addEventListener("click", async () => {
