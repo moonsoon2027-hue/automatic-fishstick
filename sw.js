@@ -1,5 +1,5 @@
 
-const CACHE_NAME = "sinatok-shell-v17";
+const CACHE_NAME = "sinatok-shell-v18";
 
 const APP_SHELL = [
   "./",
