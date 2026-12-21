@@ -2071,7 +2071,7 @@ async function initializeSupabase() {
   // حمّل وحدة الغرف وحدها أولًا لأنها المسؤولة عن واجهة البث.
   let roomsModuleError = null;
   try {
-    const roomsModule = await import("./rooms.js?v=live-single-screen-refresh-20261221-3");
+    const roomsModule = await import("./rooms.js?v=live-share-button-20261221-4");
     setupRoomsUI = roomsModule.setupRoomsUI;
   } catch (error) {
     roomsModuleError = error;
