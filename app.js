@@ -301,6 +301,30 @@ function observeVideoAutoplay(player) {
   videoAutoplayObserver.observe(player);
 }
 
+// افتح صوت فيديو الخلاصة افتراضيًا، وأعد محاولة التشغيل عند أول تفاعل
+// لأن متصفحات أندرويد تمنع التشغيل التلقائي بالصوت قبل تفاعل المستخدم.
+let sinatokFeedAudioUnlocked = false;
+document.addEventListener("pointerdown", () => {
+  if (sinatokFeedAudioUnlocked) return;
+  sinatokFeedAudioUnlocked = true;
+  const players = [...document.querySelectorAll(".video-player")];
+  const visiblePlayer = players
+    .map(video => ({ video, rect: video.getBoundingClientRect() }))
+    .filter(item => item.rect.bottom > 0 && item.rect.top < window.innerHeight)
+    .sort((a, b) => {
+      const visible = item => Math.max(0, Math.min(item.rect.bottom, window.innerHeight) - Math.max(item.rect.top, 0));
+      return visible(b) - visible(a);
+    })[0]?.video;
+  if (!visiblePlayer) return;
+  visiblePlayer.muted = false;
+  visiblePlayer.defaultMuted = false;
+  const playResult = visiblePlayer.play?.();
+  if (playResult && typeof playResult.catch === "function") playResult.catch(() => {});
+  const card = visiblePlayer.closest(".video");
+  const soundButton = card?.querySelector("button[aria-label=\"تشغيل أو كتم صوت الفيديو\"]");
+  if (soundButton) soundButton.textContent = "🔇";
+}, { capture: true, passive: true });
+
 // مساحة تمرير رأسية مستقلة تعرض فيديوًا واحدًا في كل مرة.
 (function setupVideoFeedLayout() {
   if (document.getElementById("sinatok-video-feed-style")) return;
@@ -400,12 +424,13 @@ function createVideoCard(video, client) {
   player.playsInline = true;
   player.preload = "metadata";
   player.setAttribute("aria-label", "فيديو من سيناتوك");
-  player.muted = true;
+  player.muted = false;
+  player.defaultMuted = false;
   observeVideoAutoplay(player);
 
   const soundButton = document.createElement("button");
   soundButton.type = "button";
-  soundButton.textContent = "🔊";
+  soundButton.textContent = "🔇";
   soundButton.setAttribute("aria-label", "تشغيل أو كتم صوت الفيديو");
   soundButton.style.cssText = "position:absolute;top:12px;left:12px;z-index:8;width:38px;height:38px;padding:0;border:1px solid #20d9d2;border-radius:50%;background:#071416;color:white;font-size:16px;cursor:pointer;";
   soundButton.addEventListener("click", () => {
