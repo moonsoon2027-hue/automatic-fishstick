@@ -57,7 +57,12 @@ export function setupRoomsUI(client) {
           <div class="st-live-topbar"><strong>🔴 SinaTok LIVE</strong><button type="button" class="st-live-share" data-live-share>📤 مشاركة البث</button><button type="button" class="st-live-request-toggle" data-live-requests-toggle hidden>👥 <span data-live-request-count>0</span></button><button type="button" class="st-live-gift-toggle" data-live-gift-toggle>🎁 الهدايا</button></div>
           <div class="st-live-stage" data-live-stage></div>
           <div class="st-guest-grid" data-live-guest-grid aria-label="مقاعد الضيوف الستة"></div>
-          <div class="st-live-self-controls" data-live-self-controls hidden><strong>تحكمك الشخصي</strong><button type="button" data-self-camera>إيقاف الكاميرا</button><button type="button" data-self-mic>كتم الميكروفون</button></div>
+          <section class="st-live-admin-panel" data-live-admin-panel hidden>
+            <h4>🛡️ لوحة إدارة الضيوف</h4>
+            <select data-live-admin-target aria-label="اختار الضيف"><option value="">اختار ضيفًا للإدارة</option></select>
+            <div class="st-live-admin-actions" data-live-admin-actions></div>
+          </section>
+          <div class="st-live-self-controls data-live-self-controls hidden><strong>تحكمك الشخصي</strong><button type="button" data-self-camera>إيقاف الكاميرا</button><button type="button" data-self-mic>كتم الميكروفون</button></div>
           <section class="st-live-moderator-panel" data-live-moderator-panel hidden><h4>إدارة مشرفي البث</h4><div data-live-moderator-list></div></section>
           <button type="button" class="st-live-seat-action" data-live-request-seat hidden>＋ اطلب الانضمام كضيف</button>
           <button type="button" class="st-live-seat-action" data-live-check-seat hidden>تحديث حالة المقعد</button>
@@ -127,7 +132,7 @@ export function setupRoomsUI(client) {
     .st-live-room small { display:block;color:#aebdc7;margin-top:3px; }
     .st-live-active { margin-top:16px;padding:10px;border:1px solid rgba(32,229,223,.25);border-radius:14px;background:#08131b; }
     .st-live-stage { display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;min-height:0; }
-    .st-live-stage>video { grid-column:1/-1;width:100%;height:auto;min-height:0;aspect-ratio:16/9;object-fit:contain!important;background:#05090d;border-radius:10px; }
+    .st-live-stage>video { grid-column:1/-1;width:100%;height:min(56vw,240px)!important;min-height:150px;aspect-ratio:16/9;object-fit:cover!important;background:#05090d;border-radius:10px; }
     .st-live-tile { position:relative;min-height:105px;height:105px;overflow:hidden;border-radius:10px;background:#172532; }
     .st-live-tile[data-local-track="true"] { grid-column:1/-1;order:-1;height:145px;min-height:145px; }
     .st-live-tile video { width:100%;height:100%;min-height:0;object-fit:cover; }
@@ -179,6 +184,13 @@ export function setupRoomsUI(client) {
     .st-guest-seat .st-seat-avatar { width:34px;height:34px;border-radius:50%;object-fit:cover;background:#263641;border:1px solid rgba(32,229,223,.45); }
     .st-seat-request { width:30px;height:30px;border:1px solid #20e5df;border-radius:50%;background:linear-gradient(135deg,#20e5df,#0c9e9d);color:#061416;font-size:23px;font-weight:900;line-height:1;display:grid;place-items:center;box-shadow:0 0 12px rgba(32,229,223,.25); }
     .st-seat-request:disabled { opacity:.5; }
+    .st-live-admin-panel[hidden] { display:none!important; }
+    .st-live-admin-panel { margin:10px 0;padding:12px;border:1px solid rgba(32,229,223,.3);border-radius:14px;background:#101d28; }
+    .st-live-admin-panel h4 { margin:0 0 10px;color:#20e5df;font-size:14px; }
+    .st-live-admin-panel select { width:100%;min-height:42px;margin-bottom:9px;padding:8px;border-radius:9px;background:#09131c;color:#fff;border:1px solid rgba(32,229,223,.35); }
+    .st-live-admin-actions { display:flex;flex-wrap:wrap;gap:7px; }
+    .st-live-admin-actions button { flex:1 1 42%;min-height:38px;padding:8px;border:0;border-radius:9px;background:#183747;color:#fff;font-weight:800; }
+    .st-live-admin-actions button[data-admin-danger] { background:#812d3b; }
     .st-live-self-controls[hidden] { display:none!important; }
     .st-live-self-controls { display:flex;flex-wrap:wrap;align-items:center;gap:7px;margin:10px 0;padding:10px;border:1px solid rgba(32,229,223,.25);border-radius:10px;background:#10212b;color:#20e5df;font-size:12px; }
     .st-live-self-controls strong { width:100%; }
@@ -953,7 +965,7 @@ export function setupRoomsUI(client) {
     media.muted = true;
     media.defaultMuted = true;
     media.controls = false;
-    media.style.cssText = isLocalPublisher ? "display:block;grid-column:1/-1;width:100%;height:auto;min-height:0;aspect-ratio:16/9;object-fit:contain;background:#05090d;border-radius:10px;" : "display:block;width:100%;height:100%;min-height:70px;object-fit:contain;background:#080f17;border-radius:8px;";
+    media.style.cssText = isLocalPublisher ? "display:block;grid-column:1/-1;width:100%;height:auto;min-height:0;aspect-ratio:16/9;object-fit:cover;background:#05090d;border-radius:10px;" : "display:block;width:100%;height:100%;min-height:70px;object-fit:contain;background:#080f17;border-radius:8px;";
     if (trackSid) media.dataset.trackSid = trackSid;
     if (participant?.identity) media.dataset.participantId = String(participant.identity);
     const existingVideo = target.querySelector("video");
@@ -991,7 +1003,6 @@ export function setupRoomsUI(client) {
         assignedGuests.set(seatNumber, participant);
       }
     });
-    const canControl = liveRoomRole === "host" || liveIsModerator;
     for (let i = 1; i <= 6; i++) {
       const participant = assignedGuests.get(i) || null;
       const seat = document.createElement("div");
@@ -1046,55 +1057,6 @@ export function setupRoomsUI(client) {
         status.textContent = (audio ? (audio.isMuted ? "🎤 مكتوم" : "🎤 مفتوح") : "🎤 غير متاح") +
           "  ·  " + (video ? (video.isMuted ? "📷 مغلقة" : "📷 مفتوحة") : "📷 غير متاحة");
         seat.append(status);
-        if (canControl) {
-          const controls = document.createElement("div");
-          controls.className = "st-seat-controls";
-          const kick = document.createElement("button");
-          kick.type = "button";
-          kick.className = "st-live-track-control";
-          kick.textContent = "إنزال الضيف";
-          kick.addEventListener("click", async () => {
-            kick.disabled = true;
-            try {
-              await liveRequest({ action: "remove_guest", roomId: liveRoomId, targetUserId: participant.identity });
-              liveStatus("تم إنزال الضيف من المقعد.");
-              renderGuestSeats(room);
-              refreshLiveGiftRecipients();
-            } catch (error) {
-              liveStatus(error.message || "تعذر إنزال الضيف.", true);
-              kick.disabled = false;
-            }
-          });
-          controls.append(kick);
-          controls.className = "st-seat-controls";
-          [[audio, "audio", "الصوت"], [video, "video", "الكاميرا"]].forEach(([publication, type, title]) => {
-            if (!publication?.trackSid) return;
-            const button = document.createElement("button");
-            button.type = "button";
-            button.className = "st-live-track-control";
-            button.textContent = publication.isMuted ? "فتح " + title : "قفل " + title;
-            button.addEventListener("click", async () => {
-              button.disabled = true;
-              try {
-                await liveRequest({
-                  action: "control_participant_track",
-                  roomId: liveRoomId,
-                  targetUserId: participant.identity,
-                  trackSid: publication.trackSid,
-                  trackType: type,
-                  muted: !publication.isMuted
-                });
-                liveStatus(publication.isMuted ? "تم فتح " + title + " للمشارك." : "تم إيقاف " + title + " للمشارك.");
-              } catch (error) {
-                liveStatus(error.message || "تعذر التحكم في المشارك.", true);
-              } finally {
-                renderGuestSeats(room);
-              }
-            });
-            controls.append(button);
-          });
-          seat.append(controls);
-        }
       }
       grid.append(seat);
     }
@@ -1188,6 +1150,51 @@ export function setupRoomsUI(client) {
       liveStatus(error.message || "تعذر تغيير حالة الميكروفون.", true);
     }
   });
+
+  function refreshLiveAdminPanel() {
+    const panel = el("[data-live-admin-panel]"), select = el("[data-live-admin-target]"), actions = el("[data-live-admin-actions]");
+    if (!panel || !select || !actions) return;
+    const canManage = liveRoomRole === "host" || liveIsModerator;
+    panel.hidden = !canManage;
+    if (!canManage || !liveRoom) return;
+    const participants = [...liveRoom.remoteParticipants.values()].filter(participant => {
+      try { const seat = Number(JSON.parse(participant.metadata || "{}").seatNumber); return Number.isInteger(seat) && seat >= 1 && seat <= 6; }
+      catch { return false; }
+    });
+    const selected = select.value;
+    select.replaceChildren(new Option("اختار ضيفًا للإدارة", ""));
+    participants.forEach(participant => select.add(new Option(liveParticipantName(participant), participant.identity)));
+    if (participants.some(participant => participant.identity === selected)) select.value = selected;
+    const drawActions = () => {
+      actions.replaceChildren();
+      const participant = participants.find(item => item.identity === select.value);
+      if (!participant) { const hint = document.createElement("small"); hint.textContent = "اختار ضيفًا لعرض أوامر الإدارة."; actions.append(hint); return; }
+      const publications = [...participant.trackPublications.values()];
+      const audio = publications.find(pub => String(pub.kind).toLowerCase() === "audio");
+      const video = publications.find(pub => String(pub.kind).toLowerCase() === "video");
+      const addAction = (label, danger, handler) => {
+        const button = document.createElement("button"); button.type = "button"; button.textContent = label;
+        if (danger) button.dataset.adminDanger = "true";
+        button.addEventListener("click", async () => {
+          button.disabled = true;
+          try { await handler(); liveStatus("تم تنفيذ أمر الإدارة."); refreshLiveAdminPanel(); renderGuestSeats(); }
+          catch (error) { liveStatus(error.message || "تعذر تنفيذ أمر الإدارة.", true); button.disabled = false; }
+        });
+        actions.append(button);
+      };
+      addAction("قطع الاتصال", true, async () => liveRequest({ action: "remove_guest", roomId: liveRoomId, targetUserId: participant.identity }));
+      if (audio?.trackSid) addAction(audio.isMuted ? "فتح الميكروفون" : "كتم الميكروفون", false, async () =>
+        liveRequest({ action: "control_participant_track", roomId: liveRoomId, targetUserId: participant.identity, trackSid: audio.trackSid, trackType: "audio", muted: !audio.isMuted }));
+      if (video?.trackSid) addAction(video.isMuted ? "تشغيل الكاميرا" : "إغلاق الكاميرا", false, async () =>
+        liveRequest({ action: "control_participant_track", roomId: liveRoomId, targetUserId: participant.identity, trackSid: video.trackSid, trackType: "video", muted: !video.isMuted }));
+      addAction("حظر من بثوثي", true, async () => {
+        if (!window.confirm("سيُمنع هذا المستخدم من دخول بثوثك الحالية والقادمة فقط. هل تريد المتابعة؟")) return;
+        await liveRequest({ action: "ban_guest", roomId: liveRoomId, targetUserId: participant.identity });
+        liveStatus("تم حظره من بثوثك.");
+      });
+    };
+    select.onchange = drawActions; drawActions();
+  }
 
   async function refreshModeratorPanel() {
     const panel = el("[data-live-moderator-panel]");
@@ -1396,7 +1403,7 @@ export function setupRoomsUI(client) {
       attachLiveTrack(track, participant, false);
       refreshLiveGiftRecipients();
     });
-    room.on(RoomEvent.ParticipantConnected, () => { renderGuestSeats(room); loadLiveParticipantNames(room); refreshLiveGiftRecipients(); if (liveRoomRole === "host") refreshModeratorPanel(); });
+    room.on(RoomEvent.ParticipantConnected, () => { renderGuestSeats(room); loadLiveParticipantNames(room); refreshLiveGiftRecipients(); refreshLiveAdminPanel(); if (liveRoomRole === "host") refreshModeratorPanel(); });
     room.on(RoomEvent.ParticipantDisconnected, participant => {
       // Remove any leftover media tile immediately when a guest leaves.
       if (participant?.identity) {
@@ -1406,10 +1413,11 @@ export function setupRoomsUI(client) {
       }
       renderGuestSeats(room);
       refreshLiveGiftRecipients();
+      refreshLiveAdminPanel();
       if (liveRoomRole === "host") refreshModeratorPanel();
     });
-    room.on(RoomEvent.TrackMuted, () => renderGuestSeats(room));
-    room.on(RoomEvent.TrackUnmuted, () => renderGuestSeats(room));
+    room.on(RoomEvent.TrackMuted, () => { renderGuestSeats(room); refreshLiveAdminPanel(); });
+    room.on(RoomEvent.TrackUnmuted, () => { renderGuestSeats(room); refreshLiveAdminPanel(); });
     if (RoomEvent.ParticipantPermissionsChanged) room.on(RoomEvent.ParticipantPermissionsChanged, () => renderGuestSeats(room));
     room.on(RoomEvent.TrackUnsubscribed, track => {
       track.detach().forEach(element => element.closest(".st-live-tile")?.remove());
@@ -1466,7 +1474,9 @@ export function setupRoomsUI(client) {
     el("[data-live-requests-toggle]").hidden = data.role !== "host";
     el("[data-live-requests]").classList.remove("st-requests-open");
     el("[data-live-moderator-panel]").hidden = data.role !== "host";
+    el("[data-live-admin-panel]").hidden = !(data.role === "host" || liveIsModerator);
     renderGuestSeats();
+    refreshLiveAdminPanel();
     loadLiveParticipantNames(liveRoom);
     if (data.role === "host") await refreshModeratorPanel();
     if (data.role === "host") {
