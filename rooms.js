@@ -638,6 +638,63 @@ export function setupRoomsUI(client) {
     }
 
 
+
+    /* Recovery override: keep both featured video windows and the live composer visible. */
+    #sinatok-rooms-panel .st-live-active .st-live-stage.st-live-dual-stage{
+      display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;
+      flex:0 0 31dvh!important;height:31dvh!important;min-height:190px!important;
+      max-height:31dvh!important;visibility:visible!important;opacity:1!important;
+      overflow:hidden!important;
+    }
+    #sinatok-rooms-panel .st-live-active .st-live-main-slot{
+      display:block!important;visibility:visible!important;opacity:1!important;
+      width:100%!important;height:100%!important;min-height:0!important;
+      border:2px solid rgba(32,229,223,.7)!important;border-radius:14px!important;
+      background:linear-gradient(145deg,#173442,#09141d)!important;overflow:hidden!important;
+      position:relative!important;
+    }
+    #sinatok-rooms-panel .st-live-active .st-live-main-slot:empty{
+      background:linear-gradient(145deg,#173442,#09141d)!important;
+    }
+    #sinatok-rooms-panel .st-live-active .st-live-main-slot video{
+      position:absolute!important;inset:0!important;width:100%!important;height:100%!important;
+      min-height:0!important;object-fit:cover!important;
+    }
+    #sinatok-rooms-panel .st-live-active .st-guest-grid{
+      flex:0 0 22dvh!important;height:22dvh!important;max-height:22dvh!important;
+      min-height:120px!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;
+      grid-template-rows:repeat(2,minmax(0,1fr))!important;
+    }
+    #sinatok-rooms-panel .st-live-active .st-live-comments[hidden]{display:flex!important}
+    #sinatok-rooms-panel .st-live-active .st-live-comments{
+      display:flex!important;visibility:visible!important;opacity:1!important;
+      flex:1 1 auto!important;min-height:100px!important;max-height:none!important;
+      flex-direction:column!important;justify-content:flex-end!important;overflow:hidden!important;
+    }
+    #sinatok-rooms-panel .st-live-active .st-live-comment-form{
+      display:flex!important;visibility:visible!important;opacity:1!important;
+      flex:0 0 44px!important;min-height:44px!important;width:100%!important;
+      gap:7px!important;align-items:center!important;
+    }
+    #sinatok-rooms-panel .st-live-active .st-live-comment-form input{
+      display:block!important;visibility:visible!important;opacity:1!important;
+      flex:1 1 auto!important;min-width:0!important;height:42px!important;min-height:42px!important;
+    }
+    #sinatok-rooms-panel .st-live-active .st-live-comment-form button[type="submit"]{
+      display:inline-flex!important;visibility:visible!important;opacity:1!important;
+      flex:0 0 76px!important;width:76px!important;min-width:76px!important;height:42px!important;
+      align-items:center!important;justify-content:center!important;z-index:20!important;
+      background:#20e5df!important;color:#061416!important;border-radius:22px!important;
+    }
+    @media(max-height:700px){
+      #sinatok-rooms-panel .st-live-active .st-live-stage.st-live-dual-stage{
+        flex-basis:28dvh!important;height:28dvh!important;max-height:28dvh!important;min-height:160px!important;
+      }
+      #sinatok-rooms-panel .st-live-active .st-guest-grid{
+        flex-basis:20dvh!important;height:20dvh!important;max-height:20dvh!important;min-height:105px!important;
+      }
+    }
+
   `;
   document.head.append(style);
 
@@ -2170,7 +2227,18 @@ export function setupRoomsUI(client) {
   });
 
   el("[data-live-message-toggle]").addEventListener("click", () => {
-    const input = el("[data-live-comment-form]")?.elements?.comment;
+    const comments = el("[data-live-comments-panel]");
+    const form = el("[data-live-comment-form]");
+    if (comments) {
+      comments.hidden = false;
+      comments.style.setProperty("display", "flex", "important");
+      comments.style.setProperty("visibility", "visible", "important");
+    }
+    if (form) {
+      form.style.setProperty("display", "flex", "important");
+      form.style.setProperty("visibility", "visible", "important");
+    }
+    const input = form?.elements?.comment;
     input?.focus();
   });
   el("[data-live-gift-toggle]").addEventListener("click", () => {
