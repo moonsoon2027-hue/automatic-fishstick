@@ -459,12 +459,13 @@ export function setupRoomsUI(client) {
     if (screen) {
       if (liveMode) {
         Object.assign(screen.style, {
-          position: "fixed", inset: "0", width: "100vw", height: "100dvh",
-          minHeight: "0", maxHeight: "100dvh", padding: "0", paddingBottom: "0",
-          margin: "0", overflow: "hidden", zIndex: "10030",
+          position: "fixed", inset: "0 0 82px", width: "100vw", height: "calc(100dvh - 82px)",
+          minHeight: "0", maxHeight: "calc(100dvh - 82px)", padding: "0", paddingBottom: "0",
+          margin: "0", overflow: "hidden", zIndex: "25",
           boxSizing: "border-box", background: "#07111a"
         });
-        if (nav) { nav.hidden = true; nav.style.setProperty("display", "none", "important"); }
+        // Keep the app dock visible below the live room.
+        if (nav) { nav.hidden = false; nav.style.removeProperty("display"); }
         const back = document.getElementById("sinatok-back-button");
         if (back) back.hidden = true;
       } else {
@@ -1660,8 +1661,14 @@ export function setupRoomsUI(client) {
   });
   el("[data-live-requests-toggle]").addEventListener("click", async () => {
     const box = el("[data-live-requests]");
-    box.hidden = !box.hidden;
-    if (!box.hidden) await refreshGuestRequests();
+    const active = el("[data-live-active]");
+    // Keep the request dialog outside the hidden secondary-tools drawer.
+    if (box && active && box.parentElement !== active) active.append(box);
+    if (box) {
+      box.hidden = false;
+      box.classList.add("st-requests-open");
+      await refreshGuestRequests();
+    }
   });
   el("[data-live-refresh-requests]").addEventListener("click", () => refreshGuestRequests());
 
@@ -1852,10 +1859,6 @@ export function setupRoomsUI(client) {
       const giftPanel = el("[data-live-gift-panel]");
       if (giftPanel) giftPanel.hidden = true;
     }
-  });
-  el("[data-live-requests-toggle]").addEventListener("click", () => {
-    const requests = el("[data-live-requests]");
-    if (requests) requests.classList.toggle("st-requests-open");
   });
   el("[data-live-request-seat]").addEventListener("click", requestGuestSeat);
   el("[data-live-check-seat]").addEventListener("click", () => checkGuestSeat(false));
