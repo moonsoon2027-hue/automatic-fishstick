@@ -624,6 +624,20 @@ export function setupRoomsUI(client) {
     }
 
 
+    /* Keep the two permanent featured seats visible even after clearing old media. */
+    #sinatok-rooms-panel .st-live-active .st-live-stage.st-live-dual-stage{
+      display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;
+      flex:0 0 24dvh!important;height:24dvh!important;min-height:128px!important;
+      max-height:24dvh!important;visibility:visible!important;opacity:1!important;
+    }
+    #sinatok-rooms-panel .st-live-active .st-live-main-slot{
+      display:block!important;visibility:visible!important;opacity:1!important;
+      width:100%!important;height:100%!important;min-height:0!important;
+      border:1px solid rgba(32,229,223,.65)!important;border-radius:14px!important;
+      background:linear-gradient(145deg,#182a35,#080e14)!important;overflow:hidden!important;
+    }
+
+
   `;
   document.head.append(style);
 
@@ -1205,7 +1219,16 @@ export function setupRoomsUI(client) {
 
   function clearLiveStage() {
     const stage = el("[data-live-stage]");
-    if (stage) stage.replaceChildren();
+    if (stage) {
+      // Remove only old media tiles; preserve the two permanent featured seats.
+      stage.querySelectorAll(".st-live-tile").forEach(tile => {
+        tile.querySelectorAll("video").forEach(video => { video.pause?.(); video.srcObject = null; });
+        tile.remove();
+      });
+      if (!el("[data-live-host-stage]")) {
+        stage.innerHTML = '<div class="st-live-main-slot" data-live-host-stage><span class="st-live-slot-label">المضيف</span></div><div class="st-live-main-slot st-live-featured-slot" data-live-featured-guest><span class="st-live-slot-label">الضيف الرئيسي</span></div>';
+      }
+    }
     el("[data-live-comments]")?.replaceChildren();
     if (el("[data-live-comments-panel]")) el("[data-live-comments-panel]").hidden = true;
     clearLiveGiftPanel();
