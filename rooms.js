@@ -320,7 +320,7 @@ export function setupRoomsUI(client) {
     #sinatok-rooms-panel .st-live-requests:not([hidden]){display:block;max-height:24dvh;overflow:auto}
     #sinatok-rooms-panel .st-live-requests[hidden]{display:none!important}
     #sinatok-rooms-panel .st-live-tools>*{margin:5px 0!important}
-    #sinatok-rooms-panel .st-live-list-head,#sinatok-rooms-panel [data-live-list]{display:none!important}
+    /* Keep the live directory visible to viewers; hide it only while a room is active. */
     @media(max-height:650px){#sinatok-rooms-panel .st-live-stage,#sinatok-rooms-panel .st-live-stage>video,#sinatok-rooms-panel .st-live-tile[data-local-track="true"]{height:20dvh!important;max-height:20dvh!important}#sinatok-rooms-panel .st-guest-grid{max-height:21dvh!important}}
 
     /* Unified live screen: same full-screen canvas before and during a broadcast */
