@@ -913,9 +913,9 @@ export function setupRoomsUI(client) {
     if (!track) return;
     // لا نعرض إلا فيديو المضيف على المسرح؛ فيديو الضيف يذهب إلى مقعده المحدد فقط.
     if (track.kind && String(track.kind).toLowerCase() !== "video") return;
-    const isLocalPublisher = Boolean(local ||
-      (liveRoom?.localParticipant && participant?.identity &&
-       participant.identity === liveRoom.localParticipant.identity));
+    const isSameLocalParticipant = Boolean(liveRoom?.localParticipant && participant?.identity &&
+      participant.identity === liveRoom.localParticipant.identity);
+    const isLocalPublisher = liveRoomRole === "host" && Boolean(local || isSameLocalParticipant);
     let target = null;
     if (isLocalPublisher) {
       target = el("[data-live-stage]");
