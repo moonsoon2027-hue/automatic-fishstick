@@ -163,6 +163,15 @@ export function setupRoomsUI(client) {
     .st-live-tile.gift-target-selected { outline:2px solid #20c978;outline-offset:-2px; }
     .st-guest-grid { display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:8px 0; }
     .st-guest-seat { min-height:58px;padding:5px 3px;border:1px dashed rgba(32,229,223,.4);border-radius:11px;background:linear-gradient(145deg,#142633,#0b141d);color:#9ba8b5;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;font-size:11px; }
+    /* Guest camera stays fully inside its assigned seat; labels remain visible above the video. */
+    .st-guest-seat{position:relative;overflow:hidden;isolation:isolate}
+    .st-guest-seat video{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;min-height:0!important;object-fit:contain!important;border-radius:8px;background:#05090d;z-index:1}
+    .st-guest-seat:has(video):after{content:"";position:absolute;inset:55% 0 0;z-index:2;pointer-events:none;background:linear-gradient(transparent,rgba(0,0,0,.78))}
+    .st-guest-seat b{position:absolute;right:5px;bottom:5px;z-index:3;min-width:18px;padding:2px 5px;border-radius:6px;background:rgba(0,0,0,.72);font-size:12px}
+    .st-guest-seat>span:not(.st-seat-status){position:absolute;left:5px;right:28px;bottom:5px;z-index:3;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:left;color:#fff;font-size:10px;text-shadow:0 1px 3px #000}
+    .st-guest-seat .st-seat-avatar{position:relative;z-index:2}
+    .st-guest-seat .st-seat-controls{position:absolute;left:3px;top:3px;z-index:4}
+
     .st-guest-seat b { color:#20e5df;font-size:17px; }
     .st-guest-seat .st-seat-avatar { width:34px;height:34px;border-radius:50%;object-fit:cover;background:#263641;border:1px solid rgba(32,229,223,.45); }
     .st-seat-request { width:30px;height:30px;border:1px solid #20e5df;border-radius:50%;background:linear-gradient(135deg,#20e5df,#0c9e9d);color:#061416;font-size:23px;font-weight:900;line-height:1;display:grid;place-items:center;box-shadow:0 0 12px rgba(32,229,223,.25); }
