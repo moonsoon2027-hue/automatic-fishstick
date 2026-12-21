@@ -62,8 +62,7 @@ export function setupRoomsUI(client) {
             <div class="st-live-comments-list" data-live-comments aria-live="polite"><p class="st-live-comments-empty">ابدأ أول رسالة في البث.</p></div>
             <form class="st-live-comment-form st-live-comment-form-inline" data-live-comment-form hidden><input name="comment" maxlength="240" autocomplete="off" placeholder="اكتب رسالتك في اللايف..." aria-label="اكتب رسالتك في اللايف" required><button type="submit">إرسال</button></form>
           </section>
-          <div class="st-live-self-controls st-live-self-controls-bottom" data-live-self-controls hidden><button type="button" data-self-camera>إيقاف الكاميرا</button><button type="button" data-self-mic>كتم الميكروفون</button></div>
-          <div class="st-live-bottom-actions" aria-label="أدوات البث"><button type="button" class="st-live-request-toggle" data-live-requests-toggle hidden>👥 طلبات الصعود <span data-live-request-count>0</span></button><button type="button" class="st-live-gift-toggle" data-live-gift-toggle>🎁 الهدايا</button><button type="button" class="st-live-message-toggle" data-live-message-toggle>💬 الرسائل</button>
+          <div class="st-live-bottom-actions" aria-label="أدوات البث"><div class="st-live-self-controls st-live-self-controls-bottom" data-live-self-controls hidden><button type="button" data-self-camera aria-label="تشغيل الكاميرا" title="تشغيل الكاميرا">📷</button><button type="button" data-self-mic aria-label="فتح الميكروفون" title="فتح الميكروفون">🎙️</button></div><button type="button" class="st-live-request-toggle" data-live-requests-toggle hidden aria-label="طلبات الضيوف" title="طلبات الضيوف">👥 <span data-live-request-count>0</span></button><button type="button" class="st-live-gift-toggle" data-live-gift-toggle aria-label="الهدايا" title="الهدايا">🎁</button><button type="button" class="st-live-message-toggle" data-live-message-toggle aria-label="الرسائل" title="الرسائل">💬</button>
           </div>
           <div class="st-live-tools" data-live-tools hidden>
             <section class="st-live-admin-panel" data-live-admin-panel hidden><h4>🛡️ إدارة الضيوف</h4><select data-live-admin-target aria-label="اختار الضيف"><option value="">اختار ضيفًا للإدارة</option></select><div class="st-live-admin-actions" data-live-admin-actions></div></section>
@@ -588,6 +587,18 @@ export function setupRoomsUI(client) {
       align-items:center!important;justify-content:space-around!important;gap:8px!important;
       width:100%!important;margin:2px 0 0!important;padding:3px!important;
       border-top:1px solid rgba(32,229,223,.16)!important;
+    }
+    #sinatok-rooms-panel .st-live-bottom-actions .st-live-self-controls-bottom{
+      display:flex!important;visibility:visible!important;opacity:1!important;
+      flex:0 0 auto!important;align-items:center!important;justify-content:center!important;
+      gap:4px!important;width:auto!important;height:36px!important;min-height:36px!important;
+      margin:0!important;padding:0!important;border:0!important;background:transparent!important;
+    }
+    #sinatok-rooms-panel .st-live-bottom-actions .st-live-self-controls-bottom[hidden]{display:none!important}
+    #sinatok-rooms-panel .st-live-bottom-actions .st-live-self-controls-bottom button{
+      flex:0 0 32px!important;width:32px!important;min-width:32px!important;height:32px!important;
+      min-height:32px!important;padding:0!important;border-radius:50%!important;font-size:16px!important;
+      line-height:1!important;
     }
     #sinatok-rooms-panel .st-live-bottom-actions button{
       flex:1 1 0!important;min-width:0!important;height:38px!important;min-height:38px!important;
@@ -1659,8 +1670,18 @@ export function setupRoomsUI(client) {
   function refreshSelfControlLabels() {
     const camera = el("[data-self-camera]");
     const mic = el("[data-self-mic]");
-    if (camera) camera.textContent = localCameraOn ? "إيقاف الكاميرا" : "تشغيل الكاميرا";
-    if (mic) mic.textContent = localMicrophoneOn ? "كتم الميكروفون" : "فتح الميكروفون";
+    if (camera) {
+      camera.textContent = localCameraOn ? "📷" : "🚫";
+      camera.setAttribute("aria-label", localCameraOn ? "إيقاف الكاميرا" : "تشغيل الكاميرا");
+      camera.title = localCameraOn ? "إيقاف الكاميرا" : "تشغيل الكاميرا";
+      camera.setAttribute("aria-pressed", String(localCameraOn));
+    }
+    if (mic) {
+      mic.textContent = localMicrophoneOn ? "🎙️" : "🔇";
+      mic.setAttribute("aria-label", localMicrophoneOn ? "كتم الميكروفون" : "فتح الميكروفون");
+      mic.title = localMicrophoneOn ? "كتم الميكروفون" : "فتح الميكروفون";
+      mic.setAttribute("aria-pressed", String(localMicrophoneOn));
+    }
   }
 
   async function enableCameraWithFallback() {
