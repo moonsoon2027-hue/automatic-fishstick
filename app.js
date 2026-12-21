@@ -2115,7 +2115,7 @@ async function initializeSupabase() {
   // حمّل وحدة الغرف وحدها أولًا لأنها المسؤولة عن واجهة البث.
   let roomsModuleError = null;
   try {
-    const roomsModule = await import("./rooms.js?v=live-bottom-chat-20261221-2");
+    const roomsModule = await import("./rooms.js?v=live-bottom-actions-20261221-3");
     setupRoomsUI = roomsModule.setupRoomsUI;
   } catch (error) {
     roomsModuleError = error;
