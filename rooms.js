@@ -379,7 +379,7 @@ export function setupRoomsUI(client) {
     #sinatok-rooms-panel [data-room-view="live"]:not([hidden]){overflow:hidden!important;height:100dvh!important;max-height:100dvh!important}
     #sinatok-rooms-panel [data-room-view="live"] .st-live-card{height:100%!important;min-height:0!important;max-height:100%!important;overflow:hidden!important}
     #sinatok-rooms-panel .st-live-active[data-live-active]:not([hidden]){height:auto!important;min-height:0!important;max-height:calc(100dvh - 55px)!important;overflow:hidden!important}
-    #sinatok-rooms-panel .st-live-list-head,#sinatok-rooms-panel [data-live-list]{display:none!important}
+    /* Live directory stays visible for viewers when no room is active. */
     #sinatok-rooms-panel .st-live-comments:not([hidden]){display:flex!important;flex-direction:column}
     #sinatok-rooms-panel .st-live-tools{z-index:100100!important}
 
@@ -405,6 +405,26 @@ export function setupRoomsUI(client) {
     if (!data.user || data.user.is_anonymous) throw new Error("سجّل الدخول الأول علشان تستخدم غرف الدردشة.");
     currentUser = data.user;
     return currentUser;
+  }
+
+  function restoreLiveNavigation() {
+    const screen = document.getElementById("sinatok-screen-rooms") || panel.closest("#sinatok-screen-rooms");
+    panel.classList.remove("st-live-screen-mode");
+    screen?.classList.remove("st-live-screen-mode");
+    if (screen) {
+      Object.assign(screen.style, {
+        position: "", inset: "", width: "", height: "calc(100dvh - 82px)",
+        minHeight: "0", maxHeight: "", padding: "", paddingBottom: "100px",
+        margin: "", overflow: "auto", zIndex: "", boxSizing: "border-box",
+        background: ""
+      });
+    }
+    if (nav) {
+      nav.hidden = false;
+      nav.style.removeProperty("display");
+    }
+    const back = document.getElementById("sinatok-back-button");
+    if (back) back.hidden = false;
   }
 
   function showTab(tab) {
@@ -1767,7 +1787,9 @@ export function setupRoomsUI(client) {
       liveRoomRole = null;
       el("[data-live-active]").hidden = true;
       el("[data-live-end]").hidden = true;
+      el("[data-live-leave]").hidden = false;
       clearLiveStage();
+      restoreLiveNavigation();
       liveStatus("تم إنهاء البث.");
       await loadLiveRooms();
     } catch (error) {
@@ -1783,8 +1805,18 @@ export function setupRoomsUI(client) {
     try {
       await liveRequest({ action: "leave", roomId });
       stopLiveGiftScoreUpdates();
-      await liveRoom.disconnect();
+      const room = liveRoom;
+      liveRoom = null;
+      await room.disconnect();
+      liveRoomId = null;
+      liveRoomRole = null;
+      el("[data-live-active]").hidden = true;
+      el("[data-live-end]").hidden = true;
+      el("[data-live-leave]").hidden = false;
+      clearLiveStage();
+      restoreLiveNavigation();
       liveStatus("غادرت البث.");
+      await loadLiveRooms();
     } catch (error) {
       liveStatus(error.message || "تعذر مغادرة البث.", true);
     }
