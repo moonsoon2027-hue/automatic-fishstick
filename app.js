@@ -2081,7 +2081,7 @@ async function initializeSupabase() {
   // حمّل وحدة الغرف وحدها أولًا لأنها المسؤولة عن واجهة البث.
   let roomsModuleError = null;
   try {
-    const roomsModule = await import("./rooms.js?v=host-scoped-live-admin-20261221-7");
+    const roomsModule = await import("./rooms.js?v=live-comments-seat-approval-moderators-20261221-8");
     setupRoomsUI = roomsModule.setupRoomsUI;
   } catch (error) {
     roomsModuleError = error;
