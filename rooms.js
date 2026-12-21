@@ -55,7 +55,7 @@ export function setupRoomsUI(client) {
         <p class="st-room-status" role="status" data-live-status></p>
         <section class="st-live-active" data-live-active hidden>
           <div class="st-live-topbar"><strong>🔴 SinaTok LIVE</strong><div class="st-live-quick-actions"><button type="button" class="st-live-share" data-live-share aria-label="مشاركة البث">↗</button><button type="button" class="st-live-request-toggle" data-live-requests-toggle hidden>👥 <span data-live-request-count>0</span></button><button type="button" class="st-live-gift-toggle" data-live-gift-toggle>🎁</button><button type="button" class="st-live-tools-toggle" data-live-tools-toggle aria-expanded="false">⋯</button></div></div>
-          <div class="st-live-stage" data-live-stage></div>
+          <div class="st-live-stage st-live-dual-stage" data-live-stage><div class="st-live-main-slot" data-live-host-stage><span class="st-live-slot-label">المضيف</span></div><div class="st-live-main-slot st-live-featured-slot" data-live-featured-guest><span class="st-live-slot-label">الضيف الرئيسي</span></div></div>
           <div class="st-guest-grid" data-live-guest-grid aria-label="مقاعد الضيوف الستة"></div>
           <section class="st-live-comments" data-live-comments-panel aria-label="تعليقات البث المباشر">
             <div class="st-live-comments-head"><strong>💬 تعليقات البث</strong></div>
@@ -420,6 +420,37 @@ export function setupRoomsUI(client) {
     #sinatok-rooms-panel .st-live-comment-form{display:flex;gap:5px;margin-top:4px!important}
     #sinatok-rooms-panel .st-live-comment-form input{flex:1;min-width:0;height:30px;min-height:30px;padding:4px 9px;border-radius:18px}
     #sinatok-rooms-panel .st-live-comment-form button{min-height:30px;padding:4px 12px;border-radius:18px}
+
+
+    /* TikTok-inspired live layout: two large featured windows above six guest seats. */
+    #sinatok-rooms-panel .st-live-active .st-live-stage.st-live-dual-stage{
+      display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:6px!important;
+      flex:0 0 28dvh!important;height:28dvh!important;max-height:28dvh!important;min-height:145px!important;
+    }
+    #sinatok-rooms-panel .st-live-main-slot{
+      position:relative!important;display:block!important;min-width:0!important;min-height:0!important;
+      height:100%!important;overflow:hidden!important;border:1px solid rgba(32,229,223,.65)!important;
+      border-radius:12px!important;background:linear-gradient(145deg,#182a35,#080e14)!important;
+    }
+    #sinatok-rooms-panel .st-live-main-slot video{
+      position:absolute!important;inset:0!important;width:100%!important;height:100%!important;
+      min-height:0!important;object-fit:cover!important;border-radius:11px!important;background:#05090d!important;
+    }
+    #sinatok-rooms-panel .st-live-slot-label{
+      position:absolute;z-index:2;right:7px;top:7px;padding:4px 8px;border-radius:8px;
+      background:rgba(0,0,0,.62);color:#fff;font-size:11px;font-weight:800;pointer-events:none;
+    }
+    #sinatok-rooms-panel .st-live-main-slot video~.st-live-slot-label{display:none}
+    #sinatok-rooms-panel .st-live-active .st-guest-grid{
+      display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;
+      grid-template-rows:repeat(2,minmax(0,1fr))!important;flex:0 0 24dvh!important;
+      height:24dvh!important;max-height:24dvh!important;min-height:132px!important;margin:6px 0!important;
+    }
+    #sinatok-rooms-panel .st-live-active .st-guest-seat{min-height:0!important;height:100%!important}
+    @media(max-height:650px){
+      #sinatok-rooms-panel .st-live-active .st-live-stage.st-live-dual-stage{flex-basis:24dvh!important;height:24dvh!important;max-height:24dvh!important;min-height:120px!important}
+      #sinatok-rooms-panel .st-live-active .st-guest-grid{flex-basis:20dvh!important;height:20dvh!important;max-height:20dvh!important;min-height:110px!important}
+    }
 
 
   `;
@@ -1058,16 +1089,21 @@ export function setupRoomsUI(client) {
     const isLocalPublisher = liveRoomRole === "host" && Boolean(local || isSameLocalParticipant);
     let target = null;
     if (isLocalPublisher) {
-      target = el("[data-live-stage]");
+      target = el("[data-live-host-stage]");
     } else {
       let seatNumber = null;
       try { seatNumber = Number(JSON.parse(participant?.metadata || "{}").seatNumber); } catch { /* invalid metadata */ }
       if (Number.isInteger(seatNumber) && seatNumber >= 1 && seatNumber <= 6) {
-        target = el("[data-live-guest-grid]")?.querySelector('[data-seat-number="' + seatNumber + '"]');
-        if (!target || target.dataset.participantId !== String(participant.identity)) return;
+        if (seatNumber === 1) {
+          target = el("[data-live-featured-guest]");
+        } else {
+          target = el("[data-live-guest-grid]")?.querySelector('[data-seat-number="' + seatNumber + '"]');
+        }
+        if (!target) return;
+        if (seatNumber !== 1 && target.dataset.participantId !== String(participant.identity)) return;
       } else if (liveRoomRole !== "host") {
-        // المضيف لا يحمل رقم مقعد؛ اعرض كاميرته في شاشة المضيف عند المشاهد والضيف.
-        target = el("[data-live-stage]");
+        // المضيف لا يحمل رقم مقعد؛ اعرض كاميرته في الشاشة الكبيرة الأولى.
+        target = el("[data-live-host-stage]");
       } else return;
     }
     if (!target) return;
