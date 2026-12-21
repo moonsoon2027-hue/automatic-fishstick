@@ -382,6 +382,27 @@ export function setupRoomsUI(client) {
     /* Live directory stays visible for viewers when no room is active. */
     #sinatok-rooms-panel .st-live-comments:not([hidden]){display:flex!important;flex-direction:column}
     #sinatok-rooms-panel .st-live-tools{z-index:100100!important}
+    /* Larger host video with six guest seats in two clear rows (3 + 3). */
+    #sinatok-rooms-panel .st-live-active .st-live-stage{
+      flex:0 0 40dvh!important;max-height:42dvh!important;min-height:190px!important;
+      grid-template-columns:repeat(3,minmax(0,1fr))!important;
+    }
+    #sinatok-rooms-panel .st-live-active .st-live-stage>video,
+    #sinatok-rooms-panel .st-live-active .st-live-tile[data-local-track="true"]{
+      height:40dvh!important;max-height:42dvh!important;min-height:190px!important;
+    }
+    #sinatok-rooms-panel .st-live-active .st-guest-grid{
+      flex:0 0 30dvh!important;max-height:30dvh!important;min-height:180px!important;
+      grid-template-columns:repeat(3,minmax(0,1fr))!important;
+      grid-template-rows:repeat(2,minmax(0,1fr))!important;
+      margin-top:6px!important;
+    }
+    @media(max-height:650px){
+      #sinatok-rooms-panel .st-live-active .st-live-stage{flex-basis:35dvh!important;max-height:36dvh!important;min-height:145px!important}
+      #sinatok-rooms-panel .st-live-active .st-live-stage>video,
+      #sinatok-rooms-panel .st-live-active .st-live-tile[data-local-track="true"]{height:35dvh!important;max-height:36dvh!important;min-height:145px!important}
+      #sinatok-rooms-panel .st-live-active .st-guest-grid{flex-basis:26dvh!important;max-height:26dvh!important;min-height:145px!important}
+    }
 
   `;
   document.head.append(style);
