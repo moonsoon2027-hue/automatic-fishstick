@@ -54,9 +54,10 @@ export function setupRoomsUI(client) {
         </form>
         <p class="st-room-status" role="status" data-live-status></p>
         <section class="st-live-active" data-live-active hidden>
-          <div class="st-live-topbar"><strong>🔴 SinaTok LIVE</strong><div class="st-live-quick-actions"><button type="button" class="st-live-share" data-live-share aria-label="مشاركة البث">↗</button><button type="button" class="st-live-request-toggle" data-live-requests-toggle hidden>👥 <span data-live-request-count>0</span></button><button type="button" class="st-live-gift-toggle" data-live-gift-toggle>🎁</button><button type="button" class="st-live-tools-toggle" data-live-tools-toggle aria-expanded="false">⋯</button><button type="button" class="st-live-end st-live-end-top" data-live-end hidden>إنهاء البث</button></div></div>
+          <div class="st-live-topbar"><strong>🔴 SinaTok LIVE</strong><div class="st-live-quick-actions"><button type="button" class="st-live-share" data-live-share aria-label="مشاركة البث">↗</button><button type="button" class="st-live-tools-toggle" data-live-tools-toggle aria-expanded="false">⋯</button><button type="button" class="st-live-end st-live-end-top" data-live-end hidden>إنهاء البث</button></div></div>
           <div class="st-live-stage st-live-dual-stage" data-live-stage><div class="st-live-main-slot" data-live-host-stage><span class="st-live-slot-label">المضيف</span></div><div class="st-live-main-slot st-live-featured-slot" data-live-featured-guest><span class="st-live-slot-label">الضيف الرئيسي</span></div></div>
           <div class="st-guest-grid" data-live-guest-grid aria-label="مقاعد الضيوف الستة"></div>
+          <div class="st-live-bottom-actions" aria-label="أدوات البث"><button type="button" class="st-live-request-toggle" data-live-requests-toggle hidden>👥 طلبات الصعود <span data-live-request-count>0</span></button><button type="button" class="st-live-gift-toggle" data-live-gift-toggle>🎁 الهدايا</button><button type="button" class="st-live-message-toggle" data-live-message-toggle>💬 الرسائل</button></div>
           <section class="st-live-comments" data-live-comments-panel aria-label="تعليقات البث المباشر">
             <div class="st-live-comments-head"><strong>💬 تعليقات البث</strong></div>
             <div class="st-live-comments-list" data-live-comments aria-live="polite"><p class="st-live-comments-empty">ابدأ أول تعليق في البث.</p></div>
@@ -553,6 +554,67 @@ export function setupRoomsUI(client) {
       #sinatok-rooms-panel .st-live-active[data-live-active]:not([hidden]){padding-top:calc(env(safe-area-inset-top) + 22px)!important}
       #sinatok-rooms-panel .st-live-active .st-live-stage.st-live-dual-stage{flex-basis:23dvh!important;height:23dvh!important;max-height:23dvh!important;min-height:118px!important}
       #sinatok-rooms-panel .st-live-active .st-guest-grid{flex-basis:20dvh!important;height:20dvh!important;max-height:20dvh!important;min-height:106px!important}
+    }
+
+
+    /* Keep the broadcast header visible and place requests, gifts and chat controls at the bottom. */
+    #sinatok-rooms-panel.st-live-screen-mode .st-live-active[data-live-active]:not([hidden]),
+    #sinatok-rooms-panel .st-live-active[data-live-active]:not([hidden]){
+      position:fixed!important;inset:0!important;z-index:99990!important;
+      width:100vw!important;height:100dvh!important;max-height:100dvh!important;
+      min-height:0!important;box-sizing:border-box!important;overflow:hidden!important;
+      display:flex!important;flex-direction:column!important;
+      padding:calc(env(safe-area-inset-top) + 6px) 10px calc(env(safe-area-inset-bottom) + 8px)!important;
+      gap:6px!important;background:radial-gradient(circle at 50% 0%,#163342,#07111a 58%)!important;
+    }
+    #sinatok-rooms-panel .st-live-topbar{
+      display:flex!important;visibility:visible!important;opacity:1!important;
+      flex:0 0 42px!important;min-height:42px!important;position:relative!important;
+      z-index:4!important;padding:2px 5px 6px!important;
+    }
+    #sinatok-rooms-panel .st-live-stage.st-live-dual-stage{
+      flex:0 0 24dvh!important;height:24dvh!important;max-height:24dvh!important;min-height:118px!important;
+    }
+    #sinatok-rooms-panel .st-live-active .st-guest-grid{
+      flex:0 0 22dvh!important;height:22dvh!important;max-height:22dvh!important;min-height:108px!important;
+    }
+    #sinatok-rooms-panel .st-live-bottom-actions{
+      flex:0 0 42px!important;min-height:42px!important;display:flex!important;
+      align-items:center!important;justify-content:space-around!important;gap:8px!important;
+      width:100%!important;margin:2px 0 0!important;padding:3px!important;
+      border-top:1px solid rgba(32,229,223,.16)!important;
+    }
+    #sinatok-rooms-panel .st-live-bottom-actions button{
+      flex:1 1 0!important;min-width:0!important;height:38px!important;min-height:38px!important;
+      border:1px solid rgba(32,229,223,.45)!important;border-radius:22px!important;
+      background:#142b37!important;color:#fff!important;font-size:12px!important;font-weight:800!important;
+      white-space:nowrap!important;
+    }
+    #sinatok-rooms-panel .st-live-bottom-actions .st-live-gift-toggle{
+      border-color:#f5ce62!important;background:linear-gradient(145deg,#382b12,#171b20)!important;color:#ffe28a!important;
+    }
+    #sinatok-rooms-panel .st-live-bottom-actions .st-live-request-toggle{position:relative!important}
+    #sinatok-rooms-panel .st-live-comments{
+      flex:1 1 0!important;min-height:70px!important;max-height:none!important;
+      display:flex!important;flex-direction:column!important;justify-content:flex-end!important;
+      margin:0!important;padding:3px 2px 0!important;overflow:hidden!important;
+    }
+    #sinatok-rooms-panel .st-live-comments-list{
+      flex:1 1 auto!important;min-height:0!important;height:auto!important;max-height:none!important;
+      overflow-y:auto!important;justify-content:flex-end!important;
+    }
+    #sinatok-rooms-panel .st-live-comment-form{
+      flex:0 0 44px!important;min-height:44px!important;margin:4px 0 0!important;
+      padding-bottom:env(safe-area-inset-bottom)!important;
+    }
+    #sinatok-rooms-panel .st-live-comment-form input{height:42px!important;border-radius:24px!important}
+    #sinatok-rooms-panel .st-live-comment-form button{height:42px!important;border-radius:24px!important}
+    #sinatok-rooms-panel .st-live-end-top{background:#c92f43!important;color:#fff!important;border-color:#ff7885!important}
+    @media(max-height:700px){
+      #sinatok-rooms-panel .st-live-stage.st-live-dual-stage{flex-basis:22dvh!important;height:22dvh!important;max-height:22dvh!important;min-height:108px!important}
+      #sinatok-rooms-panel .st-live-active .st-guest-grid{flex-basis:20dvh!important;height:20dvh!important;max-height:20dvh!important;min-height:98px!important}
+      #sinatok-rooms-panel .st-live-bottom-actions{flex-basis:38px!important;min-height:38px!important}
+      #sinatok-rooms-panel .st-live-bottom-actions button{height:34px!important;min-height:34px!important}
     }
 
 
@@ -2036,6 +2098,10 @@ export function setupRoomsUI(client) {
     }
   });
 
+  el("[data-live-message-toggle]").addEventListener("click", () => {
+    const input = el("[data-live-comment-form]")?.elements?.comment;
+    input?.focus();
+  });
   el("[data-live-gift-toggle]").addEventListener("click", () => {
     const giftPanel = el("[data-live-gift-panel]");
     if (giftPanel) giftPanel.hidden = !giftPanel.hidden;
