@@ -1994,7 +1994,18 @@ export function setupRoomsUI(client) {
       });
     });
     el("[data-live-active]").hidden = false;
-    el("[data-live-comments-panel]").hidden = false;
+    const liveCommentsPanel = el("[data-live-comments-panel]");
+    const liveCommentForm = el("[data-live-comment-form]");
+    if (liveCommentsPanel) {
+      liveCommentsPanel.hidden = false;
+      liveCommentsPanel.style.setProperty("display", "flex", "important");
+      liveCommentsPanel.style.setProperty("visibility", "visible", "important");
+    }
+    if (liveCommentForm) {
+      liveCommentForm.hidden = false;
+      liveCommentForm.style.setProperty("display", "flex", "important");
+      liveCommentForm.style.setProperty("visibility", "visible", "important");
+    }
     el("[data-live-comments]").replaceChildren();
     el("[data-live-end]").hidden = data.role !== "host";
     el("[data-live-leave]").hidden = data.role === "host";
@@ -2240,6 +2251,7 @@ export function setupRoomsUI(client) {
     }
     const input = form?.elements?.comment;
     input?.focus();
+    comments?.scrollIntoView?.({ behavior: "smooth", block: "nearest" });
   });
   el("[data-live-gift-toggle]").addEventListener("click", () => {
     const giftPanel = el("[data-live-gift-panel]");
