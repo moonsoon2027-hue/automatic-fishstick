@@ -368,6 +368,9 @@ export function setupRoomsUI(client) {
       overflow:visible!important;display:flex;flex-direction:column;gap:8px;
     }
     #sinatok-rooms-panel .st-live-active .st-live-stage{flex:0 0 34dvh;max-height:38dvh}
+    /* Keep the Android dock above the live canvas; reserve its full height. */
+    .nav{z-index:100050!important;visibility:visible!important;display:flex!important}
+    #sinatok-rooms-panel .st-live-active[data-live-active]:not([hidden]){bottom:82px!important;height:calc(100dvh - 82px)!important;max-height:calc(100dvh - 82px)!important}
     #sinatok-rooms-panel .st-live-active .st-guest-grid{flex:1 1 auto;max-height:26dvh}
     @media(min-width:700px){
       #sinatok-rooms-panel [data-room-view="live"]:not([hidden]){display:flex;justify-content:center}
@@ -1044,9 +1047,13 @@ export function setupRoomsUI(client) {
     } else {
       let seatNumber = null;
       try { seatNumber = Number(JSON.parse(participant?.metadata || "{}").seatNumber); } catch { /* invalid metadata */ }
-      if (!Number.isInteger(seatNumber) || seatNumber < 1 || seatNumber > 6) return;
-      target = el("[data-live-guest-grid]")?.querySelector('[data-seat-number="' + seatNumber + '"]');
-      if (!target || target.dataset.participantId !== String(participant.identity)) return;
+      if (Number.isInteger(seatNumber) && seatNumber >= 1 && seatNumber <= 6) {
+        target = el("[data-live-guest-grid]")?.querySelector('[data-seat-number="' + seatNumber + '"]');
+        if (!target || target.dataset.participantId !== String(participant.identity)) return;
+      } else if (liveRoomRole !== "host") {
+        // المضيف لا يحمل رقم مقعد؛ اعرض كاميرته في شاشة المضيف عند المشاهد والضيف.
+        target = el("[data-live-stage]");
+      } else return;
     }
     if (!target) return;
     const trackSid = track.sid || "";
@@ -1077,6 +1084,36 @@ export function setupRoomsUI(client) {
     media.addEventListener("canplay", tryPlay, { once: true });
     tryPlay();
   }
+
+  function attachLiveAudio(track, participant) {
+    if (!track || String(track.kind).toLowerCase() !== "audio" || !participant) return;
+    if (liveRoom?.localParticipant?.identity === participant.identity) return;
+    const active = el("[data-live-active]");
+    if (!active) return;
+    const sid = track.sid || "";
+    if (sid && [...active.querySelectorAll("audio")].some(node => node.dataset.trackSid === sid)) return;
+    const audio = track.attach();
+    audio.autoplay = true;
+    audio.muted = false;
+    audio.volume = 1;
+    audio.playsInline = true;
+    audio.style.cssText = "position:absolute;width:1px;height:1px;opacity:0;pointer-events:none";
+    if (sid) audio.dataset.trackSid = sid;
+    audio.dataset.participantId = String(participant.identity || "");
+    active.append(audio);
+    const play = () => { const result = audio.play?.(); if (result?.catch) result.catch(() => {}); };
+    audio.addEventListener("canplay", play, { once:true });
+    play();
+  }
+
+  // بعض متصفحات أندرويد تؤخر الصوت التلقائي حتى أول لمسة؛ أعد المحاولة تلقائيًا عندها.
+  document.addEventListener("pointerdown", () => {
+    el("[data-live-active]")?.querySelectorAll("audio").forEach(audio => {
+      audio.muted = false;
+      const result = audio.play?.();
+      if (result?.catch) result.catch(() => {});
+    });
+  }, true);
 
   function renderGuestSeats(room = liveRoom) {
     const grid = el("[data-live-guest-grid]");
@@ -1363,7 +1400,7 @@ export function setupRoomsUI(client) {
   async function refreshGuestRequests() {
     if (!liveRoomId || liveRoomRole !== "host") return;
     const box = el("[data-live-requests]");
-    box.textContent = "جارٍ تحميل الطلبات...";
+    // لا تعرض رسالة انتظار داخل لوحة الطلبات أثناء التحديث الدوري؛ اتركها هادئة.
     try {
       const data = await liveRequest({ action: "guest_requests", roomId: liveRoomId });
       box.replaceChildren();
@@ -1378,10 +1415,7 @@ export function setupRoomsUI(client) {
         requestToggle?.classList.remove("has-pending");
         requestToggle?.setAttribute("aria-label", "طلبات الضيوف");
       }
-      if (!data.requests?.length) {
-        box.textContent = "لا توجد طلبات انضمام حاليًا.";
-        return;
-      }
+      if (!data.requests?.length) return;
       data.requests.forEach(request => {
         const row = document.createElement("div");
         row.className = "st-live-request";
@@ -1554,7 +1588,8 @@ export function setupRoomsUI(client) {
     }
     room.on(RoomEvent.TrackSubscribed, (track, _publication, participant) => {
       renderGuestSeats(room);
-      attachLiveTrack(track, participant, false);
+      if (String(track.kind).toLowerCase() === "audio") attachLiveAudio(track, participant);
+      else attachLiveTrack(track, participant, false);
       refreshLiveGiftRecipients();
     });
     room.on(RoomEvent.ParticipantConnected, () => { renderGuestSeats(room); loadLiveParticipantNames(room); refreshLiveGiftRecipients(); refreshLiveAdminPanel(); if (liveRoomRole === "host") refreshModeratorPanel(); });
@@ -1574,7 +1609,10 @@ export function setupRoomsUI(client) {
     room.on(RoomEvent.TrackUnmuted, () => { renderGuestSeats(room); refreshLiveAdminPanel(); });
     if (RoomEvent.ParticipantPermissionsChanged) room.on(RoomEvent.ParticipantPermissionsChanged, () => renderGuestSeats(room));
     room.on(RoomEvent.TrackUnsubscribed, track => {
-      track.detach().forEach(element => element.closest(".st-live-tile")?.remove());
+      track.detach().forEach(element => {
+        if (element.tagName === "AUDIO") element.remove();
+        else element.closest(".st-live-tile")?.remove();
+      });
     });
     room.on(RoomEvent.Disconnected, () => {
       if (liveRoom === room) {
@@ -1612,7 +1650,10 @@ export function setupRoomsUI(client) {
     renderGuestSeats(room);
     room.remoteParticipants.forEach(participant => {
       participant.trackPublications.forEach(publication => {
-        if (publication.isSubscribed && publication.track) attachLiveTrack(publication.track, participant, false);
+        if (publication.isSubscribed && publication.track) {
+          if (String(publication.kind).toLowerCase() === "audio") attachLiveAudio(publication.track, participant);
+          else attachLiveTrack(publication.track, participant, false);
+        }
       });
     });
     el("[data-live-active]").hidden = false;
