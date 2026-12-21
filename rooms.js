@@ -901,7 +901,7 @@ export function setupRoomsUI(client) {
     active.style.setProperty("--sinatok-keyboard-inset", `${Math.round(keyboardInset)}px`);
     // Do not infer keyboard state from viewport height: Android WebView may resize
     // innerHeight and visualViewport together, producing a zero inset.
-    const composerFocused = document.activeElement?.matches?.('[data-live-comment-form] input[name="comment"]');
+    const composerFocused = !!document.activeElement?.matches?.('input[name="comment"]') && !!document.activeElement?.closest?.('[data-live-comment-form]');
     active.classList.toggle("st-live-keyboard-open", !!composerFocused);
   };
   window.addEventListener("resize", syncLiveKeyboardDock, { passive: true });
