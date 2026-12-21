@@ -54,31 +54,26 @@ export function setupRoomsUI(client) {
         </form>
         <p class="st-room-status" role="status" data-live-status></p>
         <section class="st-live-active" data-live-active hidden>
-          <div class="st-live-topbar"><strong>🔴 SinaTok LIVE</strong><button type="button" class="st-live-share" data-live-share>📤 مشاركة البث</button><button type="button" class="st-live-request-toggle" data-live-requests-toggle hidden>👥 <span data-live-request-count>0</span></button><button type="button" class="st-live-gift-toggle" data-live-gift-toggle>🎁 الهدايا</button></div>
+          <div class="st-live-topbar"><strong>🔴 SinaTok LIVE</strong><div class="st-live-quick-actions"><button type="button" class="st-live-share" data-live-share aria-label="مشاركة البث">↗</button><button type="button" class="st-live-comment-toggle" data-live-comment-toggle aria-label="التعليقات">💬</button><button type="button" class="st-live-request-toggle" data-live-requests-toggle hidden>👥 <span data-live-request-count>0</span></button><button type="button" class="st-live-gift-toggle" data-live-gift-toggle>🎁</button><button type="button" class="st-live-tools-toggle" data-live-tools-toggle aria-expanded="false">⋯</button></div></div>
           <div class="st-live-stage" data-live-stage></div>
           <div class="st-guest-grid" data-live-guest-grid aria-label="مقاعد الضيوف الستة"></div>
           <section class="st-live-comments" data-live-comments-panel hidden aria-label="تعليقات البث المباشر">
-            <div class="st-live-comments-head"><strong>💬 تعليقات البث</strong><span>مباشر</span></div>
+            <div class="st-live-comments-head"><strong>💬 التعليقات</strong><button type="button" data-live-comment-close aria-label="إغلاق التعليقات">✕</button></div>
             <div class="st-live-comments-list" data-live-comments aria-live="polite"><p class="st-live-comments-empty">ابدأ أول تعليق في البث.</p></div>
-            <form class="st-live-comment-form" data-live-comment-form>
-              <input name="comment" maxlength="240" autocomplete="off" placeholder="اكتب تعليقك..." aria-label="اكتب تعليقك" required>
-              <button type="submit">إرسال</button>
-            </form>
+            <form class="st-live-comment-form" data-live-comment-form><input name="comment" maxlength="240" autocomplete="off" placeholder="اكتب تعليقك..." aria-label="اكتب تعليقك" required><button type="submit">إرسال</button></form>
           </section>
-          <section class="st-live-admin-panel" data-live-admin-panel hidden>
-            <h4>🛡️ لوحة إدارة الضيوف</h4>
-            <select data-live-admin-target aria-label="اختار الضيف"><option value="">اختار ضيفًا للإدارة</option></select>
-            <div class="st-live-admin-actions" data-live-admin-actions></div>
-          </section>
-          <div class="st-live-self-controls" data-live-self-controls hidden><strong>تحكمك الشخصي</strong><button type="button" data-self-camera>إيقاف الكاميرا</button><button type="button" data-self-mic>كتم الميكروفون</button></div>
-          <section class="st-live-moderator-panel" data-live-moderator-panel hidden><h4>إدارة مشرفي البث</h4><div data-live-moderator-list></div></section>
-          <button type="button" class="st-live-seat-action" data-live-request-seat hidden>＋ اطلب الانضمام كضيف</button>
-          <button type="button" class="st-live-seat-action" data-live-check-seat hidden>تحديث حالة المقعد</button>
-          <button type="button" class="st-live-seat-action" data-live-refresh-requests hidden>طلبات انضمام الضيوف ↻</button>
-          <div class="st-live-requests" data-live-requests></div>
-          <p class="st-live-role" data-live-role></p>
-          <button type="button" class="st-live-end" data-live-end hidden>إنهاء البث</button>
-          <button type="button" class="st-live-leave" data-live-leave>مغادرة البث</button>
+          <div class="st-live-tools" data-live-tools hidden>
+            <section class="st-live-admin-panel" data-live-admin-panel hidden><h4>🛡️ إدارة الضيوف</h4><select data-live-admin-target aria-label="اختار الضيف"><option value="">اختار ضيفًا للإدارة</option></select><div class="st-live-admin-actions" data-live-admin-actions></div></section>
+            <div class="st-live-self-controls" data-live-self-controls hidden><strong>تحكمي</strong><button type="button" data-self-camera>إيقاف الكاميرا</button><button type="button" data-self-mic>كتم الميكروفون</button></div>
+            <section class="st-live-moderator-panel" data-live-moderator-panel hidden><h4>إدارة المشرفين</h4><div data-live-moderator-list></div></section>
+            <button type="button" class="st-live-seat-action" data-live-request-seat hidden>＋ اطلب الانضمام كضيف</button>
+            <button type="button" class="st-live-seat-action" data-live-check-seat hidden>تحديث حالة المقعد</button>
+            <button type="button" class="st-live-seat-action" data-live-refresh-requests hidden>تحديث الطلبات ↻</button>
+            <div class="st-live-requests" data-live-requests hidden></div>
+            <p class="st-live-role" data-live-role></p>
+            <button type="button" class="st-live-end" data-live-end hidden>إنهاء البث</button>
+            <button type="button" class="st-live-leave" data-live-leave>مغادرة البث</button>
+          </div>
         </section>
         <div class="st-live-list-head">
           <h3>البثوث المباشرة الآن</h3>
@@ -299,6 +294,34 @@ export function setupRoomsUI(client) {
     .st-live-requests:not(:empty){border-color:rgba(32,229,223,.6);box-shadow:0 16px 55px rgba(0,0,0,.8),0 0 24px rgba(32,229,223,.12)}
     @media(max-width:380px){.st-live-topbar strong{font-size:13px}.st-live-topbar button{padding-inline:8px}.st-live-gift-toggle{font-size:11px}}
 
+
+    /* Compact one-screen live controls and chat drawer */
+    #sinatok-rooms-panel [data-room-view="live"]:not([hidden]){overflow:hidden!important;overscroll-behavior:none!important;padding:calc(5px + env(safe-area-inset-top)) 7px calc(5px + env(safe-area-inset-bottom))!important}
+    #sinatok-rooms-panel [data-room-view="live"] .st-live-card{height:100%;min-height:0!important;max-height:100%;padding:6px!important;gap:5px!important;overflow:hidden!important}
+    #sinatok-rooms-panel .st-live-active[data-live-active]:not([hidden]){min-height:0!important;max-height:100%!important;overflow:hidden!important;gap:5px!important;padding:3px 1px!important}
+    #sinatok-rooms-panel .st-live-topbar{display:flex;align-items:center;justify-content:space-between;gap:5px;padding:3px!important;min-height:38px}
+    #sinatok-rooms-panel .st-live-topbar strong{font-size:12px!important}
+    #sinatok-rooms-panel .st-live-quick-actions{display:flex;align-items:center;gap:5px}
+    #sinatok-rooms-panel .st-live-quick-actions button{min-width:34px;height:32px;padding:4px 8px;border-radius:9px;font-weight:900}
+    #sinatok-rooms-panel .st-live-comment-toggle,#sinatok-rooms-panel .st-live-tools-toggle{background:#172b39;color:#fff;border:1px solid rgba(32,229,223,.45)}
+    #sinatok-rooms-panel .st-live-stage{flex:0 0 23dvh!important;max-height:23dvh!important;min-height:90px!important}
+    #sinatok-rooms-panel .st-live-stage>video{height:23dvh!important;max-height:23dvh!important;min-height:90px!important}
+    #sinatok-rooms-panel .st-live-tile[data-local-track="true"]{height:23dvh!important;min-height:90px!important}
+    #sinatok-rooms-panel .st-guest-grid{flex:0 0 auto!important;max-height:24dvh!important;overflow:hidden!important}
+    #sinatok-rooms-panel .st-live-comments{position:absolute;z-index:100;left:8px;right:8px;bottom:55px;margin:0!important;padding:7px!important;border-radius:12px;box-shadow:0 12px 35px #000;background:#0b1822}
+    #sinatok-rooms-panel .st-live-comments-list{height:90px;min-height:55px;max-height:90px;padding:3px!important}
+    #sinatok-rooms-panel .st-live-comments-head{margin:0 0 4px}
+    #sinatok-rooms-panel .st-live-comments-head button{background:transparent;color:#fff;border:0;padding:3px 8px}
+    #sinatok-rooms-panel .st-live-comment-form{margin-top:5px}
+    #sinatok-rooms-panel .st-live-comment-form input{height:34px}
+    #sinatok-rooms-panel .st-live-comment-form button{min-height:34px}
+    #sinatok-rooms-panel .st-live-tools{position:absolute;z-index:110;left:8px;right:8px;bottom:52px;max-height:48dvh;overflow:auto;padding:9px;border:1px solid rgba(32,229,223,.35);border-radius:13px;background:#091722;box-shadow:0 14px 40px #000;text-align:right}
+    #sinatok-rooms-panel .st-live-tools[hidden],#sinatok-rooms-panel .st-live-comments[hidden]{display:none!important}
+    #sinatok-rooms-panel .st-live-requests:not([hidden]){display:block;max-height:24dvh;overflow:auto}
+    #sinatok-rooms-panel .st-live-requests[hidden]{display:none!important}
+    #sinatok-rooms-panel .st-live-tools>*{margin:5px 0!important}
+    #sinatok-rooms-panel .st-live-list-head,#sinatok-rooms-panel [data-live-list]{display:none!important}
+    @media(max-height:650px){#sinatok-rooms-panel .st-live-stage,#sinatok-rooms-panel .st-live-stage>video,#sinatok-rooms-panel .st-live-tile[data-local-track="true"]{height:20dvh!important;max-height:20dvh!important}#sinatok-rooms-panel .st-guest-grid{max-height:21dvh!important}}
 
     /* Unified live screen: same full-screen canvas before and during a broadcast */
     #sinatok-rooms-panel [data-room-view="live"]:not([hidden]){
@@ -1298,6 +1321,13 @@ export function setupRoomsUI(client) {
       const requestCount = el("[data-live-request-count]");
       if (requestToggle) requestToggle.hidden = liveRoomRole !== "host";
       if (requestCount) requestCount.textContent = String(data.requests?.length || 0);
+      if (box.hidden && data.requests?.length) {
+        requestToggle?.classList.add("has-pending");
+        requestToggle?.setAttribute("aria-label", "طلبات ضيوف جديدة: " + data.requests.length);
+      } else {
+        requestToggle?.classList.remove("has-pending");
+        requestToggle?.setAttribute("aria-label", "طلبات الضيوف");
+      }
       if (!data.requests?.length) {
         box.textContent = "لا توجد طلبات انضمام حاليًا.";
         return;
@@ -1562,6 +1592,29 @@ export function setupRoomsUI(client) {
     }
     liveStatus(data.role === "host" ? "البث بدأ. لديك ٦ مقاعد للضيوف." : data.role === "guest" ? "انضممت كضيف. يمكنك التحكم في الكاميرا والميكروفون." : data.role === "moderator" ? "انضممت كمشرف. يمكنك إدارة صوت وكاميرا الضيوف." : "تم الاتصال بالبث المباشر.");
   }
+
+  // Compact floating controls: comments and secondary live tools open only on demand.
+  el("[data-live-comment-toggle]").addEventListener("click", () => {
+    const comments = el("[data-live-comments-panel]");
+    const tools = el("[data-live-tools]");
+    if (tools) tools.hidden = true;
+    comments.hidden = !comments.hidden;
+    if (!comments.hidden) el('[data-live-comment-form] input[name="comment"]')?.focus();
+  });
+  el("[data-live-comment-close]").addEventListener("click", () => { el("[data-live-comments-panel]").hidden = true; });
+  el("[data-live-tools-toggle]").addEventListener("click", event => {
+    const tools = el("[data-live-tools]");
+    const opening = tools.hidden;
+    tools.hidden = !opening;
+    el("[data-live-comments-panel]").hidden = true;
+    event.currentTarget.setAttribute("aria-expanded", String(opening));
+  });
+  el("[data-live-requests-toggle]").addEventListener("click", async () => {
+    const box = el("[data-live-requests]");
+    box.hidden = !box.hidden;
+    if (!box.hidden) await refreshGuestRequests();
+  });
+  el("[data-live-refresh-requests]").addEventListener("click", () => refreshGuestRequests());
 
   async function loadLiveRooms() {
     const list = el("[data-live-list]");
