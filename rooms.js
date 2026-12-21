@@ -884,6 +884,72 @@ export function setupRoomsUI(client) {
       height:42px!important;min-height:42px!important;margin:0!important;
       align-items:center!important;justify-content:center!important;
     }
+
+    /* SINATOK: compact TikTok-style live controls dock at the bottom. */
+    #sinatok-rooms-panel .st-live-active{
+      padding-bottom:54px!important;
+      box-sizing:border-box!important;
+    }
+    #sinatok-rooms-panel .st-live-active .st-live-bottom-actions{
+      position:fixed!important;
+      left:8px!important;right:8px!important;
+      bottom:calc(var(--sinatok-keyboard-inset,0px) + env(safe-area-inset-bottom,0px) + 4px)!important;
+      top:auto!important;
+      z-index:100250!important;
+      display:flex!important;flex-flow:row nowrap!important;
+      align-items:center!important;justify-content:space-around!important;
+      gap:5px!important;
+      width:auto!important;height:44px!important;min-height:44px!important;
+      margin:0!important;padding:4px 6px!important;
+      overflow:visible!important;
+      visibility:visible!important;opacity:1!important;
+      background:rgba(5,15,23,.98)!important;
+      border:1px solid rgba(32,229,223,.48)!important;
+      border-radius:15px!important;
+      box-shadow:0 5px 22px rgba(0,0,0,.62)!important;
+      flex-wrap:nowrap!important;
+    }
+    #sinatok-rooms-panel .st-live-active .st-live-bottom-actions>*{
+      display:inline-flex!important;visibility:visible!important;opacity:1!important;
+      flex:0 1 auto!important;min-width:0!important;
+      align-items:center!important;justify-content:center!important;
+    }
+    #sinatok-rooms-panel .st-live-active .st-live-bottom-actions .st-live-self-controls-bottom:not([hidden]){
+      display:flex!important;flex:0 0 auto!important;
+      width:auto!important;height:34px!important;min-height:34px!important;
+      gap:4px!important;margin:0!important;padding:0!important;
+    }
+    #sinatok-rooms-panel .st-live-active .st-live-bottom-actions .st-live-self-controls-bottom button,
+    #sinatok-rooms-panel .st-live-active .st-live-bottom-actions>button{
+      display:inline-flex!important;flex:0 1 auto!important;
+      width:auto!important;min-width:32px!important;
+      height:34px!important;min-height:34px!important;
+      margin:0!important;padding:0 8px!important;
+      align-items:center!important;justify-content:center!important;
+      white-space:nowrap!important;font-size:13px!important;
+    }
+    #sinatok-rooms-panel .st-live-active .st-live-bottom-actions .st-live-self-controls-bottom button{
+      flex:0 0 32px!important;width:32px!important;min-width:32px!important;
+      padding:0!important;border-radius:50%!important;
+    }
+    #sinatok-rooms-panel .st-live-active .st-live-bottom-actions .st-live-admin-toggle{
+      flex:0 0 32px!important;width:32px!important;min-width:32px!important;
+      padding:0!important;border-radius:50%!important;
+    }
+    #sinatok-rooms-panel .st-live-active .st-live-bottom-actions .st-live-gift-toggle,
+    #sinatok-rooms-panel .st-live-active .st-live-bottom-actions .st-live-message-toggle{
+      flex:0 0 38px!important;width:38px!important;min-width:38px!important;
+      padding:0!important;border-radius:50%!important;
+    }
+    #sinatok-rooms-panel .st-live-active .st-live-comments:not([hidden]){
+      flex:0 0 auto!important;min-height:0!important;max-height:155px!important;
+      margin-bottom:5px!important;
+    }
+    @media(max-width:380px){
+      #sinatok-rooms-panel .st-live-active .st-live-bottom-actions{left:4px!important;right:4px!important;gap:2px!important;padding:3px!important}
+      #sinatok-rooms-panel .st-live-active .st-live-bottom-actions>button{padding:0 5px!important;min-width:28px!important}
+    }
+
   `;
   document.head.append(style);
 
