@@ -1006,6 +1006,13 @@ export function setupRoomsUI(client) {
   const syncLiveKeyboardDock = () => {
     const active = el("[data-live-active]");
     if (!active) return;
+    // Re-assert self controls while the live composer receives focus. Some Android
+    // WebViews re-render/restore hidden state when the keyboard opens; keep the
+    // camera and microphone dock available to the host and accepted guests.
+    const selfControls = el("[data-live-self-controls]");
+    if (selfControls && (liveRoomRole === "host" || liveRoomRole === "guest")) {
+      selfControls.hidden = false;
+    }
     const viewport = window.visualViewport;
     const keyboardInset = viewport
       ? Math.max(0, window.innerHeight - viewport.height - viewport.offsetTop)
