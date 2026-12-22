@@ -1103,6 +1103,9 @@ export function setupRoomsUI(client) {
     liveActionDock.style.setProperty("display", visible ? "flex" : "none", "important");
     liveActionDock.style.setProperty("visibility", visible ? "visible" : "hidden", "important");
     liveActionDock.style.setProperty("pointer-events", visible ? "auto" : "none", "important");
+    // Recalculate after the body-mounted dock becomes visible. Android WebView
+    // may not emit a resize event when the live screen first opens.
+    if (visible) requestAnimationFrame(() => requestAnimationFrame(syncLiveKeyboardDock));
   };
 
   // Android WebView may leave sticky children behind the on-screen keyboard.
@@ -1221,7 +1224,11 @@ export function setupRoomsUI(client) {
       view.hidden = view.dataset.roomView !== tab;
     });
     if (tab === "chat") loadRooms();
-    if (tab === "live") loadLiveRooms();
+    if (tab === "live") {
+      // Measure the visible main navigation after live-screen layout is applied.
+      requestAnimationFrame(() => requestAnimationFrame(syncLiveKeyboardDock));
+      loadLiveRooms();
+    }
     if (tab === "live" && liveRoom && localCameraOn) window.setTimeout(() => resumeLiveCameraIfNeeded(), 350);
     if (tab === "live" && activeRoom) closeRoom();
   }
