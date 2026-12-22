@@ -996,6 +996,51 @@ export function setupRoomsUI(client) {
       min-width:0!important;height:38px!important;min-height:38px!important;
     }
 
+    /* Final dock rule: anchor controls to the live screen, not the keyboard's
+       fixed-position layer. This keeps every action button visible while typing. */
+    #sinatok-rooms-panel .st-live-active .st-live-bottom-actions{
+      position:absolute!important;
+      left:8px!important;right:8px!important;
+      top:auto!important;
+      bottom:calc(var(--sinatok-keyboard-inset,0px) + env(safe-area-inset-bottom,0px) + 8px)!important;
+      z-index:100300!important;
+      display:flex!important;flex-flow:row nowrap!important;
+      align-items:center!important;justify-content:space-around!important;
+      width:auto!important;height:46px!important;min-height:46px!important;
+      margin:0!important;padding:5px!important;gap:5px!important;
+      overflow:visible!important;visibility:visible!important;opacity:1!important;
+      pointer-events:auto!important;
+      background:rgba(5,15,23,.99)!important;
+      border:1px solid rgba(32,229,223,.55)!important;
+      border-radius:14px!important;
+      box-shadow:0 5px 24px rgba(0,0,0,.75)!important;
+    }
+    #sinatok-rooms-panel .st-live-active .st-live-bottom-actions>*{
+      display:inline-flex!important;visibility:visible!important;opacity:1!important;
+      pointer-events:auto!important;flex:0 1 auto!important;min-width:0!important;
+      align-items:center!important;justify-content:center!important;
+    }
+    #sinatok-rooms-panel .st-live-active .st-live-bottom-actions .st-live-self-controls-bottom:not([hidden]){
+      display:flex!important;flex:0 0 auto!important;width:auto!important;
+      height:34px!important;min-height:34px!important;margin:0!important;padding:0!important;
+    }
+    #sinatok-rooms-panel .st-live-active .st-live-bottom-actions .st-live-self-controls-bottom[hidden]{
+      display:none!important;
+    }
+    #sinatok-rooms-panel .st-live-active .st-live-bottom-actions>button{
+      display:inline-flex!important;flex:0 0 38px!important;
+      width:38px!important;min-width:38px!important;height:36px!important;min-height:36px!important;
+      padding:0!important;border-radius:50%!important;
+    }
+    #sinatok-rooms-panel .st-live-active .st-live-bottom-actions .st-live-self-controls-bottom button{
+      display:inline-flex!important;flex:0 0 32px!important;
+      width:32px!important;min-width:32px!important;height:32px!important;min-height:32px!important;
+      padding:0!important;border-radius:50%!important;
+    }
+    #sinatok-rooms-panel .st-live-active [data-live-comments-panel]:not([hidden]){
+      bottom:calc(58px + var(--sinatok-keyboard-inset,0px))!important;
+    }
+
   `;
   document.head.append(style);
 
@@ -1014,13 +1059,14 @@ export function setupRoomsUI(client) {
       selfControls.hidden = false;
     }
     const viewport = window.visualViewport;
-    const keyboardInset = viewport
-      ? Math.max(0, window.innerHeight - viewport.height - viewport.offsetTop)
-      : 0;
-    active.style.setProperty("--sinatok-keyboard-inset", `${Math.round(keyboardInset)}px`);
-    // Do not infer keyboard state from viewport height: Android WebView may resize
-    // innerHeight and visualViewport together, producing a zero inset.
     const composerFocused = !!document.activeElement?.matches?.('input[name="comment"]') && !!document.activeElement?.closest?.('[data-live-comment-form]');
+    // Measure keyboard overlap against the live screen itself. Android WebView may
+    // resize innerHeight and visualViewport together, so innerHeight - viewport.height
+    // can incorrectly become zero while the keyboard still covers the bottom dock.
+    const activeBottom = active.getBoundingClientRect().bottom;
+    const visibleBottom = viewport ? viewport.offsetTop + viewport.height : window.innerHeight;
+    const keyboardInset = composerFocused ? Math.max(0, activeBottom - visibleBottom) : 0;
+    active.style.setProperty("--sinatok-keyboard-inset", `${Math.round(keyboardInset)}px`);
     active.classList.toggle("st-live-keyboard-open", !!composerFocused);
   };
   window.addEventListener("resize", syncLiveKeyboardDock, { passive: true });
