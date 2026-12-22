@@ -950,6 +950,20 @@ export function setupRoomsUI(client) {
       #sinatok-rooms-panel .st-live-active .st-live-bottom-actions>button{padding:0 5px!important;min-width:28px!important}
     }
 
+    /* Final Android fix: when chat has focus, place the fixed dock ABOVE the keyboard.
+       This must come after older keyboard rules that incorrectly reset bottom to 5px. */
+    #sinatok-rooms-panel .st-live-active.st-live-keyboard-open .st-live-bottom-actions{
+      position:fixed!important;
+      left:8px!important;right:8px!important;
+      top:auto!important;
+      bottom:calc(var(--sinatok-keyboard-inset,0px) + env(safe-area-inset-bottom,0px) + 8px)!important;
+      z-index:100300!important;
+      display:flex!important;visibility:visible!important;opacity:1!important;
+      pointer-events:auto!important;
+    }
+    #sinatok-rooms-panel .st-live-active.st-live-keyboard-open .st-live-bottom-actions .st-live-self-controls-bottom:not([hidden]){
+      display:flex!important;visibility:visible!important;opacity:1!important;
+    }
 
     /* Messages float above the dock instead of resizing/pushing the live stage. */
     #sinatok-rooms-panel .st-live-active{
