@@ -1094,6 +1094,17 @@ export function setupRoomsUI(client) {
 
   const el = selector => panel.querySelector(selector) || document.querySelector(selector);
 
+  // Explicitly control the body-mounted dock; do not rely on CSS class timing
+  // alone in Android WebView.
+  const setLiveActionDockVisible = visible => {
+    document.body.classList.toggle("st-live-dock-active", !!visible);
+    if (!liveActionDock) return;
+    liveActionDock.hidden = false;
+    liveActionDock.style.setProperty("display", visible ? "flex" : "none", "important");
+    liveActionDock.style.setProperty("visibility", visible ? "visible" : "hidden", "important");
+    liveActionDock.style.setProperty("pointer-events", visible ? "auto" : "none", "important");
+  };
+
   // Android WebView may leave sticky children behind the on-screen keyboard.
   // Track the visual viewport and pin the live action dock above the keyboard.
   const syncLiveKeyboardDock = () => {
@@ -2403,7 +2414,7 @@ export function setupRoomsUI(client) {
         localMicrophoneOn = false;
         el("[data-live-active]").hidden = true;
         panel.classList.remove("st-live-dock-active");
-        document.body.classList.remove("st-live-dock-active");
+        setLiveActionDockVisible(false);
         clearLiveStage();
       }
     });
@@ -2436,7 +2447,7 @@ export function setupRoomsUI(client) {
     });
     el("[data-live-active]").hidden = false;
     panel.classList.add("st-live-dock-active");
-        document.body.classList.add("st-live-dock-active");
+        setLiveActionDockVisible(true);
     const liveCommentsPanel = el("[data-live-comments-panel]");
     const liveCommentForm = el("[data-live-comment-form]");
     if (liveCommentsPanel) liveCommentsPanel.hidden = true;
@@ -2584,7 +2595,7 @@ export function setupRoomsUI(client) {
         liveRoomRole = "host";
         el("[data-live-active]").hidden = false;
         panel.classList.add("st-live-dock-active");
-        document.body.classList.add("st-live-dock-active");
+        setLiveActionDockVisible(true);
         el("[data-live-end]").hidden = false;
         el("[data-live-leave]").hidden = true;
         el("[data-live-role]").textContent = "البث اتعمل لكن الاتصال لم يكتمل";
@@ -2642,7 +2653,7 @@ export function setupRoomsUI(client) {
       liveRoomRole = null;
       el("[data-live-active]").hidden = true;
       panel.classList.remove("st-live-dock-active");
-        document.body.classList.remove("st-live-dock-active");
+        setLiveActionDockVisible(false);
       el("[data-live-end]").hidden = true;
       el("[data-live-leave]").hidden = false;
       clearLiveStage();
@@ -2669,7 +2680,7 @@ export function setupRoomsUI(client) {
       liveRoomRole = null;
       el("[data-live-active]").hidden = true;
       panel.classList.remove("st-live-dock-active");
-        document.body.classList.remove("st-live-dock-active");
+        setLiveActionDockVisible(false);
       el("[data-live-end]").hidden = true;
       el("[data-live-leave]").hidden = false;
       clearLiveStage();
