@@ -959,7 +959,7 @@ export function setupRoomsUI(client) {
       position:fixed!important;
       left:8px!important;right:8px!important;
       top:auto!important;
-      bottom:calc(var(--sinatok-keyboard-inset,0px) + env(safe-area-inset-bottom,0px) + 8px)!important;
+      bottom:calc(var(--sinatok-keyboard-inset,0px) + var(--sinatok-main-nav-offset,0px) + env(safe-area-inset-bottom,0px) + 8px)!important;
       z-index:100300!important;
       display:flex!important;visibility:visible!important;opacity:1!important;
       pointer-events:auto!important;
@@ -1128,6 +1128,11 @@ export function setupRoomsUI(client) {
     active.style.setProperty("--sinatok-keyboard-inset", `${Math.round(keyboardInset)}px`);
     panel.style.setProperty("--sinatok-keyboard-inset", `${Math.round(keyboardInset)}px`);
     document.body.style.setProperty("--sinatok-keyboard-inset", `${Math.round(keyboardInset)}px`);
+    // Keep the dock immediately above the app's main navigation when the keyboard is closed.
+    const navOffset = !composerFocused && nav && !nav.hidden
+      ? Math.max(0, window.innerHeight - nav.getBoundingClientRect().top)
+      : 0;
+    document.body.style.setProperty("--sinatok-main-nav-offset", `${Math.round(navOffset)}px`);
     active.classList.toggle("st-live-keyboard-open", !!composerFocused);
     panel.classList.toggle("st-live-keyboard-open", !!composerFocused);
   };
