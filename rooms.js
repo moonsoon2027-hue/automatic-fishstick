@@ -1050,7 +1050,7 @@ export function setupRoomsUI(client) {
     body.st-live-dock-active>.st-live-bottom-actions{
       position:fixed!important;left:8px!important;right:8px!important;
       top:auto!important;
-      bottom:calc(var(--sinatok-keyboard-inset,0px) + env(safe-area-inset-bottom,0px) + 8px)!important;
+      bottom:calc(var(--sinatok-keyboard-inset,0px) + var(--sinatok-main-nav-offset,0px) + env(safe-area-inset-bottom,0px) + 8px)!important;
       z-index:100300!important;display:flex!important;flex-flow:row nowrap!important;
       align-items:center!important;justify-content:space-around!important;
       width:auto!important;height:46px!important;min-height:46px!important;
