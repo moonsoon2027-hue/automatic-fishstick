@@ -86,6 +86,10 @@ export function setupRoomsUI(client) {
     </div>
   `;
   app.insertBefore(panel, nav);
+  // Keep the live action dock outside the video/card clipping containers.
+  // It remains inside this panel so existing selectors and event handlers work.
+  const liveActionDock = panel.querySelector(".st-live-bottom-actions");
+  if (liveActionDock) panel.append(liveActionDock);
   document.getElementById("sinatok-rooms-loading")?.remove();
 
   const style = document.createElement("style");
@@ -1041,6 +1045,51 @@ export function setupRoomsUI(client) {
       bottom:calc(58px + var(--sinatok-keyboard-inset,0px))!important;
     }
 
+    /* Structural fix: the dock is a direct child of the rooms panel, outside
+       the live video/card overflow clipping layers. */
+    #sinatok-rooms-panel>.st-live-bottom-actions{display:none!important}
+    #sinatok-rooms-panel:has([data-live-active]:not([hidden]))>.st-live-bottom-actions{
+      position:fixed!important;left:8px!important;right:8px!important;
+      top:auto!important;
+      bottom:calc(var(--sinatok-keyboard-inset,0px) + env(safe-area-inset-bottom,0px) + 8px)!important;
+      z-index:100300!important;display:flex!important;flex-flow:row nowrap!important;
+      align-items:center!important;justify-content:space-around!important;
+      width:auto!important;height:46px!important;min-height:46px!important;
+      margin:0!important;padding:5px!important;gap:5px!important;
+      overflow:visible!important;visibility:visible!important;opacity:1!important;
+      pointer-events:auto!important;background:rgba(5,15,23,.99)!important;
+      border:1px solid rgba(32,229,223,.55)!important;border-radius:14px!important;
+      box-shadow:0 5px 24px rgba(0,0,0,.75)!important;
+    }
+    #sinatok-rooms-panel:has([data-live-active]:not([hidden]))>.st-live-bottom-actions>*{
+      display:inline-flex!important;visibility:visible!important;opacity:1!important;
+      pointer-events:auto!important;flex:0 1 auto!important;min-width:0!important;
+      align-items:center!important;justify-content:center!important;
+    }
+    #sinatok-rooms-panel>.st-live-bottom-actions .st-live-self-controls-bottom:not([hidden]){
+      display:flex!important;flex:0 0 auto!important;width:auto!important;
+      height:34px!important;min-height:34px!important;margin:0!important;padding:0!important;
+    }
+    #sinatok-rooms-panel>.st-live-bottom-actions .st-live-self-controls-bottom[hidden]{
+      display:none!important;
+    }
+    #sinatok-rooms-panel>.st-live-bottom-actions>button{
+      display:inline-flex!important;flex:0 0 38px!important;width:38px!important;
+      min-width:38px!important;height:36px!important;min-height:36px!important;
+      padding:0!important;border-radius:50%!important;
+    }
+    #sinatok-rooms-panel>.st-live-bottom-actions .st-live-self-controls-bottom button{
+      display:inline-flex!important;flex:0 0 32px!important;width:32px!important;
+      min-width:32px!important;height:32px!important;min-height:32px!important;
+      padding:0!important;border-radius:50%!important;
+    }
+    @media(max-width:380px){
+      #sinatok-rooms-panel:has([data-live-active]:not([hidden]))>.st-live-bottom-actions{
+        left:4px!important;right:4px!important;gap:2px!important;padding:3px!important
+      }
+      #sinatok-rooms-panel>.st-live-bottom-actions>button{min-width:28px!important}
+    }
+
   `;
   document.head.append(style);
 
@@ -1067,7 +1116,9 @@ export function setupRoomsUI(client) {
     const visibleBottom = viewport ? viewport.offsetTop + viewport.height : window.innerHeight;
     const keyboardInset = composerFocused ? Math.max(0, activeBottom - visibleBottom) : 0;
     active.style.setProperty("--sinatok-keyboard-inset", `${Math.round(keyboardInset)}px`);
+    panel.style.setProperty("--sinatok-keyboard-inset", `${Math.round(keyboardInset)}px`);
     active.classList.toggle("st-live-keyboard-open", !!composerFocused);
+    panel.classList.toggle("st-live-keyboard-open", !!composerFocused);
   };
   window.addEventListener("resize", syncLiveKeyboardDock, { passive: true });
   window.visualViewport?.addEventListener("resize", syncLiveKeyboardDock, { passive: true });
