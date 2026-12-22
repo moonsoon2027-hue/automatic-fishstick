@@ -86,10 +86,9 @@ export function setupRoomsUI(client) {
     </div>
   `;
   app.insertBefore(panel, nav);
-  // Keep the live action dock outside the video/card clipping containers.
-  // It remains inside this panel so existing selectors and event handlers work.
+  // Mount the live action dock under body to escape Android WebView overflow clipping.
   const liveActionDock = panel.querySelector(".st-live-bottom-actions");
-  if (liveActionDock) panel.append(liveActionDock);
+  if (liveActionDock) document.body.append(liveActionDock);
   document.getElementById("sinatok-rooms-loading")?.remove();
 
   const style = document.createElement("style");
@@ -1045,10 +1044,10 @@ export function setupRoomsUI(client) {
       bottom:calc(58px + var(--sinatok-keyboard-inset,0px))!important;
     }
 
-    /* Structural fix: the dock is a direct child of the rooms panel, outside
+    /* Body-level dock: escape the rooms panel and screen overflow clipping, outside
        the live video/card overflow clipping layers. */
-    #sinatok-rooms-panel>.st-live-bottom-actions{display:none!important}
-    #sinatok-rooms-panel.st-live-dock-active>.st-live-bottom-actions{
+    body>.st-live-bottom-actions{display:none!important}
+    body.st-live-dock-active>.st-live-bottom-actions{
       position:fixed!important;left:8px!important;right:8px!important;
       top:auto!important;
       bottom:calc(var(--sinatok-keyboard-inset,0px) + env(safe-area-inset-bottom,0px) + 8px)!important;
@@ -1061,7 +1060,7 @@ export function setupRoomsUI(client) {
       border:1px solid rgba(32,229,223,.55)!important;border-radius:14px!important;
       box-shadow:0 5px 24px rgba(0,0,0,.75)!important;
     }
-    #sinatok-rooms-panel.st-live-dock-active>.st-live-bottom-actions>*{
+    body.st-live-dock-active>.st-live-bottom-actions>*{
       display:inline-flex!important;visibility:visible!important;opacity:1!important;
       pointer-events:auto!important;flex:0 1 auto!important;min-width:0!important;
       align-items:center!important;justify-content:center!important;
@@ -1084,16 +1083,16 @@ export function setupRoomsUI(client) {
       padding:0!important;border-radius:50%!important;
     }
     @media(max-width:380px){
-      #sinatok-rooms-panel.st-live-dock-active>.st-live-bottom-actions{
+      body.st-live-dock-active>.st-live-bottom-actions{
         left:4px!important;right:4px!important;gap:2px!important;padding:3px!important
       }
-      #sinatok-rooms-panel>.st-live-bottom-actions>button{min-width:28px!important}
+      body>.st-live-bottom-actions>button{min-width:28px!important}
     }
 
   `;
   document.head.append(style);
 
-  const el = selector => panel.querySelector(selector);
+  const el = selector => panel.querySelector(selector) || document.querySelector(selector);
 
   // Android WebView may leave sticky children behind the on-screen keyboard.
   // Track the visual viewport and pin the live action dock above the keyboard.
@@ -1117,6 +1116,7 @@ export function setupRoomsUI(client) {
     const keyboardInset = composerFocused ? Math.max(0, activeBottom - visibleBottom) : 0;
     active.style.setProperty("--sinatok-keyboard-inset", `${Math.round(keyboardInset)}px`);
     panel.style.setProperty("--sinatok-keyboard-inset", `${Math.round(keyboardInset)}px`);
+    document.body.style.setProperty("--sinatok-keyboard-inset", `${Math.round(keyboardInset)}px`);
     active.classList.toggle("st-live-keyboard-open", !!composerFocused);
     panel.classList.toggle("st-live-keyboard-open", !!composerFocused);
   };
@@ -2403,6 +2403,7 @@ export function setupRoomsUI(client) {
         localMicrophoneOn = false;
         el("[data-live-active]").hidden = true;
         panel.classList.remove("st-live-dock-active");
+        document.body.classList.remove("st-live-dock-active");
         clearLiveStage();
       }
     });
@@ -2435,6 +2436,7 @@ export function setupRoomsUI(client) {
     });
     el("[data-live-active]").hidden = false;
     panel.classList.add("st-live-dock-active");
+        document.body.classList.add("st-live-dock-active");
     const liveCommentsPanel = el("[data-live-comments-panel]");
     const liveCommentForm = el("[data-live-comment-form]");
     if (liveCommentsPanel) liveCommentsPanel.hidden = true;
@@ -2582,6 +2584,7 @@ export function setupRoomsUI(client) {
         liveRoomRole = "host";
         el("[data-live-active]").hidden = false;
         panel.classList.add("st-live-dock-active");
+        document.body.classList.add("st-live-dock-active");
         el("[data-live-end]").hidden = false;
         el("[data-live-leave]").hidden = true;
         el("[data-live-role]").textContent = "البث اتعمل لكن الاتصال لم يكتمل";
@@ -2639,6 +2642,7 @@ export function setupRoomsUI(client) {
       liveRoomRole = null;
       el("[data-live-active]").hidden = true;
       panel.classList.remove("st-live-dock-active");
+        document.body.classList.remove("st-live-dock-active");
       el("[data-live-end]").hidden = true;
       el("[data-live-leave]").hidden = false;
       clearLiveStage();
@@ -2665,6 +2669,7 @@ export function setupRoomsUI(client) {
       liveRoomRole = null;
       el("[data-live-active]").hidden = true;
       panel.classList.remove("st-live-dock-active");
+        document.body.classList.remove("st-live-dock-active");
       el("[data-live-end]").hidden = true;
       el("[data-live-leave]").hidden = false;
       clearLiveStage();
