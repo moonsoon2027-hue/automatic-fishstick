@@ -976,7 +976,7 @@ export function setupRoomsUI(client) {
     }
     #sinatok-rooms-panel .st-live-active [data-live-comments-panel]:not([hidden]){
       position:absolute!important;
-      left:8px!important;right:8px!important;bottom:58px!important;top:auto!important;
+      left:8px!important;right:8px!important;bottom:calc(58px + var(--sinatok-keyboard-inset,0px) + env(safe-area-inset-bottom,0px))!important;top:auto!important;
       z-index:100240!important;
       width:auto!important;max-width:none!important;
       max-height: min(180px, 27dvh)!important;
@@ -992,7 +992,7 @@ export function setupRoomsUI(client) {
       max-height:70px!important;overflow-y:auto!important;min-height:0!important;
     }
     #sinatok-rooms-panel .st-live-active [data-live-comment-form]:not([hidden]){
-      position:relative!important;left:auto!important;right:auto!important;bottom:auto!important;
+      order:-1!important;position:relative!important;left:auto!important;right:auto!important;bottom:auto!important;
       flex:0 0 40px!important;height:40px!important;min-height:40px!important;
       margin:0!important;
     }
@@ -1181,6 +1181,8 @@ export function setupRoomsUI(client) {
     if (nav) {
       nav.hidden = false;
       nav.style.removeProperty("display");
+      nav.style.removeProperty("visibility");
+      nav.style.removeProperty("pointer-events");
     }
     const back = document.getElementById("sinatok-back-button");
     if (back) back.hidden = false;
@@ -1203,7 +1205,7 @@ export function setupRoomsUI(client) {
           boxSizing: "border-box", background: "#07111a"
         });
         // Hide the main app navigation while live is open; keep only the in-app back control.
-        if (nav) { nav.hidden = true; nav.style.display = "none"; }
+        if (nav) { nav.hidden = true; nav.style.setProperty("display", "none", "important"); nav.style.setProperty("visibility", "hidden", "important"); nav.style.setProperty("pointer-events", "none", "important"); }
         const back = document.getElementById("sinatok-back-button");
         if (back) {
           back.hidden = false;
@@ -1218,7 +1220,7 @@ export function setupRoomsUI(client) {
           margin: "", overflow: "auto", zIndex: "", boxSizing: "border-box",
           background: ""
         });
-        if (nav) { nav.hidden = false; nav.style.removeProperty("display"); }
+        if (nav) { nav.hidden = false; nav.style.removeProperty("display"); nav.style.removeProperty("visibility"); nav.style.removeProperty("pointer-events"); }
         const back = document.getElementById("sinatok-back-button");
         if (back) back.hidden = false;
       }
