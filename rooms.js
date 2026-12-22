@@ -1213,9 +1213,21 @@ export function setupRoomsUI(client) {
           margin: "0", overflow: "hidden", zIndex: "25",
           boxSizing: "border-box", background: "#07111a"
         });
-        // Hide the main app navigation while live is open; keep only the in-app back control.
-        if (nav) { nav.hidden = true; nav.style.setProperty("display", "none", "important"); nav.style.setProperty("visibility", "hidden", "important"); nav.style.setProperty("pointer-events", "none", "important"); }
-        const back = document.getElementById("sinatok-back-button");
+      }
+    }
+    // Hide the main app navigation independently of screen lookup: the live
+    // screen may be mounted under a different wrapper in the mobile app.
+    if (liveMode && nav) {
+      nav.hidden = true;
+      nav.setAttribute("aria-hidden", "true");
+      nav.style.setProperty("display", "none", "important");
+      nav.style.setProperty("visibility", "hidden", "important");
+      nav.style.setProperty("opacity", "0", "important");
+      nav.style.setProperty("pointer-events", "none", "important");
+      nav.style.setProperty("height", "0", "important");
+    }
+    const back = document.getElementById("sinatok-back-button");
+    if (liveMode) {
         if (back) {
           back.hidden = false;
           back.style.display = "block";
