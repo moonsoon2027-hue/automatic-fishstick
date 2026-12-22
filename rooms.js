@@ -1048,7 +1048,7 @@ export function setupRoomsUI(client) {
     /* Structural fix: the dock is a direct child of the rooms panel, outside
        the live video/card overflow clipping layers. */
     #sinatok-rooms-panel>.st-live-bottom-actions{display:none!important}
-    #sinatok-rooms-panel:has([data-live-active]:not([hidden]))>.st-live-bottom-actions{
+    #sinatok-rooms-panel.st-live-dock-active>.st-live-bottom-actions{
       position:fixed!important;left:8px!important;right:8px!important;
       top:auto!important;
       bottom:calc(var(--sinatok-keyboard-inset,0px) + env(safe-area-inset-bottom,0px) + 8px)!important;
@@ -1061,7 +1061,7 @@ export function setupRoomsUI(client) {
       border:1px solid rgba(32,229,223,.55)!important;border-radius:14px!important;
       box-shadow:0 5px 24px rgba(0,0,0,.75)!important;
     }
-    #sinatok-rooms-panel:has([data-live-active]:not([hidden]))>.st-live-bottom-actions>*{
+    #sinatok-rooms-panel.st-live-dock-active>.st-live-bottom-actions>*{
       display:inline-flex!important;visibility:visible!important;opacity:1!important;
       pointer-events:auto!important;flex:0 1 auto!important;min-width:0!important;
       align-items:center!important;justify-content:center!important;
@@ -1084,7 +1084,7 @@ export function setupRoomsUI(client) {
       padding:0!important;border-radius:50%!important;
     }
     @media(max-width:380px){
-      #sinatok-rooms-panel:has([data-live-active]:not([hidden]))>.st-live-bottom-actions{
+      #sinatok-rooms-panel.st-live-dock-active>.st-live-bottom-actions{
         left:4px!important;right:4px!important;gap:2px!important;padding:3px!important
       }
       #sinatok-rooms-panel>.st-live-bottom-actions>button{min-width:28px!important}
@@ -2402,6 +2402,7 @@ export function setupRoomsUI(client) {
         localCameraOn = false;
         localMicrophoneOn = false;
         el("[data-live-active]").hidden = true;
+        panel.classList.remove("st-live-dock-active");
         clearLiveStage();
       }
     });
@@ -2433,6 +2434,7 @@ export function setupRoomsUI(client) {
       });
     });
     el("[data-live-active]").hidden = false;
+    panel.classList.add("st-live-dock-active");
     const liveCommentsPanel = el("[data-live-comments-panel]");
     const liveCommentForm = el("[data-live-comment-form]");
     if (liveCommentsPanel) liveCommentsPanel.hidden = true;
@@ -2579,6 +2581,7 @@ export function setupRoomsUI(client) {
         liveRoomId = startedRoomId;
         liveRoomRole = "host";
         el("[data-live-active]").hidden = false;
+        panel.classList.add("st-live-dock-active");
         el("[data-live-end]").hidden = false;
         el("[data-live-leave]").hidden = true;
         el("[data-live-role]").textContent = "البث اتعمل لكن الاتصال لم يكتمل";
@@ -2635,6 +2638,7 @@ export function setupRoomsUI(client) {
       liveRoomId = null;
       liveRoomRole = null;
       el("[data-live-active]").hidden = true;
+      panel.classList.remove("st-live-dock-active");
       el("[data-live-end]").hidden = true;
       el("[data-live-leave]").hidden = false;
       clearLiveStage();
@@ -2660,6 +2664,7 @@ export function setupRoomsUI(client) {
       liveRoomId = null;
       liveRoomRole = null;
       el("[data-live-active]").hidden = true;
+      panel.classList.remove("st-live-dock-active");
       el("[data-live-end]").hidden = true;
       el("[data-live-leave]").hidden = false;
       clearLiveStage();
