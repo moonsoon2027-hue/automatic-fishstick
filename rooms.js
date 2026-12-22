@@ -1065,19 +1065,19 @@ export function setupRoomsUI(client) {
       pointer-events:auto!important;flex:0 1 auto!important;min-width:0!important;
       align-items:center!important;justify-content:center!important;
     }
-    #sinatok-rooms-panel>.st-live-bottom-actions .st-live-self-controls-bottom:not([hidden]){
+    body>.st-live-bottom-actions .st-live-self-controls-bottom:not([hidden]){
       display:flex!important;flex:0 0 auto!important;width:auto!important;
       height:34px!important;min-height:34px!important;margin:0!important;padding:0!important;
     }
-    #sinatok-rooms-panel>.st-live-bottom-actions .st-live-self-controls-bottom[hidden]{
+    body>.st-live-bottom-actions .st-live-self-controls-bottom[hidden]{
       display:none!important;
     }
-    #sinatok-rooms-panel>.st-live-bottom-actions>button{
+    body>.st-live-bottom-actions>button{
       display:inline-flex!important;flex:0 0 38px!important;width:38px!important;
       min-width:38px!important;height:36px!important;min-height:36px!important;
       padding:0!important;border-radius:50%!important;
     }
-    #sinatok-rooms-panel>.st-live-bottom-actions .st-live-self-controls-bottom button{
+    body>.st-live-bottom-actions .st-live-self-controls-bottom button{
       display:inline-flex!important;flex:0 0 32px!important;width:32px!important;
       min-width:32px!important;height:32px!important;min-height:32px!important;
       padding:0!important;border-radius:50%!important;
