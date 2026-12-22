@@ -378,6 +378,7 @@ export function setupRoomsUI(client) {
     #sinatok-rooms-panel .st-live-active .st-live-stage{flex:0 0 34dvh;max-height:38dvh}
     /* Keep the Android dock above the live canvas; reserve its full height. */
     .nav{z-index:100050!important;visibility:visible!important;display:flex!important}
+    #sinatok-screen-rooms.st-live-screen-mode ~ .nav{display:none!important;visibility:hidden!important}
     #sinatok-rooms-panel .st-live-active[data-live-active]:not([hidden]){bottom:82px!important;height:calc(100dvh - 82px)!important;max-height:calc(100dvh - 82px)!important}
     #sinatok-rooms-panel .st-live-active .st-guest-grid{flex:1 1 auto;max-height:26dvh}
     @media(min-width:700px){
