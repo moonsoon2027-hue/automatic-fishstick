@@ -94,6 +94,13 @@ export function setupRoomsUI(client) {
   const style = document.createElement("style");
   style.id = "sinatok-rooms-style";
   style.textContent = `
+    body.st-sinatok-live-fullscreen .nav,
+    body.st-sinatok-live-fullscreen nav.nav,
+    body.st-sinatok-live-fullscreen .app > .nav {
+      display:none!important;visibility:hidden!important;opacity:0!important;
+      pointer-events:none!important;height:0!important;min-height:0!important;
+      max-height:0!important;overflow:hidden!important;
+    }
     #sinatok-screen-rooms { direction:rtl; }
     #sinatok-rooms-panel { color:#fff; }
     .st-rooms-head { display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px;margin:0 0 14px;border:1px solid rgba(32,229,223,.22);border-radius:18px;background:radial-gradient(circle at 15% 10%,rgba(32,229,223,.17),transparent 55%),linear-gradient(145deg,#142633,#0e151e); }
@@ -1169,6 +1176,7 @@ export function setupRoomsUI(client) {
   function restoreLiveNavigation() {
     const screen = document.getElementById("sinatok-screen-rooms") || panel.closest("#sinatok-screen-rooms");
     panel.classList.remove("st-live-screen-mode");
+    document.body.classList.remove("st-sinatok-live-fullscreen");
     screen?.classList.remove("st-live-screen-mode");
     if (screen) {
       Object.assign(screen.style, {
@@ -1191,6 +1199,7 @@ export function setupRoomsUI(client) {
   function showTab(tab) {
     const liveMode = tab === "live";
     panel.classList.toggle("st-live-screen-mode", liveMode);
+    document.body.classList.toggle("st-sinatok-live-fullscreen", liveMode);
     const screen = document.getElementById("sinatok-screen-rooms") || panel.closest("#sinatok-screen-rooms");
     screen?.classList.toggle("st-live-screen-mode", liveMode);
 
