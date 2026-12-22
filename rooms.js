@@ -1203,47 +1203,42 @@ export function setupRoomsUI(client) {
     const screen = document.getElementById("sinatok-screen-rooms") || panel.closest("#sinatok-screen-rooms");
     screen?.classList.toggle("st-live-screen-mode", liveMode);
 
-    // Apply the live viewport to the actual navigation screen. Its inline
-    // dimensions are set by app.js, so stylesheet rules alone cannot override them.
     if (screen) {
+      Object.assign(screen.style, liveMode ? {
+        position: "fixed", inset: "0", width: "100vw", height: "100dvh",
+        minHeight: "0", maxHeight: "100dvh", padding: "0", paddingBottom: "0",
+        margin: "0", overflow: "hidden", zIndex: "25",
+        boxSizing: "border-box", background: "#07111a"
+      } : {
+        position: "", inset: "", width: "", height: "calc(100dvh - 82px)",
+        minHeight: "0", maxHeight: "", padding: "", paddingBottom: "100px",
+        margin: "", overflow: "auto", zIndex: "", boxSizing: "border-box",
+        background: ""
+      });
+    }
+
+    // The main navigation is a sibling of the screen in the app shell.
+    // Hide it regardless of whether the live screen wrapper was found.
+    if (nav) {
+      nav.hidden = liveMode;
       if (liveMode) {
-        Object.assign(screen.style, {
-          position: "fixed", inset: "0", width: "100vw", height: "100dvh",
-          minHeight: "0", maxHeight: "100dvh", padding: "0", paddingBottom: "0",
-          margin: "0", overflow: "hidden", zIndex: "25",
-          boxSizing: "border-box", background: "#07111a"
-        });
+        nav.setAttribute("aria-hidden", "true");
+        ["display","visibility","opacity","pointer-events","height","min-height","max-height"].forEach(p => nav.style.setProperty(p, p === "opacity" ? "0" : p === "pointer-events" ? "none" : p === "visibility" ? "hidden" : p === "display" ? "none" : "0", "important"));
+      } else {
+        nav.removeAttribute("aria-hidden");
+        ["display","visibility","opacity","pointer-events","height","min-height","max-height"].forEach(p => nav.style.removeProperty(p));
       }
     }
-    // Hide the main app navigation independently of screen lookup: the live
-    // screen may be mounted under a different wrapper in the mobile app.
-    if (liveMode && nav) {
-      nav.hidden = true;
-      nav.setAttribute("aria-hidden", "true");
-      nav.style.setProperty("display", "none", "important");
-      nav.style.setProperty("visibility", "hidden", "important");
-      nav.style.setProperty("opacity", "0", "important");
-      nav.style.setProperty("pointer-events", "none", "important");
-      nav.style.setProperty("height", "0", "important");
-    }
     const back = document.getElementById("sinatok-back-button");
-    if (liveMode) {
-        if (back) {
-          back.hidden = false;
-          back.style.display = "block";
-          back.style.zIndex = "100010";
-          back.style.top = "calc(env(safe-area-inset-top) + 12px)";
-        }
+    if (back) {
+      back.hidden = false;
+      if (liveMode) {
+        back.style.display = "block";
+        back.style.zIndex = "100010";
+        back.style.top = "calc(env(safe-area-inset-top) + 12px)";
       } else {
-        Object.assign(screen.style, {
-          position: "", inset: "", width: "", height: "calc(100dvh - 82px)",
-          minHeight: "0", maxHeight: "", padding: "", paddingBottom: "100px",
-          margin: "", overflow: "auto", zIndex: "", boxSizing: "border-box",
-          background: ""
-        });
-        if (nav) { nav.hidden = false; nav.style.removeProperty("display"); nav.style.removeProperty("visibility"); nav.style.removeProperty("pointer-events"); }
-        const back = document.getElementById("sinatok-back-button");
-        if (back) back.hidden = false;
+        back.style.removeProperty("z-index");
+        back.style.removeProperty("top");
       }
     }
     panel.querySelectorAll("[data-room-tab]").forEach(button => {
