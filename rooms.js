@@ -232,7 +232,7 @@ export function setupRoomsUI(client) {
     .st-live-card .st-live-disabled { width:100%;background:#26333c!important;color:#9ba8b5!important;border:1px solid #34434e!important;box-shadow:none!important; }
     @media(max-width:380px){ .st-rooms-head h2{font-size:18px}.st-rooms-mark{width:44px;height:44px;flex-basis:44px} }
     /* One complete live screen: pre-live lobby and active broadcast share the same viewport */
-    #sinatok-screen-rooms.st-live-screen-mode{position:fixed;inset:0 0 82px;z-index:25;min-height:0;height:auto;overflow:hidden;padding:0!important;background:#07111a!important}
+    #sinatok-screen-rooms.st-live-screen-mode{position:fixed;inset:0;z-index:25;min-height:0;height:100dvh;overflow:hidden;padding:0!important;background:#07111a!important}
     #sinatok-rooms-panel.st-live-screen-mode{height:100%;min-height:0;display:flex;flex-direction:column;margin:0;padding:0;overflow:hidden;direction:rtl}
     #sinatok-rooms-panel.st-live-screen-mode>.st-rooms-head,
     #sinatok-rooms-panel.st-live-screen-mode>.st-rooms-tabs{display:none!important}
@@ -1196,15 +1196,20 @@ export function setupRoomsUI(client) {
     if (screen) {
       if (liveMode) {
         Object.assign(screen.style, {
-          position: "fixed", inset: "0 0 82px", width: "100vw", height: "calc(100dvh - 82px)",
-          minHeight: "0", maxHeight: "calc(100dvh - 82px)", padding: "0", paddingBottom: "0",
+          position: "fixed", inset: "0", width: "100vw", height: "100dvh",
+          minHeight: "0", maxHeight: "100dvh", padding: "0", paddingBottom: "0",
           margin: "0", overflow: "hidden", zIndex: "25",
           boxSizing: "border-box", background: "#07111a"
         });
-        // Keep the app dock visible below the live room.
-        if (nav) { nav.hidden = false; nav.style.removeProperty("display"); }
+        // Hide the main app navigation while live is open; keep only the in-app back control.
+        if (nav) { nav.hidden = true; nav.style.display = "none"; }
         const back = document.getElementById("sinatok-back-button");
-        if (back) back.hidden = true;
+        if (back) {
+          back.hidden = false;
+          back.style.display = "block";
+          back.style.zIndex = "100010";
+          back.style.top = "calc(env(safe-area-inset-top) + 12px)";
+        }
       } else {
         Object.assign(screen.style, {
           position: "", inset: "", width: "", height: "calc(100dvh - 82px)",
