@@ -1188,9 +1188,12 @@ export function setupRoomsUI(client) {
     }
     if (nav) {
       nav.hidden = false;
-      nav.style.removeProperty("display");
-      nav.style.removeProperty("visibility");
-      nav.style.removeProperty("pointer-events");
+      nav.removeAttribute("aria-hidden");
+      // Clear every inline live-mode override. Leaving opacity/height at zero
+      // keeps the main navigation invisible after the live room is closed.
+      ["display","visibility","opacity","pointer-events","height","min-height","max-height"].forEach(property => {
+        nav.style.removeProperty(property);
+      });
     }
     const back = document.getElementById("sinatok-back-button");
     if (back) back.hidden = false;
