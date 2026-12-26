@@ -1201,6 +1201,9 @@ export function setupRoomsUI(client) {
 
   function showTab(tab) {
     const liveMode = tab === "live";
+    // Keep the body-mounted controls visible only while an active live room is open.
+    const activeLive = !!liveRoom && !el("[data-live-active]")?.hidden;
+    setLiveActionDockVisible(liveMode && activeLive);
     panel.classList.toggle("st-live-screen-mode", liveMode);
     document.body.classList.toggle("st-sinatok-live-fullscreen", liveMode);
     const screen = document.getElementById("sinatok-screen-rooms") || panel.closest("#sinatok-screen-rooms");
