@@ -1929,6 +1929,20 @@ async function refreshSocialGiftUI(client) {
       screen.style.display = key === id ? "block" : "none";
       if (key === id && key !== "home") screen.scrollTop = 0;
     });
+    // The live action dock is moved to body for WebView layout reasons.
+    // Hide it whenever the app navigates away from the rooms screen.
+    if (id !== "rooms") {
+      document.body.classList.remove("st-live-dock-active", "st-sinatok-live-fullscreen");
+      const liveDock = document.querySelector("body > .st-live-bottom-actions");
+      if (liveDock) {
+        liveDock.style.setProperty("display", "none", "important");
+        liveDock.style.setProperty("visibility", "hidden", "important");
+        liveDock.style.setProperty("pointer-events", "none", "important");
+      }
+      nav.hidden = false;
+      nav.removeAttribute("aria-hidden");
+      ["display","visibility","opacity","pointer-events","height","min-height","max-height"].forEach(property => nav.style.removeProperty(property));
+    }
     nav.querySelectorAll("[data-screen]").forEach(button => {
       button.classList.toggle("sel", button.dataset.screen === id);
     });
