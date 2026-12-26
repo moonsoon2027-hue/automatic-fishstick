@@ -1932,13 +1932,32 @@ async function refreshSocialGiftUI(client) {
     // The live action dock is moved to body for WebView layout reasons.
     // Hide it whenever the app navigates away from the rooms screen.
     if (id !== "rooms") {
+      // Leaving the rooms/live screen must also clear its fullscreen layout.
+      // The live room may remain connected, but its controls must never float
+      // over Home/feed or any other app screen.
       document.body.classList.remove("st-live-dock-active", "st-sinatok-live-fullscreen");
       const liveDock = document.querySelector("body > .st-live-bottom-actions");
       if (liveDock) {
+        liveDock.hidden = false;
         liveDock.style.setProperty("display", "none", "important");
         liveDock.style.setProperty("visibility", "hidden", "important");
         liveDock.style.setProperty("pointer-events", "none", "important");
       }
+      const roomsPanel = document.getElementById("sinatok-rooms-panel");
+      const roomsScreen = document.getElementById("sinatok-screen-rooms");
+      roomsPanel?.classList.remove("st-live-screen-mode", "st-live-dock-active", "st-live-keyboard-open");
+      roomsScreen?.classList.remove("st-live-screen-mode");
+      if (roomsScreen) {
+        Object.assign(roomsScreen.style, {
+          position: "", inset: "", width: "", height: "calc(100dvh - 82px)",
+          minHeight: "0", maxHeight: "", padding: "", paddingBottom: "100px",
+          margin: "", overflow: "auto", zIndex: "", boxSizing: "border-box",
+          background: ""
+        });
+      }
+      roomsPanel?.style.removeProperty("--sinatok-keyboard-inset");
+      document.body.style.removeProperty("--sinatok-keyboard-inset");
+      document.body.style.removeProperty("--sinatok-main-nav-offset");
       nav.hidden = false;
       nav.removeAttribute("aria-hidden");
       ["display","visibility","opacity","pointer-events","height","min-height","max-height"].forEach(property => nav.style.removeProperty(property));
